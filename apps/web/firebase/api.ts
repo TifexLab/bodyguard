@@ -33,3 +33,18 @@ export const reviewChild = (data: { schoolId: string; childId: string; decision:
 
 export const changeMemberRole = (data: { schoolId: string; uid: string; role: string }) =>
   httpsCallable<typeof data, { role: string }>(functions, "changeMemberRole")(data).then((r) => r.data);
+
+export const createPickup = (data: { schoolId: string; childIds: string[]; relation: string }) =>
+  httpsCallable<typeof data, { batchId: string; code: string; expiresAtMs: number }>(functions, "createPickup")(data).then((r) => r.data);
+
+export const cancelPickup = (data: { schoolId: string; batchId: string }) =>
+  httpsCallable<typeof data, { cancelled: number }>(functions, "cancelPickup")(data).then((r) => r.data);
+
+export const scanPickup = (data: { code: string }) =>
+  httpsCallable<typeof data, { children: string[]; classes: string[] }>(functions, "scanPickup")(data).then((r) => r.data);
+
+export const markSentToLocker = (data: { schoolId: string; requestId: string }) =>
+  httpsCallable<typeof data, { status: string }>(functions, "markSentToLocker")(data).then((r) => r.data);
+
+export const confirmHandover = (data: { schoolId: string; requestId: string }) =>
+  httpsCallable<typeof data, { status: string }>(functions, "confirmHandover")(data).then((r) => r.data);

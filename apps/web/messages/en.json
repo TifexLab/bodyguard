@@ -155,8 +155,10 @@
     "errors": {
       "invalid": "Enter first name, last name and class.",
       "limit": "You reached the maximum number of children.",
-      "generic": "The action failed. Try again."
-    }
+      "generic": "The action failed. Try again.",
+      "own": "You cannot approve your own child."
+    },
+    "ownChild": "Someone else approves your own child."
   },
   "AdminHome": {
     "title": "Schools",
@@ -171,12 +173,18 @@
     "joinCode": "School code",
     "members": "Manage members",
     "membersHint": "Approve users and assign roles",
-    "classes": "Classes",
+    "classes": "Manage classes",
     "classesHint": "Create classes and assign teachers",
     "children": "Approve parents and children",
     "childrenHint": "Children waiting for approval",
     "myChildren": "My children",
-    "myChildrenHint": "Add a child and follow approval"
+    "myChildrenHint": "Add a child and follow approval",
+    "classView": "Class",
+    "classViewHint": "Child pickup requests",
+    "gate": "Gate",
+    "gateHint": "All requests and child hand-over",
+    "pickup": "Pick up a child",
+    "pickupHint": "QR code and pickup status"
   },
   "Header": {
     "signedIn": "Signed in",
@@ -199,5 +207,73 @@
     "save": "Save",
     "saved": "Saved.",
     "failed": "Could not save."
+  },
+  "Relations": {
+    "mother": "Mother",
+    "father": "Father",
+    "grandmother": "Grandmother",
+    "grandfather": "Grandfather",
+    "aunt": "Aunt",
+    "uncle": "Uncle",
+    "sibling": "Sibling",
+    "other": "Other person"
+  },
+  "Pickup": {
+    "back": "Back",
+    "noAccess": "You do not have access to this page.",
+    "title": "Pick up a child",
+    "noChildren": "You have no approved child.",
+    "addChild": "Add a child",
+    "who": "Who is picking up",
+    "pickUp": "Pick up {name}",
+    "pickUpAll": "Pick up all children",
+    "qrAlt": "Pickup QR code",
+    "validFor": "QR is valid for {left}",
+    "holdToReader": "Hold the QR code to the reader at the entrance.",
+    "cancel": "Cancel",
+    "errors": {
+      "exists": "This child already has an active request.",
+      "generic": "The action failed. Try again."
+    },
+    "st": {
+      "created": "Waiting to be scanned ({left})",
+      "expired": "QR expired",
+      "cancelled": "Cancelled",
+      "scanned": "Scanned, the teacher is handling it",
+      "sent_to_locker": "Child went to the cloakroom",
+      "handed_over": "Child passed the gate"
+    }
+  },
+  "Class": {
+    "back": "Back",
+    "noAccess": "You do not have access to this page.",
+    "title": "Class – pickup requests",
+    "waiting": "Waiting for you",
+    "left": "Child left the class",
+    "emptyWaiting": "No child is waiting to be picked up.",
+    "emptyLeft": "No child is in the cloakroom.",
+    "pickedBy": "Picked up by: {who} {name}",
+    "sendToLocker": "Sent to the cloakroom",
+    "sentToLocker": "Sent to the cloakroom, waiting for the gate",
+    "error": "The action failed."
+  },
+  "Gate": {
+    "back": "Back",
+    "noAccess": "You do not have access to this page.",
+    "title": "Gate",
+    "scanLabel": "QR code reader",
+    "scanPlaceholder": "Scan the parent's QR code…",
+    "scanned": "Scanned: {names} ({classes})",
+    "scanUnknown": "Unknown code.",
+    "scanUsed": "This code was already used.",
+    "scanExpired": "This code has expired.",
+    "empty": "No child is waiting to be handed over.",
+    "pickedBy": "Picked up by: {who} {name}",
+    "st": {
+      "scanned": "The teacher has not confirmed sending the child to the cloakroom",
+      "sent_to_locker": "Child is in the cloakroom"
+    },
+    "handover": "Child handed over",
+    "error": "The action failed."
   }
 }

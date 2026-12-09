@@ -17,8 +17,8 @@ export const addChild = onCall(async (req) => {
   const firstName = str(req.data?.firstName, "firstName", 1, 60);
   const lastName = str(req.data?.lastName, "lastName", 1, 60);
   const classId = str(req.data?.classId, "classId", 1, 128);
-  const me = await activeMember(db, schoolId, req.auth.uid);
-  if (me?.role !== "parent") throw new HttpsError("permission-denied", "Only approved parents can add children.");
+  // Anyone with an active membership may be a parent too (a teacher with a child at the school).
+  if (!(await activeMember(db, schoolId, req.auth.uid))) throw new HttpsError("permission-denied", "Only approved members can add children.");
 
   const cls = await db.doc(`schools/${schoolId}/classes/${classId}`).get();
   if (!cls.exists || cls.data()!.archived === true) throw new HttpsError("not-found", "Class not found.");
@@ -62,6 +62,8 @@ export const reviewChild = onCall(async (req) => {
   if (!snap.exists) throw new HttpsError("not-found", "Child not found.");
   const child = snap.data()!;
   await assertCanReview(db, req, schoolId, child.classId);
+  // Nobody approves their own child (the platform admin may).
+  if (child.addedBy === req.auth!.uid && req.auth!.token.admin !== true) throw new HttpsError("permission-denied", "Someone else must approve your child.");
   if (child.status !== "pending") throw new HttpsError("failed-precondition", "Child is not pending.");
 
   const batch = db.batch();

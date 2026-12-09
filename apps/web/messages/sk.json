@@ -155,8 +155,10 @@
     "errors": {
       "invalid": "Vyplňte meno, priezvisko a triedu.",
       "limit": "Dosiahli ste maximálny počet detí.",
-      "generic": "Akcia sa nepodarila. Skúste to znova."
-    }
+      "generic": "Akcia sa nepodarila. Skúste to znova.",
+      "own": "Vlastné dieťa nemôžete schváliť."
+    },
+    "ownChild": "Vlastné dieťa schváli niekto iný."
   },
   "AdminHome": {
     "title": "Zoznam škôl",
@@ -171,12 +173,18 @@
     "joinCode": "Kód školy",
     "members": "Spravovať členov",
     "membersHint": "Schvaľovanie používateľov a priradenie rolí",
-    "classes": "Triedy",
+    "classes": "Správa tried",
     "classesHint": "Vytvoriť triedy a priradiť učiteľov",
     "children": "Schvaľovanie rodičov a detí",
     "childrenHint": "Deti čakajúce na schválenie",
     "myChildren": "Moje deti",
-    "myChildrenHint": "Pridať dieťa a sledovať schválenie"
+    "myChildrenHint": "Pridať dieťa a sledovať schválenie",
+    "classView": "Trieda",
+    "classViewHint": "Žiadosti o vyzdvihnutie detí",
+    "gate": "Vrátnica",
+    "gateHint": "Všetky žiadosti a odovzdanie detí",
+    "pickup": "Vyzdvihnúť dieťa",
+    "pickupHint": "QR kód a stav vyzdvihnutia"
   },
   "Header": {
     "signedIn": "Prihlásený",
@@ -199,5 +207,73 @@
     "save": "Uložiť",
     "saved": "Uložené.",
     "failed": "Uloženie sa nepodarilo."
+  },
+  "Relations": {
+    "mother": "Matka",
+    "father": "Otec",
+    "grandmother": "Babka",
+    "grandfather": "Dedo",
+    "aunt": "Teta",
+    "uncle": "Strýko",
+    "sibling": "Súrodenec",
+    "other": "Iná osoba"
+  },
+  "Pickup": {
+    "back": "Späť",
+    "noAccess": "Nemáte oprávnenie na túto stránku.",
+    "title": "Vyzdvihnúť dieťa",
+    "noChildren": "Nemáte žiadne schválené dieťa.",
+    "addChild": "Pridať dieťa",
+    "who": "Kto vyzdvihuje",
+    "pickUp": "Vyzdvihnúť {name}",
+    "pickUpAll": "Vyzdvihnúť všetky deti",
+    "qrAlt": "QR kód na vyzdvihnutie",
+    "validFor": "QR platí ešte {left}",
+    "holdToReader": "Priložte QR kód ku čítačke pri vstupe.",
+    "cancel": "Zrušiť",
+    "errors": {
+      "exists": "Pre toto dieťa už existuje aktívna žiadosť.",
+      "generic": "Akcia sa nepodarila. Skúste to znova."
+    },
+    "st": {
+      "created": "Čaká na naskenovanie ({left})",
+      "expired": "QR vypršal",
+      "cancelled": "Zrušené",
+      "scanned": "Naskenované, učiteľ vybavuje",
+      "sent_to_locker": "Dieťa odišlo do šatne",
+      "handed_over": "Dieťa prešlo vrátnicou"
+    }
+  },
+  "Class": {
+    "back": "Späť",
+    "noAccess": "Nemáte oprávnenie na túto stránku.",
+    "title": "Trieda – vyzdvihnutie detí",
+    "waiting": "Čaká na vás",
+    "left": "Dieťa opustilo triedu",
+    "emptyWaiting": "Žiadne dieťa nečaká na vyzdvihnutie.",
+    "emptyLeft": "Žiadne dieťa nie je v šatni.",
+    "pickedBy": "Vyzdvihuje: {who} {name}",
+    "sendToLocker": "Poslané do šatne",
+    "sentToLocker": "Poslané do šatne, čaká na vrátnicu",
+    "error": "Akcia sa nepodarila."
+  },
+  "Gate": {
+    "back": "Späť",
+    "noAccess": "Nemáte oprávnenie na túto stránku.",
+    "title": "Vrátnica",
+    "scanLabel": "Čítačka QR kódu",
+    "scanPlaceholder": "Naskenujte QR kód rodiča…",
+    "scanned": "Naskenované: {names} ({classes})",
+    "scanUnknown": "Neznámy kód.",
+    "scanUsed": "Tento kód už bol použitý.",
+    "scanExpired": "Platnosť kódu vypršala.",
+    "empty": "Žiadne dieťa nečaká na odovzdanie.",
+    "pickedBy": "Vyzdvihuje: {who} {name}",
+    "st": {
+      "scanned": "Učiteľ ešte nepotvrdil, že dieťa poslal do šatne",
+      "sent_to_locker": "Dieťa je v šatni"
+    },
+    "handover": "Dieťa odovzdané",
+    "error": "Akcia sa nepodarila."
   }
 }

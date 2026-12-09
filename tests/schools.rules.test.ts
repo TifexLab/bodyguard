@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
-import { doc, getDoc, setDoc, deleteDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, setDoc, deleteDoc, where } from "firebase/firestore";
 
 let env: RulesTestEnvironment;
 beforeAll(async () => {
@@ -28,6 +28,10 @@ beforeEach(async () => {
     await setDoc(doc(db, "schools/s1/members/teacher2"), { role: "teacher", status: "active", classIds: ["c9"] });
     await setDoc(doc(db, "schools/s1/children/k1"), { firstName: "Lukáš", classId: "c1", addedBy: "parent1", status: "pending" });
     await setDoc(doc(db, "schools/s1/families/parent1"), { guardianIds: ["parent1"], childIds: [] });
+    await setDoc(doc(db, "schools/s1/members/gate1"), { role: "gate", status: "active" });
+    await setDoc(doc(db, "schools/s1/pickupRequests/r1"), { childId: "k1", classId: "c1", requestedBy: "parent1", status: "scanned", active: true });
+    await setDoc(doc(db, "schools/s1/pickupRequests/r2"), { childId: "k9", classId: "c9", requestedBy: "parent2", status: "scanned", active: true });
+    await setDoc(doc(db, "schools/s1/pickupSecrets/b1"), { tokenHash: "x", used: false });
   });
 });
 
@@ -120,5 +124,36 @@ describe("children and families", () => {
   it("only the guardian and leadership read a family", async () => {
     for (const uid of ["parent1", "director1"]) await assertSucceeds(getDoc(doc(as(uid), "schools/s1/families/parent1")));
     for (const uid of ["parent2", "teacher1"]) await assertFails(getDoc(doc(as(uid), "schools/s1/families/parent1")));
+  });
+});
+
+describe("pickup requests", () => {
+  const r1 = "schools/s1/pickupRequests/r1";
+  it("the requester, the gate, leadership and the class teacher read a request", async () => {
+    for (const uid of ["parent1", "gate1", "director1", "assistant1", "teacher1"]) await assertSucceeds(getDoc(doc(as(uid), r1)));
+    await assertSucceeds(getDoc(doc(as("root", { admin: true }), r1)));
+  });
+  it("other parents, teachers of other classes and strangers do not", async () => {
+    for (const uid of ["parent2", "teacher2", "pending1", "eve"]) await assertFails(getDoc(doc(as(uid), r1)));
+  });
+  it("queries the screens use are allowed per role", async () => {
+    const col = (uid: string) => collection(as(uid), "schools/s1/pickupRequests");
+    await assertSucceeds(getDocs(query(col("gate1"), where("active", "==", true))));
+    await assertSucceeds(getDocs(query(col("director1"), where("active", "==", true))));
+    await assertSucceeds(getDocs(query(col("teacher1"), where("active", "==", true), where("classId", "in", ["c1"]))));
+    await assertSucceeds(getDocs(query(col("parent1"), where("requestedBy", "==", "parent1"))));
+    await assertFails(getDocs(query(col("teacher1"), where("active", "==", true))));
+    await assertFails(getDocs(query(col("parent1"), where("active", "==", true))));
+  });
+  it("teacher review query on children is allowed for own classes only", async () => {
+    const col = collection(as("teacher1"), "schools/s1/children");
+    await assertSucceeds(getDocs(query(col, where("status", "==", "pending"), where("classId", "in", ["c1"]))));
+    await assertFails(getDocs(query(col, where("status", "==", "pending"), where("classId", "in", ["c1", "c9"]))));
+  });
+  it("nobody writes requests and nobody reads secrets from a client", async () => {
+    await assertFails(setDoc(doc(as("gate1"), r1), { status: "handed_over" }));
+    await assertFails(setDoc(doc(as("parent1"), "schools/s1/pickupRequests/r3"), { requestedBy: "parent1" }));
+    for (const uid of ["parent1", "director1", "gate1"]) await assertFails(getDoc(doc(as(uid), "schools/s1/pickupSecrets/b1")));
+    await assertFails(getDoc(doc(as("root", { admin: true }), "schools/s1/pickupSecrets/b1")));
   });
 });

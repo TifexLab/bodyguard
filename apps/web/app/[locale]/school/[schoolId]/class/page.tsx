@@ -1,0 +1,76 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { collection, onSnapshot, query, where, type Timestamp } from "firebase/firestore";
+import { db } from "@/firebase/client";
+import { markSentToLocker } from "@/firebase/api";
+import { useMember } from "@/components/useMember";
+import { Link } from "@/i18n/navigation";
+
+type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number };
+const LEADERSHIP = ["director", "deputy", "assistant"];
+
+/** Class view: pickup requests for the teacher's classes (leadership sees every class). */
+export default function ClassPage() {
+  const t = useTranslations("Class");
+  const tr = useTranslations("Relations");
+  const locale = useLocale();
+  const { schoolId } = useParams<{ schoolId: string }>();
+  const { user, me, denied } = useMember(schoolId);
+  const [reqs, setReqs] = useState<Req[] | null>(null);
+  const [tab, setTab] = useState<"scanned" | "sent_to_locker">("scanned");
+  const [error, setError] = useState(false);
+
+  const leadership = me !== null && (me.admin || LEADERSHIP.includes(me.role));
+  useEffect(() => {
+    if (!user || !me) return;
+    const col = collection(db, "schools", schoolId, "pickupRequests");
+    const map = (s: { docs: { id: string; get: (f: string) => unknown }[] }) =>
+      setReqs(s.docs.map((d) => ({
+        id: d.id, childName: String(d.get("childName")), className: String(d.get("className")), relation: String(d.get("relation")),
+        requesterName: String(d.get("requesterName") ?? ""), status: String(d.get("status")), scannedMs: (d.get("scannedAt") as Timestamp | null)?.toMillis() ?? Date.now(),
+      })).sort((a, b) => a.scannedMs - b.scannedMs));
+    const fail = () => setReqs([]);
+    if (leadership) return onSnapshot(query(col, where("active", "==", true)), map, fail);
+    if (me.role === "teacher" && me.classIds.length > 0) return onSnapshot(query(col, where("active", "==", true), where("classId", "in", me.classIds.slice(0, 30))), map, fail);
+    setReqs([]);
+  }, [user, me, schoolId, leadership]);
+
+  if (denied || (me && !leadership && me.role !== "teacher")) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
+  if (!me || !reqs) return null;
+  const waiting = reqs.filter((r) => r.status === "scanned");
+  const left = reqs.filter((r) => r.status === "sent_to_locker");
+  const shown = tab === "scanned" ? waiting : left;
+  const time = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+
+  return (
+    <main className="wide">
+      <p><Link href={`/school/${schoolId}`}>{t("back")}</Link></p>
+      <h1>{t("title")}</h1>
+      <div className="actions">
+        <button className={tab === "scanned" ? "btn" : "btn ghost"} onClick={() => setTab("scanned")}>{t("waiting")} ({waiting.length})</button>
+        <button className={tab === "sent_to_locker" ? "btn" : "btn ghost"} onClick={() => setTab("sent_to_locker")}>{t("left")} ({left.length})</button>
+      </div>
+      {error && <p role="alert" className="err">{t("error")}</p>}
+      {shown.length === 0 && <p className="muted">{tab === "scanned" ? t("emptyWaiting") : t("emptyLeft")}</p>}
+      <div className="list">
+        {shown.map((r) => (
+          <div className="card" key={r.id}>
+            <div className="actions" style={{ justifyContent: "space-between" }}>
+              <strong style={{ fontSize: 20 }}>{r.childName}</strong>
+              <span className="chip">{r.className}</span>
+            </div>
+            <span className="muted">{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)}</span>
+            {tab === "scanned" ? (
+              <button className="btn" onClick={() => { setError(false); markSentToLocker({ schoolId, requestId: r.id }).catch(() => setError(true)); }}>{t("sendToLocker")}</button>
+            ) : (
+              <span className="muted">{t("sentToLocker")}</span>
+            )}
+          </div>
+        ))}
+      </div>
+    </main>
+  );
+}

@@ -55,6 +55,18 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // Pickup requests: the requester, the gate and leadership, and the teachers of the child's class.
+      // Secrets (hashed QR tokens) live in pickupSecrets and are never readable from a client.
+      match /pickupRequests/{requestId} {
+        allow read: if isAdmin()
+          || (isActiveMember(schoolId) && (
+            resource.data.requestedBy == request.auth.uid
+            || membership(schoolId).role in ['director', 'deputy', 'assistant', 'gate']
+            || (membership(schoolId).role == 'teacher'
+                && resource.data.classId in membership(schoolId).get('classIds', []))));
+        allow write: if false;
+      }
+
       match /families/{familyId} {
         allow read: if isAdmin() || (isActiveMember(schoolId) && (request.auth.uid in resource.data.guardianIds || isStaffAdmin(schoolId)));
         allow write: if false;

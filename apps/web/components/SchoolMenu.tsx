@@ -12,9 +12,15 @@ export function SchoolMenu({ schoolId, role, admin = false }: { schoolId: string
   const base = `/school/${schoolId}`;
   const items = [
     ...(leadership ? [{ href: `${base}/members`, label: t("members"), hint: t("membersHint") }] : []),
-    ...(role !== "parent" ? [{ href: `${base}/classes`, label: t("classes"), hint: t("classesHint") }] : []),
+    ...(role !== "parent" && role !== "gate" ? [{ href: `${base}/class`, label: t("classView"), hint: t("classViewHint") }] : []),
+    ...(role === "gate" || leadership ? [{ href: `${base}/gate`, label: t("gate"), hint: t("gateHint") }] : []),
+    ...(role !== "parent" && role !== "gate" ? [{ href: `${base}/classes`, label: t("classes"), hint: t("classesHint") }] : []),
     ...(leadership || role === "teacher" ? [{ href: `${base}/children`, label: t("children"), hint: t("childrenHint") }] : []),
-    ...(role === "parent" ? [{ href: `${base}/children`, label: t("myChildren"), hint: t("myChildrenHint") }] : []),
+    // Anyone with a role may also be a parent: own children and pickup are open to every active member.
+    ...(role !== null ? [
+      { href: `${base}/my-children`, label: t("myChildren"), hint: t("myChildrenHint") },
+      { href: `${base}/pickup`, label: t("pickup"), hint: t("pickupHint") },
+    ] : []),
   ];
   return (
     <div className="list">

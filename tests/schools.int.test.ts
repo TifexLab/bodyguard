@@ -355,7 +355,8 @@ describe("children", () => {
   });
 
   it("only an approved parent adds a child, to an existing class", async () => {
-    await login("kid.t1@example.com");
+    await signOut(auth);
+    await signUp("kid.stranger@example.com", { verified: true }); // not a member of the school
     expect(await code(call("addChild", { schoolId, firstName: "Ema", lastName: "Nová", classId: classA }))).toBe("functions/permission-denied");
     await login("kid.parent@example.com");
     expect(await code(call("addChild", { schoolId, firstName: "", lastName: "Nový", classId: classA }))).toBe("functions/invalid-argument");
@@ -445,5 +446,108 @@ describe("director role and role changes", () => {
     await login("root@example.com");
     await call("changeMemberRole", { schoolId, uid: dirUid, role: "deputy" });
     expect((await adminDb().doc(`schools/${schoolId}/members/${dirUid}`).get()).data()!.role).toBe("deputy");
+  });
+});
+
+describe("pickup flow", () => {
+  let schoolId = "", classA = "", classB = "";
+  let childId = "", child2 = "";
+  const login2 = login;
+  beforeAll(async () => {
+    await login("root@example.com");
+    const r = await call<{ schoolId: string; joinCode: string }>("createSchool", { name: "ZŠ Vyzdvihnutie", directorEmail: "pk.dir@example.com" });
+    schoolId = r.schoolId;
+    await signOut(auth);
+    await signUp("pk.dir@example.com", { verified: true });
+    await call("claimInvites");
+    classA = (await call<{ classId: string }>("createClass", { schoolId, name: "2A" })).classId;
+    classB = (await call<{ classId: string }>("createClass", { schoolId, name: "2B" })).classId;
+    const uids: Record<string, string> = {};
+    for (const [email, role] of [["pk.ta@example.com", "teacher"], ["pk.tb@example.com", "teacher"], ["pk.gate@example.com", "gate"], ["pk.parent@example.com", "parent"], ["pk.other@example.com", "parent"]]) {
+      await signOut(auth);
+      uids[email] = await signUp(email, { verified: true });
+      await call("requestJoin", { code: r.joinCode });
+      await login2("pk.dir@example.com");
+      await call("reviewMember", { schoolId, uid: uids[email], decision: "approve", role });
+    }
+    await call("assignTeacher", { schoolId, classId: classA, uid: uids["pk.ta@example.com"], assigned: true });
+    await call("assignTeacher", { schoolId, classId: classB, uid: uids["pk.tb@example.com"], assigned: true });
+    await login2("pk.parent@example.com");
+    childId = (await call<{ childId: string }>("addChild", { schoolId, firstName: "Peter", lastName: "G.", classId: classA })).childId;
+    child2 = (await call<{ childId: string }>("addChild", { schoolId, firstName: "Anna", lastName: "G.", classId: classB })).childId;
+    await login2("pk.dir@example.com");
+    await call("reviewChild", { schoolId, childId, decision: "approve" });
+    await call("reviewChild", { schoolId, childId: child2, decision: "approve" });
+  });
+
+  it("only a guardian of an approved child creates a request, with a valid relation", async () => {
+    await login("pk.other@example.com");
+    expect(await code(call("createPickup", { schoolId, childIds: [childId], relation: "father" }))).toBe("functions/permission-denied");
+    await login("pk.parent@example.com");
+    expect(await code(call("createPickup", { schoolId, childIds: [childId], relation: "robot" }))).toBe("functions/invalid-argument");
+    expect(await code(call("createPickup", { schoolId, childIds: [], relation: "father" }))).toBe("functions/invalid-argument");
+  });
+
+  it("runs the whole flow: QR, scan, teacher, gate; a code works once", async () => {
+    await login("pk.parent@example.com");
+    const q = await call<{ code: string; batchId: string }>("createPickup", { schoolId, childIds: [childId], relation: "father" });
+    expect(await code(call("createPickup", { schoolId, childIds: [childId], relation: "mother" }))).toBe("functions/already-exists");
+    const db = adminDb();
+    const secrets = (await db.doc(`schools/${schoolId}/pickupSecrets/${q.batchId}`).get()).data()!;
+    expect(JSON.stringify(secrets)).not.toContain(q.code.split(".")[3]); // only a hash is stored
+
+    expect(await code(call("scanPickup", { code: q.code }))).toBe("functions/permission-denied"); // parents cannot scan
+    await login("pk.gate@example.com");
+    expect(await code(call("scanPickup", { code: q.code.slice(0, -2) + "xx" }))).toBe("functions/not-found");
+    const scan = await call<{ children: string[]; classes: string[] }>("scanPickup", { code: q.code });
+    expect(scan).toMatchObject({ children: ["Peter G."], classes: ["2A"] });
+    expect(await code(call("scanPickup", { code: q.code }))).toBe("functions/failed-precondition");
+
+    const reqSnap = await db.collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", childId).get();
+    const requestId = reqSnap.docs[0].id;
+    expect(reqSnap.docs[0].data()).toMatchObject({ status: "scanned", active: true, relation: "father", className: "2A" });
+
+    await login("pk.tb@example.com");
+    expect(await code(call("markSentToLocker", { schoolId, requestId }))).toBe("functions/permission-denied");
+    await login("pk.ta@example.com");
+    await call("markSentToLocker", { schoolId, requestId });
+    expect(await code(call("markSentToLocker", { schoolId, requestId }))).toBe("functions/failed-precondition");
+    await login("pk.ta@example.com");
+    expect(await code(call("confirmHandover", { schoolId, requestId }))).toBe("functions/permission-denied");
+    await login("pk.gate@example.com");
+    await call("confirmHandover", { schoolId, requestId });
+    expect((await db.doc(`schools/${schoolId}/pickupRequests/${requestId}`).get()).data()).toMatchObject({ status: "handed_over", active: false, teacherUnconfirmed: false });
+  });
+
+  it("the gate can hand over without the teacher, which is flagged; expired and cancelled codes fail", async () => {
+    await login("pk.parent@example.com");
+    const q = await call<{ code: string; batchId: string }>("createPickup", { schoolId, childIds: [childId, child2], relation: "grandmother" });
+    const db = adminDb();
+    await login("pk.gate@example.com");
+    await call("scanPickup", { code: q.code });
+    const reqs = await db.collection(`schools/${schoolId}/pickupRequests`).where("batchId", "==", q.batchId).get();
+    expect(reqs.size).toBe(2);
+    for (const d of reqs.docs) await call("confirmHandover", { schoolId, requestId: d.id });
+    expect((await reqs.docs[0].ref.get()).data()).toMatchObject({ status: "handed_over", teacherUnconfirmed: true });
+
+    await login("pk.parent@example.com");
+    const q2 = await call<{ code: string; batchId: string }>("createPickup", { schoolId, childIds: [childId], relation: "mother" });
+    await call("cancelPickup", { schoolId, batchId: q2.batchId });
+    await login("pk.gate@example.com");
+    expect(await code(call("scanPickup", { code: q2.code }))).toBe("functions/failed-precondition");
+
+    await login("pk.parent@example.com");
+    const q3 = await call<{ code: string; batchId: string }>("createPickup", { schoolId, childIds: [childId], relation: "mother" });
+    await db.doc(`schools/${schoolId}/pickupSecrets/${q3.batchId}`).update({ expiresAt: new Date(Date.now() - 1000) });
+    await login("pk.gate@example.com");
+    expect(await code(call("scanPickup", { code: q3.code }))).toBe("functions/deadline-exceeded");
+  });
+
+  it("anyone with a role may be a parent too, but nobody approves their own child", async () => {
+    await login("pk.ta@example.com");
+    const own = await call<{ childId: string }>("addChild", { schoolId, firstName: "Syn", lastName: "Učiteľov", classId: classA });
+    expect(await code(call("reviewChild", { schoolId, childId: own.childId, decision: "approve" }))).toBe("functions/permission-denied");
+    await login("pk.dir@example.com");
+    await call("reviewChild", { schoolId, childId: own.childId, decision: "approve" });
   });
 });
