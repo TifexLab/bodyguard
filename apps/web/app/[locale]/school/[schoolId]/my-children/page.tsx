@@ -10,7 +10,7 @@ export default function MyChildrenPage() {
   const t = useTranslations("Children");
   const { schoolId } = useParams<{ schoolId: string }>();
   return (
-    <main className="wide">
+    <main className="wide narrow">
       <BackLink href="/" />
       <h1>{t("titleParent")}</h1>
       <MyChildren schoolId={schoolId} />

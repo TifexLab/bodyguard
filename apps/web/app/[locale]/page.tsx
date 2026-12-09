@@ -13,7 +13,7 @@ export default function HomePage() {
   const { admin, ready } = useIsAdmin();
 
   return (
-    <main className="auth">
+    <main className={user && user.emailVerified && ready ? (admin ? "wide narrow" : "wide home") : "auth"}>
       {!user && <h1>{t("title")}</h1>}
       {!user && <p className="muted">{t("subtitle")}</p>}
       {loading ? null : !user ? (

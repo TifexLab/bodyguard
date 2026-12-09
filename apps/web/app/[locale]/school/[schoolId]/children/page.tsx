@@ -52,7 +52,7 @@ export default function ChildrenReviewPage() {
   if (!me || !children) return null;
 
   return (
-    <main className="wide">
+    <main className="wide narrow">
       <BackLink href={`/school/${schoolId}`} />
       <h1>{t("titleReview")}</h1>
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}

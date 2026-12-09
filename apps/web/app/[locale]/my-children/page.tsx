@@ -22,7 +22,7 @@ export default function MyChildrenAllPage() {
   const t = useTranslations("Children");
   const { user } = useAuth();
   return (
-    <main className="wide">
+    <main className="wide narrow">
       <BackLink href="/" />
       <h1>{t("titleParent")}</h1>
       {user?.emailVerified ? <List user={user} /> : null}

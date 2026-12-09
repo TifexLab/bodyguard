@@ -71,7 +71,7 @@ export default function AdminSchoolsPage() {
   }
 
   return (
-    <main className="wide">
+    <main className="wide narrow">
       <BackLink href="/" />
       <h1>{t("title")}</h1>
       <form className="card" onSubmit={onCreate}>

@@ -64,7 +64,7 @@ export default function MembersPage() {
   const name = (m: Member) => `${m.firstName} ${m.lastName}`.trim() || m.email;
 
   return (
-    <main className="wide">
+    <main className="wide narrow">
       <BackLink href={`/school/${schoolId}`} />
       <h1>{t("title")}</h1>
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}

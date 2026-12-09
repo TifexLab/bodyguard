@@ -8,7 +8,7 @@ import { PickupPanel } from "@/components/PickupPanel";
 export default function PickupPage() {
   const { schoolId } = useParams<{ schoolId: string }>();
   return (
-    <main className="wide">
+    <main className="wide narrow">
       <BackLink href={`/school/${schoolId}`} />
       <PickupPanel schoolId={schoolId} />
     </main>

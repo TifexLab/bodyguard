@@ -68,7 +68,7 @@ export default function ClassesPage() {
   if (!classes || !user) return null;
 
   return (
-    <main className="wide">
+    <main className="wide narrow">
       <BackLink href={`/school/${schoolId}`} />
       <h1>{t("title")}</h1>
       {!manage && <p className="muted">{t("readOnly")}</p>}

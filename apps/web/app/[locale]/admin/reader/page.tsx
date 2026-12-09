@@ -77,7 +77,7 @@ export default function ReaderPage() {
   const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
   return (
-    <main className="wide">
+    <main className="wide narrow">
       <BackLink href="/" />
       <h1>{t("title")}</h1>
       <p className="muted">{t("hint")}</p>
