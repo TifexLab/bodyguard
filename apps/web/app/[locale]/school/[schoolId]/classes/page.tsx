@@ -68,7 +68,7 @@ export default function ClassesPage() {
 
   return (
     <main className="wide">
-      <p><Link href="/">{t("back")}</Link></p>
+      <p><Link href={`/school/${schoolId}`}>{t("back")}</Link></p>
       <h1>{t("title")}</h1>
       {!manage && <p className="muted">{t("readOnly")}</p>}
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}

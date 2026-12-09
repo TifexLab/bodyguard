@@ -6,7 +6,7 @@ import type { User } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/firebase/client";
 import { claimInvites } from "@/firebase/api";
-import { Link } from "@/i18n/navigation";
+import { SchoolMenu } from "./SchoolMenu";
 import { JoinSchool } from "./JoinSchool";
 
 type Row = { id: string; name: string; role?: string; pending: boolean; joinCode?: string; canManage: boolean; hasClasses: boolean };
@@ -55,10 +55,7 @@ export function MySchools({ user, hideJoin = false }: { user: User; hideJoin?: b
           <strong>{r.name}</strong>{" "}
           <span className="muted">· {r.pending ? t("pending") : t(`roles.${r.role}`)}</span>
           {r.joinCode && <div className="muted">{t("joinCode")}: <span className="code">{r.joinCode}</span></div>}
-          {r.canManage && <div><Link href={`/school/${r.id}/members`}>{t("manageMembers")}</Link></div>}
-          {r.hasClasses && <div><Link href={`/school/${r.id}/classes`}>{t("classes")}</Link></div>}
-          {r.role === "parent" && <div><Link href={`/school/${r.id}/children`}>{t("children")}</Link></div>}
-          {!r.pending && r.role && ["director", "deputy", "assistant", "teacher"].includes(r.role) && <div><Link href={`/school/${r.id}/children`}>{t("reviewChildren")}</Link></div>}
+          {!r.pending && <SchoolMenu schoolId={r.id} role={r.role ?? null} />}
         </div>
       ))}
       {rows.length === 0 && !hideJoin && <JoinSchool onJoined={load} />}

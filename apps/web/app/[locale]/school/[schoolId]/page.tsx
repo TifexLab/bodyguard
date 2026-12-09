@@ -7,6 +7,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/firebase/client";
 import { useAuth } from "@/components/AuthProvider";
 import { useIsAdmin } from "@/components/useIsAdmin";
+import { SchoolMenu } from "@/components/SchoolMenu";
 import { Link } from "@/i18n/navigation";
 
 const STAFF_ADMIN = ["director", "deputy", "assistant"];
@@ -34,25 +35,13 @@ export default function SchoolPage() {
   if (!school) return null;
 
   const leadership = admin || (role !== null && STAFF_ADMIN.includes(role));
-  const items = [
-    ...(leadership ? [{ href: `/school/${schoolId}/members`, label: t("members"), hint: t("membersHint") }] : []),
-    { href: `/school/${schoolId}/classes`, label: t("classes"), hint: t("classesHint") },
-    ...(leadership || role === "teacher" ? [{ href: `/school/${schoolId}/children`, label: t("children"), hint: t("childrenHint") }] : []),
-  ];
 
   return (
     <main className="wide">
       <p><Link href="/">{t("back")}</Link></p>
       <h1>{school.name}</h1>
       {leadership && school.joinCode && <p className="muted">{t("joinCode")}: <span className="code">{school.joinCode}</span></p>}
-      <div className="list">
-        {items.map((i) => (
-          <Link key={i.href} className="row" href={i.href}>
-            <span><strong>{i.label}</strong><br /><span className="muted">{i.hint}</span></span>
-            <span className="muted">›</span>
-          </Link>
-        ))}
-      </div>
+      <SchoolMenu schoolId={schoolId} role={role} admin={admin} />
     </main>
   );
 }

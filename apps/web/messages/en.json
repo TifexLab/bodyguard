@@ -172,6 +172,8 @@
     "classes": "Classes",
     "classesHint": "Create classes and assign teachers",
     "children": "Approve parents and children",
-    "childrenHint": "Children waiting for approval"
+    "childrenHint": "Children waiting for approval",
+    "myChildren": "My children",
+    "myChildrenHint": "Add a child and follow approval"
   }
 }
