@@ -7,6 +7,7 @@ import { collection, onSnapshot, query, where, type Timestamp } from "firebase/f
 import { db } from "@/firebase/client";
 import { markSentToLocker } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
+import { NotificationToggle } from "@/components/NotificationToggle";
 import { Link } from "@/i18n/navigation";
 
 type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number };
@@ -49,6 +50,7 @@ export default function ClassPage() {
     <main className="wide">
       <p><Link href={`/school/${schoolId}`}>{t("back")}</Link></p>
       <h1>{t("title")}</h1>
+      {me.role === "teacher" || me.role === "assistant" ? <NotificationToggle /> : null}
       <div className="actions">
         <button className={tab === "scanned" ? "btn" : "btn ghost"} onClick={() => setTab("scanned")}>{t("waiting")} ({waiting.length})</button>
         <button className={tab === "sent_to_locker" ? "btn" : "btn ghost"} onClick={() => setTab("sent_to_locker")}>{t("left")} ({left.length})</button>

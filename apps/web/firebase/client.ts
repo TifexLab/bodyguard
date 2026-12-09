@@ -14,8 +14,10 @@ const app = getApps().length
       authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
       projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "bodyguard-5a327",
       appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+      messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID, // needed for push notifications
     });
 
+export { app };
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const functions = getFunctions(app, "europe-west1");

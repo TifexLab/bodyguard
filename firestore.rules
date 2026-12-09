@@ -17,6 +17,15 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Push devices: a device registers its own token and switches its notifications on or off. Only the owner reads or writes.
+    match /users/{uid}/devices/{deviceId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['token', 'enabled', 'locale', 'platform', 'updatedAt'])
+        && request.resource.data.token is string && request.resource.data.token.size() < 4096
+        && request.resource.data.enabled is bool;
+    }
+
     function isAdmin() {
       return request.auth != null && request.auth.token.admin == true;
     }

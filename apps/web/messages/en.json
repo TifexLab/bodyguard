@@ -303,5 +303,16 @@
     "history": "Recent scans",
     "empty": "Nothing scanned yet.",
     "noAccess": "This page is for the admin only."
+  },
+  "Notifications": {
+    "title": "Notifications on this device",
+    "on": "On: you get an alert when a parent requests a child from your class.",
+    "off": "Off on this device.",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "unsupported": "This browser does not support notifications. On iPhone add the app to the home screen.",
+    "unconfigured": "Notifications are not configured (key missing).",
+    "blocked": "Notifications are blocked in the browser. Allow them in the site settings.",
+    "failed": "Could not turn notifications on. Try again."
   }
 }

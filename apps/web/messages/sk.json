@@ -303,5 +303,16 @@
     "history": "Posledné skeny",
     "empty": "Zatiaľ nič naskenované.",
     "noAccess": "Táto stránka je len pre admina."
+  },
+  "Notifications": {
+    "title": "Upozornenia na tomto zariadení",
+    "on": "Zapnuté: dostanete oznam, keď rodič vyžiada dieťa z vašej triedy.",
+    "off": "Vypnuté na tomto zariadení.",
+    "turnOn": "Zapnúť",
+    "turnOff": "Vypnúť",
+    "unsupported": "Tento prehliadač upozornenia nepodporuje. Na iPhone pridajte appku na plochu.",
+    "unconfigured": "Upozornenia nie sú nastavené (chýba kľúč).",
+    "blocked": "Upozornenia sú v prehliadači zablokované. Povoľte ich v nastaveniach stránky.",
+    "failed": "Upozornenia sa nepodarilo zapnúť. Skúste to znova."
   }
 }

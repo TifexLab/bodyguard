@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { FieldValue, Timestamp, getFirestore, type Firestore } from "firebase-admin/firestore";
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
 import { STAFF_ADMIN_ROLES, str } from "./common";
+import { notifyClassTeachers } from "./notify";
 
 const RELATIONS = ["mother", "father", "grandmother", "grandfather", "aunt", "uncle", "sibling", "other"];
 const DEFAULT_QR_TTL_SECONDS = 180;
@@ -108,7 +109,7 @@ export const scanPickup = onCall(async (req) => {
   if (!isAdmin && !(m && ["gate", "teacher", ...STAFF_ADMIN_ROLES].includes(m.role))) throw new HttpsError("permission-denied", "Not allowed.");
 
   const secretRef = db.doc(`schools/${schoolId}/pickupSecrets/${batchId}`);
-  return db.runTransaction(async (tx) => {
+  const scanned = await db.runTransaction(async (tx) => {
     const sec = (await tx.get(secretRef)).data();
     if (!sec || sec.tokenHash !== sha256(secret)) throw new HttpsError("not-found", "Unknown code.");
     if (sec.used) throw new HttpsError("failed-precondition", "This code was already used.");
@@ -123,8 +124,16 @@ export const scanPickup = onCall(async (req) => {
     tx.set(db.collection(`schools/${schoolId}/auditLog`).doc(), {
       action: "pickup.scanned", actorId: req.auth!.uid, targetId: batchId, details: { children: open.length }, createdAt: FieldValue.serverTimestamp(),
     });
-    return { children: open.map((d) => d.data().childName as string), classes: [...new Set(open.map((d) => d.data().className as string))] };
+    return {
+      children: open.map((d) => d.data().childName as string),
+      classes: [...new Set(open.map((d) => d.data().className as string))],
+      items: open.map((d) => ({ childName: d.data().childName as string, className: d.data().className as string, classId: d.data().classId as string, relation: d.data().relation as string, requesterName: (d.data().requesterName as string) ?? "" })),
+    };
   });
+  // Push to the class teachers' devices; a failure here never affects the scan itself.
+  const notified = await notifyClassTeachers(db, schoolId, scanned.items).catch(() => ({ users: 0, devices: 0 }));
+  await db.collection(`schools/${schoolId}/auditLog`).add({ action: "pickup.notified", actorId: req.auth.uid, targetId: batchId, details: notified, createdAt: FieldValue.serverTimestamp() });
+  return { children: scanned.children, classes: scanned.classes };
 });
 
 async function loadRequest(db: Firestore, req: CallableRequest) {

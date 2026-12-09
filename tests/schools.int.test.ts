@@ -524,6 +524,24 @@ describe("pickup flow", () => {
     expect((await db.doc(`schools/${schoolId}/pickupRequests/${requestId}`).get()).data()).toMatchObject({ status: "handed_over", active: false, teacherUnconfirmed: false });
   });
 
+  it("targets only the class teachers' devices that have notifications on", async () => {
+    const db = adminDb();
+    const ta = (await adminAuth().getUserByEmail("pk.ta@example.com")).uid;
+    const tb = (await adminAuth().getUserByEmail("pk.tb@example.com")).uid;
+    await db.doc(`users/${ta}/devices/phone`).set({ token: "t-a-phone", enabled: true, locale: "sk" });
+    await db.doc(`users/${ta}/devices/tablet`).set({ token: "t-a-tablet", enabled: false, locale: "sk" }); // this device is off
+    await db.doc(`users/${tb}/devices/phone`).set({ token: "t-b-phone", enabled: true, locale: "en" }); // other class
+    await login("pk.parent@example.com");
+    const q = await call<{ code: string }>("createPickup", { schoolId, childIds: [childId] });
+    await login("pk.gate@example.com");
+    await call("scanPickup", { code: q.code });
+    const audit = await db.collection(`schools/${schoolId}/auditLog`).where("action", "==", "pickup.notified").get();
+    const last = audit.docs.map((d) => d.data()).sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis())[0];
+    expect(last.details).toEqual({ users: 1, devices: 1 });
+    const reqs = await db.collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", childId).where("status", "==", "scanned").get();
+    for (const d of reqs.docs) await call("confirmHandover", { schoolId, requestId: d.id });
+  });
+
   it("the gate can hand over without the teacher, which is flagged; expired and cancelled codes fail", async () => {
     await login("pk.parent@example.com");
     const q = await call<{ code: string; batchId: string }>("createPickup", { schoolId, childIds: [childId, child2] });

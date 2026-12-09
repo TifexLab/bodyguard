@@ -157,3 +157,22 @@ describe("pickup requests", () => {
     await assertFails(getDoc(doc(as("root", { admin: true }), "schools/s1/pickupSecrets/b1")));
   });
 });
+
+describe("push devices", () => {
+  const path = "users/teacher1/devices/d1";
+  const dev = { token: "tok", enabled: true, locale: "sk", platform: "web" };
+  it("the owner registers, switches and removes own device", async () => {
+    await assertSucceeds(setDoc(doc(as("teacher1"), path), dev));
+    await assertSucceeds(setDoc(doc(as("teacher1"), path), { ...dev, enabled: false }));
+    await assertSucceeds(getDoc(doc(as("teacher1"), path)));
+    await assertSucceeds(deleteDoc(doc(as("teacher1"), path)));
+  });
+  it("others cannot read or write someone's device, and unknown fields are refused", async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path), dev));
+    await assertFails(getDoc(doc(as("director1"), path)));
+    await assertFails(setDoc(doc(as("eve"), path), dev));
+    await assertFails(getDoc(doc(as("root", { admin: true }), path)));
+    await assertFails(setDoc(doc(as("teacher1"), path), { ...dev, role: "admin" }));
+    await assertFails(setDoc(doc(as("teacher1"), path), { ...dev, enabled: "yes" }));
+  });
+});
