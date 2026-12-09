@@ -1,0 +1,16 @@
+{
+  "name": "bodyguard",
+  "private": true,
+  "workspaces": [
+    "functions"
+  ],
+  "scripts": {
+    "dev": "npm --prefix apps/web run dev",
+    "build": "npm run build -w functions && npm --prefix apps/web run build",
+    "emulators": "firebase emulators:start --project bodyguard-5a327"
+  },
+  "devDependencies": {
+    "firebase-tools": "15.34.1",
+    "typescript": "5.9.3"
+  }
+}
