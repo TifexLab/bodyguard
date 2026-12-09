@@ -59,6 +59,7 @@ service cloud.firestore {
         allow read: if isAdmin()
           || (isActiveMember(schoolId) && (
             resource.data.addedBy == request.auth.uid
+            || request.auth.uid in resource.data.get('viewerIds', [])
             || membership(schoolId).role in ['director', 'deputy', 'assistant']
             || (membership(schoolId).role in ['teacher', 'assistant']
                 && resource.data.classId in membership(schoolId).get('classIds', []))));
@@ -71,6 +72,7 @@ service cloud.firestore {
         allow read: if isAdmin()
           || (isActiveMember(schoolId) && (
             resource.data.requestedBy == request.auth.uid
+            || request.auth.uid in resource.data.get('viewerIds', [])
             || membership(schoolId).role in ['director', 'deputy', 'assistant', 'gate']
             || (membership(schoolId).role == 'teacher'
                 && resource.data.classId in membership(schoolId).get('classIds', []))));
@@ -80,12 +82,30 @@ service cloud.firestore {
       match /families/{familyId} {
         allow read: if isAdmin() || (isActiveMember(schoolId) && (request.auth.uid in resource.data.guardianIds || isStaffAdmin(schoolId)));
         allow write: if false;
+        match /people/{personId} {
+          allow read: if isAdmin() || (isActiveMember(schoolId) && (
+            request.auth.uid in get(/databases/$(database)/documents/schools/$(schoolId)/families/$(familyId)).data.guardianIds || isStaffAdmin(schoolId)));
+          allow write: if false;
+        }
+      }
+      // A person asks to join a family (via a family code); teachers of the children's classes and leadership review.
+      match /familyRequests/{requestId} {
+        allow read: if isAdmin()
+          || resource.data.requesterId == request.auth.uid
+          || (isActiveMember(schoolId) && (isStaffAdmin(schoolId) || request.auth.uid in resource.data.reviewerIds));
+        allow write: if false;
       }
 
       match /members/{uid} {
         allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid) || isStaffAdmin(schoolId);
         allow write: if false;
       }
+    }
+
+    // Family codes: only the guardian who created a code may read it; everything is written by functions.
+    match /familyCodes/{code} {
+      allow read: if request.auth != null && resource.data.createdBy == request.auth.uid;
+      allow write: if false;
     }
 
     // Join code lookup is server-only.

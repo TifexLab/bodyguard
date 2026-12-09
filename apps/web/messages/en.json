@@ -267,7 +267,8 @@
     "oneQr": "The selected children are picked up with one QR code.",
     "alreadyRequested": "already requested",
     "confirmReceived": "I have the child",
-    "confirmReceivedAll": "I have all the children"
+    "confirmReceivedAll": "I have all the children",
+    "alreadyRequestedBy": "already requested ({who})"
   },
   "Class": {
     "back": "Back",
@@ -349,5 +350,53 @@
       "network": "Network error. Try again.",
       "generic": "Could not change the password. Try again."
     }
+  },
+  "Family": {
+    "title": "Family",
+    "hint": "Add a second guardian or other members (grandparents, aunts…). Each joins with a code and a teacher approves the link.",
+    "you": "You",
+    "guardian": "Guardian",
+    "member": "Family member",
+    "remove": "Remove",
+    "addPerson": "Add a family member",
+    "kindLabel": "Who are you adding",
+    "kindMember": "Family member (grandparent, aunt…)",
+    "kindGuardian": "2nd guardian",
+    "createCode": "Create a family code",
+    "codeHint": "Send the code to that person. It is valid for 7 days and works once. They must be in the same school.",
+    "openCodes": "Open codes",
+    "validUntil": "valid until {date}",
+    "revoke": "Revoke",
+    "errors": {
+      "limit": "Limit reached. A family has at most 2 guardians and 10 open codes.",
+      "denied": "You are not allowed to do this.",
+      "generic": "The action failed. Try again."
+    },
+    "haveCode": "I have a family code",
+    "claimHint": "Enter the code a guardian of the child gave you. A teacher approves the link.",
+    "codeLabel": "Family code",
+    "claim": "Request to join",
+    "claimSent": "Request sent. It waits for a teacher to approve it.",
+    "claimErrors": {
+      "notFound": "Code not found or no longer valid.",
+      "tooMany": "Too many wrong codes. Try again later.",
+      "profile": "First choose your family status in the profile and join the school.",
+      "exists": "You are already in this family or your request is waiting.",
+      "own": "This is your own code.",
+      "generic": "The action failed. Try again."
+    },
+    "reqStatus": {
+      "pending": "Awaiting approval",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "reviewTitle": "Family members",
+    "reviewEmpty": "No requests to join a family.",
+    "asGuardian": "wants to be the 2nd guardian",
+    "asMember": "wants to be a family member",
+    "forChildren": "Child: {names} ({classes})",
+    "ownRequest": "Someone else must approve your own request.",
+    "approve": "Approve",
+    "reject": "Reject"
   }
 }

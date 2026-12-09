@@ -51,3 +51,14 @@ export const confirmHandover = (data: { schoolId: string; requestId: string }) =
 
 export const confirmReceived = (data: { schoolId: string; requestId: string }) =>
   httpsCallable<typeof data, { status: string }>(functions, "confirmReceived")(data).then((r) => r.data);
+
+export const createFamilyCode = (data: { schoolId: string; familyId: string; kind: "guardian" | "member" }) =>
+  httpsCallable<typeof data, { code: string; expiresAtMs: number }>(functions, "createFamilyCode")(data).then((r) => r.data);
+export const revokeFamilyCode = (data: { code: string }) =>
+  httpsCallable<typeof data, { revoked: boolean }>(functions, "revokeFamilyCode")(data).then((r) => r.data);
+export const claimFamilyCode = (data: { code: string }) =>
+  httpsCallable<typeof data, { schoolId: string; requestId: string; status: string }>(functions, "claimFamilyCode")(data).then((r) => r.data);
+export const reviewFamilyRequest = (data: { schoolId: string; requestId: string; decision: "approve" | "reject" }) =>
+  httpsCallable<typeof data, { status: string }>(functions, "reviewFamilyRequest")(data).then((r) => r.data);
+export const removeFamilyMember = (data: { schoolId: string; familyId: string; uid: string }) =>
+  httpsCallable<typeof data, { removed: boolean }>(functions, "removeFamilyMember")(data).then((r) => r.data);

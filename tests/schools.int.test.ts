@@ -584,3 +584,134 @@ describe("pickup flow", () => {
     await call("reviewChild", { schoolId, childId: own.childId, decision: "approve" });
   });
 });
+
+describe("family: second guardian and other members", () => {
+  let schoolId = "", classA = "", classB = "", childId = "", familyId = "";
+  const uids: Record<string, string> = {};
+  beforeAll(async () => {
+    await login("root@example.com");
+    const r = await call<{ schoolId: string; joinCode: string }>("createSchool", { name: "ZŠ Rodina", directorEmail: "fm.dir@example.com" });
+    schoolId = r.schoolId;
+    await signOut(auth);
+    await signUp("fm.dir@example.com", { verified: true });
+    await call("claimInvites");
+    classA = (await call<{ classId: string }>("createClass", { schoolId, name: "1A" })).classId;
+    classB = (await call<{ classId: string }>("createClass", { schoolId, name: "1B" })).classId;
+    const people: [string, string, string][] = [["fm.ta@example.com", "teacher", ""], ["fm.tb@example.com", "teacher", ""], ["fm.mom@example.com", "parent", "mother"], ["fm.dad@example.com", "parent", "father"], ["fm.gran@example.com", "parent", "grandmother"], ["fm.third@example.com", "parent", "other"], ["fm.out@example.com", "parent", "aunt"]];
+    for (const [email, role, relation] of people) {
+      await signOut(auth);
+      uids[email] = await signUp(email, { verified: true });
+      if (relation) await adminDb().doc(`users/${uids[email]}`).set({ relation, firstName: relation, lastName: "X" }, { merge: true });
+      await call("requestJoin", { code: r.joinCode });
+      await login("fm.dir@example.com");
+      await call("reviewMember", { schoolId, uid: uids[email], decision: "approve", role });
+    }
+    await call("assignTeacher", { schoolId, classId: classA, uid: uids["fm.ta@example.com"], assigned: true });
+    await call("assignTeacher", { schoolId, classId: classB, uid: uids["fm.tb@example.com"], assigned: true });
+    await login("fm.mom@example.com");
+    childId = (await call<{ childId: string }>("addChild", { schoolId, firstName: "Lea", lastName: "M.", classId: classA })).childId;
+    await login("fm.dir@example.com");
+    await call("reviewChild", { schoolId, childId, decision: "approve" });
+    familyId = uids["fm.mom@example.com"];
+  });
+
+  it("only a guardian creates a code, with a valid kind", async () => {
+    await login("fm.gran@example.com");
+    expect(await code(call("createFamilyCode", { schoolId, familyId, kind: "member" }))).toBe("functions/permission-denied");
+    await login("fm.mom@example.com");
+    expect(await code(call("createFamilyCode", { schoolId, familyId, kind: "boss" }))).toBe("functions/invalid-argument");
+    const c = await call<{ code: string }>("createFamilyCode", { schoolId, familyId, kind: "guardian" });
+    expect(c.code).toMatch(/^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/);
+    expect((await adminDb().doc(`familyCodes/${c.code}`).get()).data()).toMatchObject({ schoolId, familyId, kind: "guardian", used: false, createdBy: uids["fm.mom@example.com"] });
+  });
+
+  it("claiming creates a request routed to the class teacher; the code works once", async () => {
+    await login("fm.mom@example.com");
+    const c = await call<{ code: string }>("createFamilyCode", { schoolId, familyId, kind: "guardian" });
+    await login("fm.dad@example.com");
+    expect(await code(call("claimFamilyCode", { code: "ZZZZ-ZZZZ" }))).toBe("functions/not-found");
+    const r = await call<{ requestId: string; status: string }>("claimFamilyCode", { code: c.code.toLowerCase().replace("-", "") });
+    expect(r.status).toBe("pending");
+    const req = (await adminDb().doc(`schools/${schoolId}/familyRequests/${r.requestId}`).get()).data()!;
+    expect(req).toMatchObject({ familyId, kind: "guardian", relation: "father", requesterId: uids["fm.dad@example.com"], status: "pending", classNames: ["1A"] });
+    expect(req.reviewerIds).toEqual([uids["fm.ta@example.com"]]);
+    await login("fm.gran@example.com");
+    expect(await code(call("claimFamilyCode", { code: c.code }))).toBe("functions/not-found"); // used
+    // not yet part of the family
+    expect((await adminDb().doc(`schools/${schoolId}/families/${familyId}`).get()).data()!.guardianIds).toEqual([familyId]);
+  });
+
+  it("the class teacher approves; another class's teacher and the requester cannot", async () => {
+    const pending = (await adminDb().collection(`schools/${schoolId}/familyRequests`).where("status", "==", "pending").get()).docs[0];
+    await login("fm.dad@example.com");
+    expect(await code(call("reviewFamilyRequest", { schoolId, requestId: pending.id, decision: "approve" }))).toBe("functions/permission-denied");
+    await login("fm.tb@example.com");
+    expect(await code(call("reviewFamilyRequest", { schoolId, requestId: pending.id, decision: "approve" }))).toBe("functions/permission-denied");
+    await login("fm.ta@example.com");
+    expect(await call("reviewFamilyRequest", { schoolId, requestId: pending.id, decision: "approve" })).toEqual({ status: "approved" });
+    expect(await code(call("reviewFamilyRequest", { schoolId, requestId: pending.id, decision: "approve" }))).toBe("functions/failed-precondition");
+    const fam = (await adminDb().doc(`schools/${schoolId}/families/${familyId}`).get()).data()!;
+    expect(fam.guardianIds).toEqual([familyId, uids["fm.dad@example.com"]]);
+    const child = (await adminDb().doc(`schools/${schoolId}/children/${childId}`).get()).data()!;
+    expect(child.viewerIds).toContain(uids["fm.dad@example.com"]);
+    expect((await adminDb().doc(`schools/${schoolId}/families/${familyId}/people/${uids["fm.dad@example.com"]}`).get()).data()).toMatchObject({ kind: "guardian", relation: "father" });
+  });
+
+  it("allows at most two guardians, but any number of members", async () => {
+    await login("fm.dad@example.com");
+    expect(await code(call("createFamilyCode", { schoolId, familyId, kind: "guardian" }))).toBe("functions/resource-exhausted");
+    const m1 = await call<{ code: string }>("createFamilyCode", { schoolId, familyId, kind: "member" });
+    await login("fm.gran@example.com");
+    const r = await call<{ requestId: string }>("claimFamilyCode", { code: m1.code });
+    await login("fm.dir@example.com"); // leadership may approve too
+    await call("reviewFamilyRequest", { schoolId, requestId: r.requestId, decision: "approve" });
+    const fam = (await adminDb().doc(`schools/${schoolId}/families/${familyId}`).get()).data()!;
+    expect(fam.memberIds).toEqual([uids["fm.gran@example.com"]]);
+    await login("fm.mom@example.com");
+    const m2 = await call<{ code: string }>("createFamilyCode", { schoolId, familyId, kind: "member" });
+    await login("fm.third@example.com");
+    const r2 = await call<{ requestId: string }>("claimFamilyCode", { code: m2.code });
+    await login("fm.ta@example.com");
+    await call("reviewFamilyRequest", { schoolId, requestId: r2.requestId, decision: "approve" });
+    expect((await adminDb().doc(`schools/${schoolId}/families/${familyId}`).get()).data()!.memberIds).toHaveLength(2);
+  });
+
+  it("a family member can request a pickup; a stranger cannot; requests are visible to the family", async () => {
+    await login("fm.gran@example.com");
+    const q = await call<{ batchId: string }>("createPickup", { schoolId, childIds: [childId] });
+    const reqDoc = (await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("batchId", "==", q.batchId).get()).docs[0].data();
+    expect(reqDoc).toMatchObject({ requestedBy: uids["fm.gran@example.com"], relation: "grandmother" });
+    expect(reqDoc.viewerIds).toEqual(expect.arrayContaining([uids["fm.gran@example.com"], uids["fm.mom@example.com"], uids["fm.dad@example.com"]]));
+    await login("fm.out@example.com");
+    expect(await code(call("createPickup", { schoolId, childIds: [childId] }))).toBe("functions/permission-denied");
+    await login("fm.mom@example.com");
+    expect(await code(call("createPickup", { schoolId, childIds: [childId] }))).toBe("functions/already-exists"); // grandma's request is live
+  });
+
+  it("rejection leaves the family unchanged; own and repeated codes are refused", async () => {
+    await login("fm.mom@example.com");
+    const c = await call<{ code: string }>("createFamilyCode", { schoolId, familyId, kind: "member" });
+    expect(await code(call("claimFamilyCode", { code: c.code }))).toBe("functions/invalid-argument"); // own code
+    await login("fm.out@example.com");
+    const r = await call<{ requestId: string }>("claimFamilyCode", { code: c.code });
+    await login("fm.ta@example.com");
+    await call("reviewFamilyRequest", { schoolId, requestId: r.requestId, decision: "reject" });
+    expect((await adminDb().doc(`schools/${schoolId}/families/${familyId}`).get()).data()!.memberIds).not.toContain(uids["fm.out@example.com"]);
+    await login("fm.gran@example.com");
+    const c2 = await call<{ code: string }>("createFamilyCode", { schoolId, familyId, kind: "member" }).catch((e) => e.code);
+    expect(c2).toBe("functions/permission-denied"); // a plain member cannot invite
+  });
+
+  it("a guardian removes a member, only leadership removes a guardian", async () => {
+    await login("fm.mom@example.com");
+    expect(await code(call("removeFamilyMember", { schoolId, familyId, uid: uids["fm.dad@example.com"] }))).toBe("functions/permission-denied");
+    await call("removeFamilyMember", { schoolId, familyId, uid: uids["fm.third@example.com"] });
+    const fam = (await adminDb().doc(`schools/${schoolId}/families/${familyId}`).get()).data()!;
+    expect(fam.memberIds).toEqual([uids["fm.gran@example.com"]]);
+    expect((await adminDb().doc(`schools/${schoolId}/children/${childId}`).get()).data()!.viewerIds).not.toContain(uids["fm.third@example.com"]);
+    await login("fm.dir@example.com");
+    await call("removeFamilyMember", { schoolId, familyId, uid: uids["fm.dad@example.com"] });
+    expect((await adminDb().doc(`schools/${schoolId}/families/${familyId}`).get()).data()!.guardianIds).toEqual([familyId]);
+    expect(await code(call("removeFamilyMember", { schoolId, familyId, uid: familyId }))).toBe("functions/failed-precondition"); // last guardian
+  });
+});

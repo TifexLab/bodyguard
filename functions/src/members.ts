@@ -10,13 +10,13 @@ const MAX_FAILED_ATTEMPTS = 10;
 const ATTEMPT_WINDOW_MS = 60 * 60 * 1000;
 
 /** Throttles wrong join codes per user so codes cannot be guessed (10 misses per hour). */
-async function guardAttempts(db: Firestore, uid: string) {
+export async function guardAttempts(db: Firestore, uid: string) {
   const d = (await db.doc(`joinAttempts/${uid}`).get()).data();
   if (d && Date.now() - d.windowStart < ATTEMPT_WINDOW_MS && d.count >= MAX_FAILED_ATTEMPTS) {
     throw new HttpsError("resource-exhausted", "Too many wrong codes. Try again later.");
   }
 }
-async function recordFailure(db: Firestore, uid: string) {
+export async function recordFailure(db: Firestore, uid: string) {
   const ref = db.doc(`joinAttempts/${uid}`);
   await db.runTransaction(async (tx) => {
     const d = (await tx.get(ref)).data();

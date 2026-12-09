@@ -9,6 +9,7 @@ import { reviewChild } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
+import { FamilyReview } from "@/components/FamilyReview";
 
 type Child = { id: string; firstName: string; lastName: string; className: string; addedBy: string };
 const STAFF_ADMIN = ["director", "deputy", "assistant"];
@@ -75,6 +76,7 @@ export default function ChildrenReviewPage() {
           </div>
         ))}
       </div>
+      {user && (isStaff || isTeacher) && <FamilyReview schoolId={schoolId} uid={user.uid} leadership={isStaff} />}
     </main>
   );
 }

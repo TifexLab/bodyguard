@@ -14,12 +14,12 @@ async function activeMember(db: Firestore, schoolId: string, uid: string) {
   return m.exists && m.data()!.status === "active" ? m.data()! : null;
 }
 
-/** Guardian of a child: the parent who added it, or a guardian of its family. */
+/** May pick up a child: the parent who added it, or a guardian or member of its family. */
 async function isGuardian(db: Firestore, schoolId: string, child: FirebaseFirestore.DocumentData, uid: string) {
   if (child.addedBy === uid) return true;
   if (!child.familyId) return false;
   const fam = (await db.doc(`schools/${schoolId}/families/${child.familyId}`).get()).data();
-  return Array.isArray(fam?.guardianIds) && fam!.guardianIds.includes(uid);
+  return [...(fam?.guardianIds ?? []), ...(fam?.memberIds ?? [])].includes(uid);
 }
 
 /**
@@ -66,7 +66,7 @@ export const createPickup = onCall(async (req) => {
   for (const { id, child } of children) {
     batch.set(db.collection(`schools/${schoolId}/pickupRequests`).doc(), {
       childId: id, childName: `${child.firstName} ${child.lastName}`.trim(), classId: child.classId, className: child.className ?? "",
-      familyId: child.familyId ?? null, batchId, requestedBy: uid, requesterName, relation,
+      familyId: child.familyId ?? null, viewerIds: [...new Set<string>([uid, ...(child.viewerIds ?? [])])], batchId, requestedBy: uid, requesterName, relation,
       status: "created", active: false, tokenExpiresAt: expiresAt, requestedAt: FieldValue.serverTimestamp(),
     });
   }

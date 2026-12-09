@@ -8,10 +8,11 @@ import { db } from "@/firebase/client";
 import { doc, getDoc } from "firebase/firestore";
 import { cancelPickup, confirmReceived, createPickup } from "@/firebase/api";
 import { useMember } from "./useMember";
+import { useMyChildren } from "./useMyChildren";
 import { Link } from "@/i18n/navigation";
 
 type Child = { id: string; name: string; className: string };
-type Req = { id: string; childId: string; childName: string; className: string; batchId: string; relation: string; status: string; expiresMs: number; requestedMs: number; received: boolean };
+type Req = { id: string; childId: string; childName: string; className: string; batchId: string; relation: string; status: string; expiresMs: number; requestedMs: number; received: boolean; by: string };
 type Qr = { batchId: string; code: string; expiresAtMs: number };
 const store = (k: string, v?: string) => { try { if (v === undefined) return sessionStorage.getItem(k) ?? localStorage.getItem(k); k.startsWith("qr:") ? sessionStorage.setItem(k, v) : localStorage.setItem(k, v); } catch { /* storage may be blocked */ } return null; };
 
@@ -24,7 +25,8 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
   const tr = useTranslations("Relations");
   const locale = useLocale();
   const { user, me, denied } = useMember(schoolId);
-  const [children, setChildren] = useState<Child[]>([]);
+  const mine = useMyChildren(schoolId, user?.uid, !!me);
+  const children: Child[] = (mine ?? []).filter((c) => c.status === "active").map((c) => ({ id: c.id, name: `${c.firstName} ${c.lastName}`.trim(), className: c.className }));
   const [reqs, setReqs] = useState<Req[]>([]);
   const [relation, setRelation] = useState<string | null | undefined>(undefined); // from the profile; null = not set
   const [now, setNow] = useState(() => Date.now());
@@ -42,15 +44,12 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
 
   useEffect(() => {
     if (!user || !me) return;
-    const col = collection(db, "schools", schoolId, "children");
-    const un1 = onSnapshot(query(col, where("addedBy", "==", user.uid)), (s) =>
-      setChildren(s.docs.filter((d) => d.get("status") === "active").map((d) => ({ id: d.id, name: `${d.get("firstName")} ${d.get("lastName")}`.trim(), className: d.get("className") ?? "" }))), () => undefined);
-    const un2 = onSnapshot(query(collection(db, "schools", schoolId, "pickupRequests"), where("requestedBy", "==", user.uid)), (s) =>
+    const un2 = onSnapshot(query(collection(db, "schools", schoolId, "pickupRequests"), where("viewerIds", "array-contains", user.uid)), (s) =>
       setReqs(s.docs.map((d) => ({
         id: d.id, childId: d.get("childId"), childName: d.get("childName"), className: d.get("className"), batchId: d.get("batchId"), relation: d.get("relation"), status: d.get("status"),
-        expiresMs: (d.get("tokenExpiresAt") as Timestamp | null)?.toMillis() ?? 0, requestedMs: (d.get("requestedAt") as Timestamp | null)?.toMillis() ?? Date.now(), received: !!d.get("receivedConfirmedAt"),
+        expiresMs: (d.get("tokenExpiresAt") as Timestamp | null)?.toMillis() ?? 0, requestedMs: (d.get("requestedAt") as Timestamp | null)?.toMillis() ?? Date.now(), received: !!d.get("receivedConfirmedAt"), by: d.get("requestedBy"),
       })).sort((a, b) => b.requestedMs - a.requestedMs).slice(0, 30)), () => undefined);
-    return () => { un1(); un2(); };
+    return () => { un2(); };
   }, [user, me, schoolId]);
 
   // Restore a still valid QR after a reload (the secret is kept only in this browser session).
@@ -73,6 +72,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
 
   const live = (r: Req) => r.status === "scanned" || r.status === "sent_to_locker" || (r.status === "created" && r.expiresMs > now);
   const busyChildren = new Set(reqs.filter(live).map((r) => r.childId));
+  const busyBy = (id: string) => reqs.find((r) => live(r) && r.childId === id);
 
   async function request(childIds: string[]) {
     setBusy(true);
@@ -137,7 +137,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
               return (
                 <label key={c.id} className={`pick${on ? " on" : ""}${off ? " off" : ""}`}>
                   <input type="checkbox" checked={on} disabled={off} onChange={() => toggle(c.id)} />
-                  <span><strong>{c.name}</strong> <span className="muted">· {c.className}{off ? ` · ${t("alreadyRequested")}` : ""}</span></span>
+                  <span><strong>{c.name}</strong> <span className="muted">· {c.className}{off ? ` · ${busyBy(c.id) && busyBy(c.id)!.by !== user?.uid ? t("alreadyRequestedBy", { who: tr(busyBy(c.id)!.relation) }) : t("alreadyRequested")}` : ""}</span></span>
                 </label>
               );
             })}
@@ -166,13 +166,13 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
               <div key={r.id} className="actions" style={{ justifyContent: "space-between" }}>
                 <span><strong>{r.childName}</strong> <span className="muted">· {r.className} · {tr(r.relation)} · {time(r.requestedMs)}</span></span>
                 <span className={r.status === "handed_over" ? "ok" : "muted"}>{r.status === "handed_over" && r.received ? t("st.received") : status(r)}</span>
-                {r.status === "handed_over" && !r.received && (
+                {r.status === "handed_over" && !r.received && r.by === user?.uid && (
                   <button className="btn" disabled={busy} onClick={() => received([r.id])}>{t("confirmReceived")}</button>
                 )}
               </div>
             ))}
-            {rs.filter((r) => r.status === "handed_over" && !r.received).length > 1 && (
-              <button className="btn" disabled={busy} onClick={() => received(rs.filter((r) => r.status === "handed_over" && !r.received).map((r) => r.id))}>{t("confirmReceivedAll")}</button>
+            {rs.filter((r) => r.status === "handed_over" && !r.received && r.by === user?.uid).length > 1 && (
+              <button className="btn" disabled={busy} onClick={() => received(rs.filter((r) => r.status === "handed_over" && !r.received && r.by === user?.uid).map((r) => r.id))}>{t("confirmReceivedAll")}</button>
             )}
           </div>
         );

@@ -2,28 +2,23 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { collection, onSnapshot, orderBy, query, where } from "firebase/firestore";
+import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
 import { db } from "@/firebase/client";
 import { addChild } from "@/firebase/api";
 import { useMember } from "./useMember";
+import { useMyChildren } from "./useMyChildren";
+import { FamilyPanel } from "./FamilyPanel";
+import { FamilyJoin } from "./FamilyJoin";
 
-type Child = { id: string; firstName: string; lastName: string; className: string; status: string };
 type Klass = { id: string; name: string };
 
 /** The signed-in member's own children in one school (any role may also be a parent): list, add a child, follow its approval. */
 export function MyChildren({ schoolId, schoolName }: { schoolId: string; schoolName?: string }) {
   const t = useTranslations("Children");
   const { user, me, denied } = useMember(schoolId);
-  const [children, setChildren] = useState<Child[] | null>(null);
+  const children = useMyChildren(schoolId, user?.uid, !!me);
   const [classes, setClasses] = useState<Klass[]>([]);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!user || !me) return;
-    const q = query(collection(db, "schools", schoolId, "children"), where("addedBy", "==", user.uid));
-    return onSnapshot(q, (s) =>
-      setChildren(s.docs.map((d) => ({ id: d.id, firstName: d.get("firstName"), lastName: d.get("lastName"), className: d.get("className") ?? "", status: d.get("status") }))), () => setChildren([]));
-  }, [user, me, schoolId]);
 
   useEffect(() => {
     if (!me) return;
@@ -78,6 +73,10 @@ export function MyChildren({ schoolId, schoolName }: { schoolId: string; schoolN
           <p className="muted">{t("approvalNote")}</p>
         </form>
       </details>
+      {[...new Set(children.filter((c) => c.status === "active" && c.familyId).map((c) => c.familyId as string))].map((fid) => (
+        <FamilyPanel key={fid} schoolId={schoolId} familyId={fid} uid={user!.uid} />
+      ))}
+      <FamilyJoin schoolId={schoolId} uid={user!.uid} />
     </section>
   );
 }

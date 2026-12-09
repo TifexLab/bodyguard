@@ -71,8 +71,10 @@ export const reviewChild = onCall(async (req) => {
     // First approved child creates the family (the parent is its guardian); siblings join the same family.
     const familyId = child.addedBy as string;
     const famRef = db.doc(`schools/${schoolId}/families/${familyId}`);
-    batch.set(famRef, { guardianIds: FieldValue.arrayUnion(child.addedBy), memberIds: [], childIds: FieldValue.arrayUnion(childId) }, { merge: true });
-    batch.update(ref, { status: "active", familyId, approvedBy: req.auth!.uid, approvedAt: FieldValue.serverTimestamp() });
+    const fam = (await famRef.get()).data();
+    const viewerIds = [...new Set<string>([child.addedBy, ...(fam?.guardianIds ?? []), ...(fam?.memberIds ?? [])])];
+    batch.set(famRef, { guardianIds: FieldValue.arrayUnion(child.addedBy), memberIds: fam?.memberIds ?? [], childIds: FieldValue.arrayUnion(childId) }, { merge: true });
+    batch.update(ref, { status: "active", familyId, viewerIds, approvedBy: req.auth!.uid, approvedAt: FieldValue.serverTimestamp() });
   } else {
     batch.update(ref, { status: "rejected", approvedBy: req.auth!.uid, approvedAt: FieldValue.serverTimestamp() });
   }

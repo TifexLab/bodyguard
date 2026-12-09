@@ -176,3 +176,54 @@ describe("push devices", () => {
     await assertFails(setDoc(doc(as("teacher1"), path), { ...dev, enabled: "yes" }));
   });
 });
+
+describe("family", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, "schools/s1/members/gran1"), { role: "parent", status: "active" });
+      await setDoc(doc(db, "schools/s1/children/k2"), { firstName: "Lea", classId: "c1", addedBy: "parent1", status: "active", familyId: "parent1", viewerIds: ["parent1", "gran1"] });
+      await setDoc(doc(db, "schools/s1/families/parent1"), { guardianIds: ["parent1"], memberIds: ["gran1"], childIds: ["k2"] });
+      await setDoc(doc(db, "schools/s1/families/parent1/people/gran1"), { name: "Anna", relation: "grandmother", kind: "member" });
+      await setDoc(doc(db, "schools/s1/pickupRequests/r5"), { childId: "k2", classId: "c1", requestedBy: "gran1", viewerIds: ["gran1", "parent1"], status: "scanned" });
+      await setDoc(doc(db, "schools/s1/familyRequests/f1"), { familyId: "parent1", requesterId: "parent2", classIds: ["c1"], reviewerIds: ["teacher1"], status: "pending" });
+      await setDoc(doc(db, "familyCodes/FAMA-2222"), { schoolId: "s1", familyId: "parent1", createdBy: "parent1", used: false });
+    });
+  });
+  it("a family member sees the children and requests of the family, a stranger does not", async () => {
+    await assertSucceeds(getDoc(doc(as("gran1"), "schools/s1/children/k2")));
+    await assertSucceeds(getDocs(query(collection(as("gran1"), "schools/s1/children"), where("viewerIds", "array-contains", "gran1"))));
+    await assertSucceeds(getDocs(query(collection(as("gran1"), "schools/s1/pickupRequests"), where("viewerIds", "array-contains", "gran1"))));
+    await assertSucceeds(getDoc(doc(as("parent1"), "schools/s1/pickupRequests/r5")));
+    await assertFails(getDoc(doc(as("parent2"), "schools/s1/children/k2")));
+    await assertFails(getDoc(doc(as("parent2"), "schools/s1/pickupRequests/r5")));
+    await assertFails(getDocs(query(collection(as("parent2"), "schools/s1/children"), where("viewerIds", "array-contains", "gran1"))));
+  });
+  it("only guardians and leadership read the family and its people", async () => {
+    await assertSucceeds(getDoc(doc(as("parent1"), "schools/s1/families/parent1/people/gran1")));
+    await assertSucceeds(getDoc(doc(as("director1"), "schools/s1/families/parent1/people/gran1")));
+    await assertFails(getDoc(doc(as("gran1"), "schools/s1/families/parent1/people/gran1")));
+    await assertFails(getDoc(doc(as("parent2"), "schools/s1/families/parent1/people/gran1")));
+    await assertFails(setDoc(doc(as("parent1"), "schools/s1/families/parent1/people/x"), { name: "x" }));
+  });
+  it("requests are read by the requester, leadership and the routed teacher only", async () => {
+    await assertSucceeds(getDoc(doc(as("parent2"), "schools/s1/familyRequests/f1")));
+    await assertSucceeds(getDoc(doc(as("director1"), "schools/s1/familyRequests/f1")));
+    await assertSucceeds(getDoc(doc(as("teacher1"), "schools/s1/familyRequests/f1")));
+    await assertFails(getDoc(doc(as("teacher2"), "schools/s1/familyRequests/f1")));
+    await assertFails(getDoc(doc(as("gran1"), "schools/s1/familyRequests/f1")));
+    await assertSucceeds(getDocs(query(collection(as("teacher1"), "schools/s1/familyRequests"), where("reviewerIds", "array-contains", "teacher1"))));
+    await assertSucceeds(getDocs(query(collection(as("parent2"), "schools/s1/familyRequests"), where("requesterId", "==", "parent2"))));
+    await assertSucceeds(getDocs(collection(as("director1"), "schools/s1/familyRequests")));
+    await assertFails(getDocs(collection(as("teacher2"), "schools/s1/familyRequests")));
+    await assertFails(setDoc(doc(as("parent2"), "schools/s1/familyRequests/f2"), { requesterId: "parent2" }));
+  });
+  it("a code is readable only by its creator and nobody writes codes", async () => {
+    await assertSucceeds(getDoc(doc(as("parent1"), "familyCodes/FAMA-2222")));
+    await assertSucceeds(getDocs(query(collection(as("parent1"), "familyCodes"), where("createdBy", "==", "parent1"))));
+    await assertFails(getDoc(doc(as("parent2"), "familyCodes/FAMA-2222")));
+    await assertFails(getDoc(doc(as("root", { admin: true }), "familyCodes/FAMA-2222")));
+    await assertFails(setDoc(doc(as("parent1"), "familyCodes/NEWW-3333"), { createdBy: "parent1" }));
+    await assertFails(deleteDoc(doc(as("parent1"), "familyCodes/FAMA-2222")));
+  });
+});

@@ -267,7 +267,8 @@
     "oneQr": "Označené deti vyzdvihnete jedným QR kódom.",
     "alreadyRequested": "už vyžiadané",
     "confirmReceived": "Prevzal(a) som dieťa",
-    "confirmReceivedAll": "Prevzal(a) som všetky deti"
+    "confirmReceivedAll": "Prevzal(a) som všetky deti",
+    "alreadyRequestedBy": "už vyžiadané ({who})"
   },
   "Class": {
     "back": "Späť",
@@ -349,5 +350,53 @@
       "network": "Chyba siete. Skúste to znova.",
       "generic": "Heslo sa nepodarilo zmeniť. Skúste to znova."
     }
+  },
+  "Family": {
+    "title": "Rodina",
+    "hint": "Pridajte druhého zákonného zástupcu alebo ďalších členov (babka, dedo, teta…). Každý sa pripojí kódom a pripojenie schváli učiteľ.",
+    "you": "Vy",
+    "guardian": "Zákonný zástupca",
+    "member": "Člen rodiny",
+    "remove": "Odobrať",
+    "addPerson": "Pridať člena rodiny",
+    "kindLabel": "Koho pridávate",
+    "kindMember": "Člen rodiny (babka, dedo, teta…)",
+    "kindGuardian": "2. zákonný zástupca",
+    "createCode": "Vytvoriť rodinný kód",
+    "codeHint": "Pošlite kód danej osobe. Platí 7 dní a dá sa použiť raz. Osoba musí byť v tej istej škole.",
+    "openCodes": "Otvorené kódy",
+    "validUntil": "platí do {date}",
+    "revoke": "Zrušiť",
+    "errors": {
+      "limit": "Dosiahli ste limit. Rodina môže mať najviac 2 zákonných zástupcov a 10 otvorených kódov.",
+      "denied": "Na túto akciu nemáte oprávnenie.",
+      "generic": "Akcia sa nepodarila. Skúste to znova."
+    },
+    "haveCode": "Mám rodinný kód",
+    "claimHint": "Zadajte kód, ktorý vám dal zákonný zástupca dieťaťa. Pripojenie schváli učiteľ.",
+    "codeLabel": "Rodinný kód",
+    "claim": "Požiadať o pripojenie",
+    "claimSent": "Žiadosť sme odoslali. Čaká na schválenie učiteľom.",
+    "claimErrors": {
+      "notFound": "Kód sa nenašiel alebo už nie je platný.",
+      "tooMany": "Príliš veľa nesprávnych kódov. Skúste to neskôr.",
+      "profile": "Najprv si v profile zvoľte rodinný status a pripojte sa do školy.",
+      "exists": "Už ste v tejto rodine alebo vaša žiadosť čaká.",
+      "own": "Toto je váš vlastný kód.",
+      "generic": "Akcia sa nepodarila. Skúste to znova."
+    },
+    "reqStatus": {
+      "pending": "Čaká na schválenie",
+      "approved": "Schválené",
+      "rejected": "Zamietnuté"
+    },
+    "reviewTitle": "Členovia rodiny",
+    "reviewEmpty": "Žiadne žiadosti o pripojenie k rodine.",
+    "asGuardian": "chce byť 2. zákonný zástupca",
+    "asMember": "chce byť členom rodiny",
+    "forChildren": "Dieťa: {names} ({classes})",
+    "ownRequest": "Vlastnú žiadosť schváli niekto iný.",
+    "approve": "Schváliť",
+    "reject": "Zamietnuť"
   }
 }
