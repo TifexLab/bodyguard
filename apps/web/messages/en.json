@@ -155,5 +155,23 @@
       "limit": "You reached the maximum number of children.",
       "generic": "The action failed. Try again."
     }
+  },
+  "AdminHome": {
+    "title": "Schools",
+    "search": "Search schools (e.g. Gemer)…",
+    "empty": "No schools yet.",
+    "noMatch": "No match.",
+    "create": "Create a new school"
+  },
+  "School": {
+    "back": "Back",
+    "noAccess": "You do not have access to this page.",
+    "joinCode": "School code",
+    "members": "Manage members",
+    "membersHint": "Approve users and assign roles",
+    "classes": "Classes",
+    "classesHint": "Create classes and assign teachers",
+    "children": "Approve parents and children",
+    "childrenHint": "Children waiting for approval"
   }
 }

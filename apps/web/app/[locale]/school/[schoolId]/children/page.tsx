@@ -7,6 +7,7 @@ import { collection, doc, getDoc, onSnapshot, orderBy, query, where } from "fire
 import { db } from "@/firebase/client";
 import { addChild, reviewChild } from "@/firebase/api";
 import { useAuth } from "@/components/AuthProvider";
+import { useIsAdmin } from "@/components/useIsAdmin";
 import { Link } from "@/i18n/navigation";
 
 type Child = { id: string; firstName: string; lastName: string; className: string; status: string };
@@ -18,6 +19,7 @@ export default function ChildrenPage() {
   const t = useTranslations("Children");
   const { schoolId } = useParams<{ schoolId: string }>();
   const { user } = useAuth();
+  const { admin, ready } = useIsAdmin();
   const [me, setMe] = useState<Me | null>(null);
   const [children, setChildren] = useState<Child[] | null>(null);
   const [classes, setClasses] = useState<Klass[]>([]);
@@ -25,12 +27,13 @@ export default function ChildrenPage() {
   const [denied, setDenied] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !ready) return;
+    if (admin) return setMe({ role: "director", classIds: [] }); // the platform admin acts with leadership rights
     getDoc(doc(db, "schools", schoolId, "members", user.uid)).then(
       (m) => (m.get("status") === "active" ? setMe({ role: m.get("role"), classIds: m.get("classIds") ?? [] }) : setDenied(true)),
       () => setDenied(true),
     );
-  }, [user, schoolId]);
+  }, [user, ready, admin, schoolId]);
 
   const isParent = me?.role === "parent";
   const isStaff = me !== null && STAFF_ADMIN.includes(me.role);

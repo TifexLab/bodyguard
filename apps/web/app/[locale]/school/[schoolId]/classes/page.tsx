@@ -7,6 +7,7 @@ import { collection, doc, getDoc, onSnapshot, orderBy, query } from "firebase/fi
 import { db } from "@/firebase/client";
 import { assignTeacher, createClass, renameClass } from "@/firebase/api";
 import { useAuth } from "@/components/AuthProvider";
+import { useIsAdmin } from "@/components/useIsAdmin";
 import { Link } from "@/i18n/navigation";
 
 type Klass = { id: string; name: string; teachers: Record<string, string> };
@@ -17,6 +18,7 @@ export default function ClassesPage() {
   const t = useTranslations("Classes");
   const { schoolId } = useParams<{ schoolId: string }>();
   const { user } = useAuth();
+  const { admin } = useIsAdmin();
   const [classes, setClasses] = useState<Klass[] | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
@@ -30,7 +32,7 @@ export default function ClassesPage() {
     return onSnapshot(q, (s) => setClasses(s.docs.map((d) => ({ id: d.id, name: d.get("name"), teachers: d.get("teachers") ?? {} }))), () => setDenied(true));
   }, [user, schoolId]);
 
-  const manage = role !== null && STAFF_ADMIN.includes(role);
+  const manage = admin || (role !== null && STAFF_ADMIN.includes(role));
 
   // Teachers and assistants of the school, for the "add teacher" selects (only managers may read members).
   useEffect(() => {

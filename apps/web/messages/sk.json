@@ -155,5 +155,23 @@
       "limit": "Dosiahli ste maximálny počet detí.",
       "generic": "Akcia sa nepodarila. Skúste to znova."
     }
+  },
+  "AdminHome": {
+    "title": "Zoznam škôl",
+    "search": "Hľadať školu (napr. Gemer)…",
+    "empty": "Zatiaľ žiadne školy.",
+    "noMatch": "Nič sa nenašlo.",
+    "create": "Vytvoriť novú školu"
+  },
+  "School": {
+    "back": "Späť",
+    "noAccess": "Nemáte oprávnenie na túto stránku.",
+    "joinCode": "Kód školy",
+    "members": "Spravovať členov",
+    "membersHint": "Schvaľovanie používateľov a priradenie rolí",
+    "classes": "Triedy",
+    "classesHint": "Vytvoriť triedy a priradiť učiteľov",
+    "children": "Schvaľovanie rodičov a detí",
+    "childrenHint": "Deti čakajúce na schválenie"
   }
 }

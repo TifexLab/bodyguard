@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { signOut } from "firebase/auth";
 import { auth } from "@/firebase/client";
 import { useAuth } from "@/components/AuthProvider";
+import { AdminSchoolList } from "@/components/AdminSchoolList";
 import { MySchools } from "@/components/MySchools";
 import { useIsAdmin } from "@/components/useIsAdmin";
 import { Link } from "@/i18n/navigation";
@@ -28,12 +29,14 @@ export default function HomePage() {
           <Link className="btn" href="/verify">{t("verify")}</Link>
         </div>
       ) : (
+        <>
+        {admin && <AdminSchoolList />}
         <div className="card">
           <p>{t("signedIn", { name: user.displayName ?? user.email ?? "" })}</p>
-          <MySchools user={user} />
-          {admin && <Link className="btn ghost" href="/admin/schools">{t("adminSchools")}</Link>}
+          <MySchools user={user} hideJoin={admin} />
           <button className="btn ghost" onClick={() => signOut(auth)}>{t("logout")}</button>
         </div>
+        </>
       )}
     </main>
   );

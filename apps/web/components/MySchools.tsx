@@ -13,7 +13,7 @@ type Row = { id: string; name: string; role?: string; pending: boolean; joinCode
 const STAFF_ADMIN = ["director", "deputy", "assistant"];
 
 /** Accepts pending staff invites for this verified e-mail, then lists the user's schools and requests. */
-export function MySchools({ user }: { user: User }) {
+export function MySchools({ user, hideJoin = false }: { user: User; hideJoin?: boolean }) {
   const t = useTranslations("MySchools");
   const [rows, setRows] = useState<Row[] | null>(null);
 
@@ -61,7 +61,7 @@ export function MySchools({ user }: { user: User }) {
           {!r.pending && r.role && ["director", "deputy", "assistant", "teacher"].includes(r.role) && <div><Link href={`/school/${r.id}/children`}>{t("reviewChildren")}</Link></div>}
         </div>
       ))}
-      {rows.length === 0 && <JoinSchool onJoined={load} />}
+      {rows.length === 0 && !hideJoin && <JoinSchool onJoined={load} />}
     </>
   );
 }
