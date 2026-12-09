@@ -1,6 +1,131 @@
 {
   "Home": {
     "title": "BodyGuard",
-    "subtitle": "Safe pick-up of children from school and kindergarten."
+    "subtitle": "Safe child pickup from school and kindergarten.",
+    "login": "Log in",
+    "register": "Create account",
+    "needVerify": "Please verify your e-mail first.",
+    "verify": "Verify e-mail",
+    "signedIn": "Signed in: {name}",
+    "logout": "Log out",
+    "adminSchools": "Manage schools"
+  },
+  "Auth": {
+    "loginTitle": "Log in",
+    "registerTitle": "Create account",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "E-mail",
+    "password": "Password (min. 8 characters)",
+    "consent": "I agree to the processing of my personal data.",
+    "login": "Log in",
+    "register": "Create account",
+    "logout": "Log out",
+    "forgot": "Forgot password",
+    "resetSent": "We sent you an e-mail to reset your password.",
+    "haveAccount": "Already have an account?",
+    "noAccount": "No account yet?",
+    "verifyTitle": "Verify your e-mail",
+    "verifyText": "We sent a verification link to {email}. Click it, then come back here.",
+    "verifiedDone": "I have verified",
+    "resend": "Send the link again",
+    "verifyMsg": {
+      "notYet": "E-mail is not verified yet.",
+      "resent": "We sent the link again.",
+      "tooManyRequests": "Too many attempts. Try again in a moment."
+    },
+    "errors": {
+      "emailInUse": "This e-mail is already registered.",
+      "invalidEmail": "Enter a valid e-mail.",
+      "weakPassword": "Password is too weak (min. 8 characters).",
+      "invalidCredential": "Wrong e-mail or password.",
+      "tooManyRequests": "Too many attempts. Try again in a moment.",
+      "network": "Network error. Please try again.",
+      "consentRequired": "Consent is required to create an account.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "AdminSchools": {
+    "title": "Schools",
+    "back": "Back",
+    "noAccess": "This page is for the admin only.",
+    "create": "Create a school",
+    "name": "School name",
+    "directorEmail": "Director e-mail",
+    "createButton": "Create school",
+    "list": "Created schools",
+    "empty": "No schools yet.",
+    "joinCode": "School code",
+    "copy": "Copy",
+    "copied": "Copied",
+    "regenerate": "New code",
+    "createdInvited": "School created. School code: {code}. The director joins after registering and verifying their e-mail.",
+    "createdAttached": "School created. School code: {code}. The director is already connected.",
+    "failed": "The action failed. Check the data and try again."
+  },
+  "MySchools": {
+    "none": "You are not connected to any school yet.",
+    "joinCode": "School code",
+    "roles": {
+      "director": "Director",
+      "deputy": "Deputy",
+      "assistant": "Assistant",
+      "teacher": "Teacher",
+      "gate": "Gate",
+      "parent": "Parent"
+    },
+    "pending": "Awaiting approval",
+    "manageMembers": "Manage members",
+    "classes": "Classes"
+  },
+  "Join": {
+    "title": "Join a school",
+    "hint": "Enter the code your school gave you. You join once the school approves.",
+    "code": "School code",
+    "send": "Request to join",
+    "contact": "No code? Contact your school.",
+    "contactBackup": "Backup: developer e-mail",
+    "errors": {
+      "notFound": "Code not found. Check it and try again.",
+      "tooMany": "Too many wrong codes. Try again later.",
+      "blocked": "Joining is not allowed. Contact the school.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "Members": {
+    "title": "School members",
+    "back": "Back",
+    "noAccess": "You do not have access to this page.",
+    "pending": "Pending requests",
+    "nonePending": "No pending requests.",
+    "assignRole": "Role",
+    "approve": "Approve",
+    "reject": "Reject",
+    "active": "Members",
+    "errors": {
+      "oneSchool": "Staff can belong to one school only.",
+      "generic": "The action failed."
+    }
+  },
+  "Classes": {
+    "title": "Classes",
+    "back": "Back",
+    "noAccess": "You do not have access to this page.",
+    "readOnly": "You can see all classes. School management can edit them.",
+    "name": "Class name",
+    "namePlaceholder": "e.g. 1A or SKD-3B",
+    "create": "Create class",
+    "empty": "No classes yet.",
+    "mine": "My class",
+    "noTeachers": "No teacher",
+    "addTeacher": "Add teacher…",
+    "rename": "Rename",
+    "renamePrompt": "New class name",
+    "remove": "Remove {name}",
+    "errors": {
+      "exists": "A class with this name already exists.",
+      "invalid": "Enter a class name (1 to 40 characters).",
+      "generic": "The action failed."
+    }
   }
 }

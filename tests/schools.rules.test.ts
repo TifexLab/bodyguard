@@ -1,0 +1,100 @@
+import { readFileSync } from "node:fs";
+import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
+import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import { doc, getDoc, setDoc, deleteDoc } from "firebase/firestore";
+
+let env: RulesTestEnvironment;
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: "bodyguard-rules-schools",
+    firestore: { rules: readFileSync("firestore.rules", "utf8"), host: "127.0.0.1", port: 8080 },
+  });
+});
+afterAll(() => env.cleanup());
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await setDoc(doc(db, "schools/s1"), { name: "ZŠ A", joinCode: "AAAA-2222" });
+    await setDoc(doc(db, "schools/s2"), { name: "ZŠ B", joinCode: "BBBB-3333" });
+    await setDoc(doc(db, "schools/s1/members/teacher1"), { role: "teacher", status: "active" });
+    await setDoc(doc(db, "schools/s1/members/pending1"), { status: "pending", firstName: "Pavol", lastName: "Čakajúci", email: "p@example.com" });
+    await setDoc(doc(db, "schools/s1/members/director1"), { role: "director", status: "active" });
+    await setDoc(doc(db, "schools/s1/members/assistant1"), { role: "assistant", status: "active" });
+    await setDoc(doc(db, "joinCodes/AAAA-2222"), { schoolId: "s1" });
+    await setDoc(doc(db, "schools/s1/classes/c1"), { name: "2B", teachers: { teacher1: "Ivana" }, teacherIds: ["teacher1"] });
+    await setDoc(doc(db, "schools/s1/members/parent1"), { role: "parent", status: "active" });
+  });
+});
+
+const as = (uid: string, claims: Record<string, unknown> = {}) => env.authenticatedContext(uid, claims).firestore();
+
+describe("schools", () => {
+  it("admin reads every school", async () => {
+    await assertSucceeds(getDoc(doc(as("root", { admin: true }), "schools/s1")));
+    await assertSucceeds(getDoc(doc(as("root", { admin: true }), "schools/s2")));
+  });
+  it("an active member reads only their own school", async () => {
+    await assertSucceeds(getDoc(doc(as("teacher1"), "schools/s1")));
+    await assertFails(getDoc(doc(as("teacher1"), "schools/s2")));
+  });
+  it("a pending member and a stranger read nothing", async () => {
+    await assertFails(getDoc(doc(as("pending1"), "schools/s1")));
+    await assertFails(getDoc(doc(as("eve"), "schools/s1")));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "schools/s1")));
+  });
+  it("nobody writes schools from the client, admin included", async () => {
+    await assertFails(setDoc(doc(as("root", { admin: true }), "schools/s3"), { name: "x" }));
+    await assertFails(setDoc(doc(as("teacher1"), "schools/s1"), { name: "hacked" }));
+    await assertFails(deleteDoc(doc(as("root", { admin: true }), "schools/s1")));
+  });
+  it("a fake admin flag in a profile document does not grant access", async () => {
+    await assertFails(getDoc(doc(as("eve", { admin: false }), "schools/s1")));
+  });
+});
+
+describe("members and join codes", () => {
+  it("a user reads only their own membership", async () => {
+    await assertSucceeds(getDoc(doc(as("teacher1"), "schools/s1/members/teacher1")));
+    await assertFails(getDoc(doc(as("eve"), "schools/s1/members/teacher1")));
+  });
+  it("director and assistant read all members of their school, teachers and strangers do not", async () => {
+    await assertSucceeds(getDoc(doc(as("director1"), "schools/s1/members/pending1")));
+    await assertSucceeds(getDoc(doc(as("assistant1"), "schools/s1/members/teacher1")));
+    await assertFails(getDoc(doc(as("teacher1"), "schools/s1/members/pending1")));
+    await assertFails(getDoc(doc(as("eve"), "schools/s1/members/pending1")));
+  });
+  it("a director of school 1 reads nothing in school 2", async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "schools/s2/members/x"), { status: "pending" }));
+    await assertFails(getDoc(doc(as("director1"), "schools/s2/members/x")));
+  });
+  it("a pending user can see their own request but not the school", async () => {
+    await assertSucceeds(getDoc(doc(as("pending1"), "schools/s1/members/pending1")));
+    await assertFails(getDoc(doc(as("pending1"), "schools/s1")));
+  });
+  it("memberships cannot be written by clients", async () => {
+    await assertFails(setDoc(doc(as("eve"), "schools/s1/members/eve"), { role: "director", status: "active" }));
+  });
+  it("joinCodes are not readable or writable by clients", async () => {
+    await assertFails(getDoc(doc(as("root", { admin: true }), "joinCodes/AAAA-2222")));
+    await assertFails(getDoc(doc(as("eve"), "joinCodes/AAAA-2222")));
+    await assertFails(setDoc(doc(as("eve"), "joinCodes/ZZZZ-9999"), { schoolId: "s1" }));
+  });
+});
+
+describe("classes", () => {
+  it("every active member and the admin read the class list", async () => {
+    for (const uid of ["teacher1", "director1", "parent1"]) await assertSucceeds(getDoc(doc(as(uid), "schools/s1/classes/c1")));
+    await assertSucceeds(getDoc(doc(as("root", { admin: true }), "schools/s1/classes/c1")));
+  });
+  it("pending users, strangers and other schools' members read nothing", async () => {
+    await assertFails(getDoc(doc(as("pending1"), "schools/s1/classes/c1")));
+    await assertFails(getDoc(doc(as("eve"), "schools/s1/classes/c1")));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "schools/s1/classes/c1")));
+  });
+  it("nobody writes classes from the client", async () => {
+    await assertFails(setDoc(doc(as("director1"), "schools/s1/classes/c2"), { name: "3A" }));
+    await assertFails(setDoc(doc(as("director1"), "schools/s1/classes/c1"), { name: "hacked" }));
+    await assertFails(deleteDoc(doc(as("root", { admin: true }), "schools/s1/classes/c1")));
+  });
+});

@@ -1,6 +1,131 @@
 {
   "Home": {
     "title": "BodyGuard",
-    "subtitle": "Bezpečné vyzdvihovanie detí zo školy a škôlky."
+    "subtitle": "Bezpečné vyzdvihovanie detí zo školy a škôlky.",
+    "login": "Prihlásiť sa",
+    "register": "Vytvoriť konto",
+    "needVerify": "Najprv potvrďte svoj e-mail.",
+    "verify": "Potvrdiť e-mail",
+    "signedIn": "Prihlásený: {name}",
+    "logout": "Odhlásiť sa",
+    "adminSchools": "Správa škôl"
+  },
+  "Auth": {
+    "loginTitle": "Prihlásenie",
+    "registerTitle": "Vytvoriť konto",
+    "firstName": "Meno",
+    "lastName": "Priezvisko",
+    "email": "E-mail",
+    "password": "Heslo (min. 8 znakov)",
+    "consent": "Súhlasím so spracovaním osobných údajov.",
+    "login": "Prihlásiť sa",
+    "register": "Vytvoriť konto",
+    "logout": "Odhlásiť sa",
+    "forgot": "Zabudnuté heslo",
+    "resetSent": "Poslali sme vám e-mail na obnovenie hesla.",
+    "haveAccount": "Už máte konto?",
+    "noAccount": "Nemáte konto?",
+    "verifyTitle": "Potvrďte e-mail",
+    "verifyText": "Poslali sme potvrdzovací odkaz na {email}. Po kliknutí na odkaz sa vráťte sem.",
+    "verifiedDone": "Už som potvrdil",
+    "resend": "Poslať odkaz znova",
+    "verifyMsg": {
+      "notYet": "E-mail ešte nie je potvrdený.",
+      "resent": "Odkaz sme poslali znova.",
+      "tooManyRequests": "Príliš veľa pokusov. Skúste to o chvíľu."
+    },
+    "errors": {
+      "emailInUse": "Tento e-mail je už zaregistrovaný.",
+      "invalidEmail": "Zadajte platný e-mail.",
+      "weakPassword": "Heslo je príliš slabé (min. 8 znakov).",
+      "invalidCredential": "Nesprávny e-mail alebo heslo.",
+      "tooManyRequests": "Príliš veľa pokusov. Skúste to o chvíľu.",
+      "network": "Chyba siete. Skúste to znova.",
+      "consentRequired": "Na vytvorenie konta je potrebný súhlas.",
+      "generic": "Niečo sa pokazilo. Skúste to znova."
+    }
+  },
+  "AdminSchools": {
+    "title": "Školy",
+    "back": "Späť",
+    "noAccess": "Táto stránka je len pre admina.",
+    "create": "Vytvoriť školu",
+    "name": "Názov školy",
+    "directorEmail": "E-mail riaditeľa",
+    "createButton": "Vytvoriť školu",
+    "list": "Vytvorené školy",
+    "empty": "Zatiaľ žiadne školy.",
+    "joinCode": "Kód školy",
+    "copy": "Kopírovať",
+    "copied": "Skopírované",
+    "regenerate": "Nový kód",
+    "createdInvited": "Škola vytvorená. Kód školy: {code}. Riaditeľ sa pripojí po registrácii a overení e-mailu.",
+    "createdAttached": "Škola vytvorená. Kód školy: {code}. Riaditeľ je už pripojený.",
+    "failed": "Akcia sa nepodarila. Skontrolujte údaje a skúste znova."
+  },
+  "MySchools": {
+    "none": "Zatiaľ nie ste pripojený k žiadnej škole.",
+    "joinCode": "Kód školy",
+    "roles": {
+      "director": "Riaditeľ",
+      "deputy": "Zástupca",
+      "assistant": "Asistent",
+      "teacher": "Učiteľ",
+      "gate": "Vrátnica",
+      "parent": "Rodič"
+    },
+    "pending": "Čaká na schválenie",
+    "manageMembers": "Spravovať členov",
+    "classes": "Triedy"
+  },
+  "Join": {
+    "title": "Pripojiť sa ku škole",
+    "hint": "Zadajte kód, ktorý vám dala škola. Po schválení školou sa pripojíte.",
+    "code": "Kód školy",
+    "send": "Požiadať o prijatie",
+    "contact": "Nemáte kód? Kontaktujte svoju školu.",
+    "contactBackup": "Záloha: e-mail na vývojára",
+    "errors": {
+      "notFound": "Kód sa nenašiel. Skontrolujte ho a skúste znova.",
+      "tooMany": "Príliš veľa nesprávnych kódov. Skúste to neskôr.",
+      "blocked": "Pripojenie nie je povolené. Kontaktujte školu.",
+      "generic": "Niečo sa pokazilo. Skúste to znova."
+    }
+  },
+  "Members": {
+    "title": "Členovia školy",
+    "back": "Späť",
+    "noAccess": "Nemáte oprávnenie na túto stránku.",
+    "pending": "Čakajúce žiadosti",
+    "nonePending": "Žiadne čakajúce žiadosti.",
+    "assignRole": "Rola",
+    "approve": "Schváliť",
+    "reject": "Zamietnuť",
+    "active": "Členovia",
+    "errors": {
+      "oneSchool": "Zamestnanec môže byť len v jednej škole.",
+      "generic": "Akcia sa nepodarila."
+    }
+  },
+  "Classes": {
+    "title": "Triedy",
+    "back": "Späť",
+    "noAccess": "Nemáte oprávnenie na túto stránku.",
+    "readOnly": "Vidíte všetky triedy. Upravovať ich môže vedenie školy.",
+    "name": "Názov triedy",
+    "namePlaceholder": "napr. 1A alebo SKD-3B",
+    "create": "Vytvoriť triedu",
+    "empty": "Zatiaľ žiadne triedy.",
+    "mine": "Moja trieda",
+    "noTeachers": "Bez učiteľa",
+    "addTeacher": "Pridať učiteľa…",
+    "rename": "Premenovať",
+    "renamePrompt": "Nový názov triedy",
+    "remove": "Odobrať {name}",
+    "errors": {
+      "exists": "Trieda s týmto názvom už existuje.",
+      "invalid": "Zadajte názov triedy (1 až 40 znakov).",
+      "generic": "Akcia sa nepodarila."
+    }
   }
 }

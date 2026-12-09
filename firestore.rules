@@ -1,0 +1,58 @@
+rules_version = '2';
+// Default: deny everything. Role-based rules are added per collection (SPEC §3, §9).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Own profile only. Roles and school membership never live here (set by Cloud Functions).
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['firstName', 'lastName', 'email', 'locale', 'createdAt'])
+        && request.resource.data.firstName is string && request.resource.data.firstName.size() > 0
+        && request.resource.data.lastName is string && request.resource.data.lastName.size() > 0
+        && request.resource.data.email == request.auth.token.email;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['firstName', 'lastName', 'phone', 'locale', 'photoUrl']);
+      allow delete: if false;
+    }
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+    function membership(schoolId) {
+      return get(/databases/$(database)/documents/schools/$(schoolId)/members/$(request.auth.uid)).data;
+    }
+    function isActiveMember(schoolId) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/schools/$(schoolId)/members/$(request.auth.uid))
+        && membership(schoolId).status == 'active';
+    }
+
+    function isStaffAdmin(schoolId) {
+      return isActiveMember(schoolId) && membership(schoolId).role in ['director', 'deputy', 'assistant'];
+    }
+
+    // Schools, memberships and invites are written only by Cloud Functions.
+    // Admin sees every school, active members see their own school and membership.
+    match /schools/{schoolId} {
+      allow read: if isAdmin() || isActiveMember(schoolId);
+      allow write: if false;
+
+      // Every active member sees the class list (names, teachers); only functions write it.
+      match /classes/{classId} {
+        allow read: if isAdmin() || isActiveMember(schoolId);
+        allow write: if false;
+      }
+
+      match /members/{uid} {
+        allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid) || isStaffAdmin(schoolId);
+        allow write: if false;
+      }
+    }
+
+    // Join code lookup is server-only.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
