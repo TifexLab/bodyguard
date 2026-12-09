@@ -1,64 +1,47 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { User } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/firebase/client";
-import { claimInvites } from "@/firebase/api";
-import { SchoolMenu } from "./SchoolMenu";
+import { Link } from "@/i18n/navigation";
+import { useMySchools } from "./useMySchools";
+import { PickupPanel } from "./PickupPanel";
 import { JoinSchool } from "./JoinSchool";
 
-type Row = { id: string; name: string; role?: string; pending: boolean; joinCode?: string; canManage: boolean; hasClasses: boolean };
-const STAFF_ADMIN = ["director", "deputy", "assistant"];
-
-/** Accepts pending staff invites for this verified e-mail, then lists the user's schools and requests. */
-export function MySchools({ user, hideJoin = false }: { user: User; hideJoin?: boolean }) {
+/**
+ * Home page of a signed-in non-admin user: pickup first (one panel per school the user belongs to),
+ * then the list of schools, then joining another school with a code.
+ */
+export function MySchools({ user }: { user: User }) {
   const t = useTranslations("MySchools");
-  const [rows, setRows] = useState<Row[] | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      await user.getIdToken(true); // the token may predate e-mail verification
-      const { claimed } = await claimInvites();
-      if (claimed > 0) await user.getIdToken(true);
-    } catch {
-      /* offline or not configured: still try to list */
-    }
-    const profile = await getDoc(doc(db, "users", user.uid));
-    const ids: string[] = profile.get("schoolIds") ?? [];
-    const out: Row[] = [];
-    for (const id of ids) {
-      const member = await getDoc(doc(db, "schools", id, "members", user.uid));
-      if (!member.exists()) continue;
-      if (member.get("status") === "pending") {
-        out.push({ id, name: member.get("schoolName") ?? "", pending: true, canManage: false, hasClasses: false });
-      } else if (member.get("status") === "active") {
-        const school = await getDoc(doc(db, "schools", id));
-        const role = member.get("role") as string;
-        const staff = STAFF_ADMIN.includes(role);
-        out.push({ id, name: school.get("name") ?? "", role, pending: false, canManage: staff, hasClasses: role !== "parent", joinCode: staff ? school.get("joinCode") : undefined });
-      }
-    }
-    setRows(out);
-  }, [user]);
-
-  useEffect(() => {
-    load().catch(() => setRows([]));
-  }, [load]);
-
+  const { rows, reload } = useMySchools(user);
   if (rows === null) return null;
+  const active = rows.filter((r) => !r.pending);
+
   return (
     <>
-      {rows.map((r) => (
-        <div key={r.id}>
-          <strong>{r.name}</strong>{" "}
-          <span className="muted">· {r.pending ? t("pending") : t(`roles.${r.role}`)}</span>
-          {r.joinCode && <div className="muted">{t("joinCode")}: <span className="code">{r.joinCode}</span></div>}
-          {!r.pending && <SchoolMenu schoolId={r.id} role={r.role ?? null} />}
-        </div>
-      ))}
-      {rows.length === 0 && !hideJoin && <JoinSchool onJoined={load} />}
+      {active.map((r) => <PickupPanel key={r.id} schoolId={r.id} schoolName={active.length > 1 ? r.name : undefined} hideEmpty={r.role !== "parent"} />)}
+      {rows.length > 0 && (
+        <section className="card">
+          <h2>{t("title")}</h2>
+          <div className="list">
+            {rows.map((r) => r.pending ? (
+              <div key={r.id} className="row"><span><strong>{r.name}</strong><br /><span className="muted">{t("pending")}</span></span></div>
+            ) : (
+              <Link key={r.id} className="row primary" href={`/school/${r.id}`}>
+                <span>
+                  <strong>{r.name}</strong><br />
+                  <span className="muted">{t(`roles.${r.role}`)}{r.joinCode ? ` · ${t("joinCode")}: ${r.joinCode}` : ""}</span>
+                </span>
+                <span className="arrow">›</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+      <details className="join" open={rows.length === 0}>
+        <summary>{t("joinAnother")}</summary>
+        <JoinSchool onJoined={reload} />
+      </details>
     </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { BackLink } from "@/components/BackLink";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { updateProfile } from "firebase/auth";
@@ -50,7 +51,7 @@ export default function ProfilePage() {
   if (!user || !data) return null;
   return (
     <main className="auth">
-      <p><Link href="/">{t("back")}</Link></p>
+      <BackLink href="/" />
       <h1>{t("title")}</h1>
       <form className="card" onSubmit={onSave}>
         <label>{t("email")}<input value={user.email ?? ""} readOnly disabled /></label>

@@ -29,7 +29,6 @@ export function JoinSchool({ onJoined }: { onJoined: () => void }) {
 
   return (
     <form onSubmit={onSubmit} style={{ display: "grid", gap: 12 }}>
-      <h2>{t("title")}</h2>
       <p className="muted">{t("hint")}</p>
       <label>{t("code")}<input name="code" autoComplete="off" autoCapitalize="characters" placeholder="XXXX-XXXX" required /></label>
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}

@@ -9,6 +9,7 @@ import { markSentToLocker } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { NotificationToggle } from "@/components/NotificationToggle";
 import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/BackLink";
 
 type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number };
 const LEADERSHIP = ["director", "deputy", "assistant"];
@@ -48,7 +49,7 @@ export default function ClassPage() {
 
   return (
     <main className="wide">
-      <p><Link href={`/school/${schoolId}`}>{t("back")}</Link></p>
+      <BackLink href={`/school/${schoolId}`} />
       <h1>{t("title")}</h1>
       {me.role === "teacher" || me.role === "assistant" ? <NotificationToggle /> : null}
       <div className="actions">

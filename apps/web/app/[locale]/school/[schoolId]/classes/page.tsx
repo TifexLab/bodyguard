@@ -9,6 +9,7 @@ import { assignTeacher, createClass, renameClass } from "@/firebase/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useIsAdmin } from "@/components/useIsAdmin";
 import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/BackLink";
 
 type Klass = { id: string; name: string; teachers: Record<string, string> };
 type Person = { uid: string; name: string };
@@ -68,7 +69,7 @@ export default function ClassesPage() {
 
   return (
     <main className="wide">
-      <p><Link href={`/school/${schoolId}`}>{t("back")}</Link></p>
+      <BackLink href={`/school/${schoolId}`} />
       <h1>{t("title")}</h1>
       {!manage && <p className="muted">{t("readOnly")}</p>}
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}

@@ -29,7 +29,7 @@ export default function HomePage() {
       ) : !ready ? null : admin ? (
         <AdminSchoolList />
       ) : (
-        <div className="card"><MySchools user={user} /></div>
+        <MySchools user={user} />
       )}
     </main>
   );

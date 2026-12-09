@@ -8,6 +8,7 @@ import { db } from "@/firebase/client";
 import { reviewChild } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/BackLink";
 
 type Child = { id: string; firstName: string; lastName: string; className: string; addedBy: string };
 const STAFF_ADMIN = ["director", "deputy", "assistant"];
@@ -52,7 +53,7 @@ export default function ChildrenReviewPage() {
 
   return (
     <main className="wide">
-      <p><Link href={`/school/${schoolId}`}>{t("back")}</Link></p>
+      <BackLink href={`/school/${schoolId}`} />
       <h1>{t("titleReview")}</h1>
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}
       {children.length === 0 && <p className="muted">{t("emptyReview")}</p>}

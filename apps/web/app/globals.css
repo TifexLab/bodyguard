@@ -10,6 +10,7 @@
   --fg-dim: #9aa5a3;
   --accent: #3ddc97;
   --accent-ink: #04140c;
+  --accent-2: #4cc9f0;
   --bad: #f06a6a;
   color-scheme: dark;
 }
@@ -37,7 +38,7 @@ input[type="checkbox"] { width: auto; margin-top: 3px; }
 .muted { color: var(--fg-dim); margin: 0; }
 .err { color: var(--bad); margin: 0; }
 .ok { color: var(--accent); margin: 0; }
-.wide { max-width: 760px; margin: 6vh auto; padding: 0 16px; display: grid; gap: 16px; }
+.wide { max-width: 760px; margin: 14px auto 6vh; padding: 0 16px; display: grid; gap: 16px; }
 h2 { margin: 0; font-size: 1.1rem; }
 .list { display: grid; gap: 12px; }
 .code { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 1.4rem; letter-spacing: 0.08em; color: var(--accent); }
@@ -54,6 +55,9 @@ select { font: inherit; color: inherit; background: var(--surface-2); border: 1p
 mark { background: transparent; color: var(--accent); font-weight: 600; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); text-decoration: none; color: inherit; }
 .row:hover { border-color: var(--accent); }
+.row.primary { border-left: 3px solid var(--accent-2); }
+.row.primary:hover { border-color: var(--accent-2); }
+.row .arrow { color: var(--accent-2); }
 
 /* App header with user menu */
 .topbar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; background: rgba(10, 12, 11, .78); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
@@ -68,3 +72,24 @@ mark { background: transparent; color: var(--accent); font-weight: 600; }
 .dropdown .group { padding: 8px 10px 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--fg-dim); }
 .dropdown .pad { padding: 6px 10px; }
 .dropdown hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+
+/* Back link, compact school header, administration accordion, pickup picker */
+.back { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--accent-2); font-size: 14px; width: fit-content; }
+.back:hover { text-decoration: underline; }
+.hdr { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.hdr h1 { font-size: 1.5rem; }
+.sub { color: var(--fg-dim); font-size: 12px; margin: 0; }
+.sub .code { font-size: 0.95rem; }
+details.acc { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); border-left: 3px solid var(--accent); }
+details.acc > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; list-style: none; }
+details.acc > summary::-webkit-details-marker { display: none; }
+details.acc > summary .arrow { transition: transform .15s; }
+details.acc[open] > summary .arrow { transform: rotate(90deg); }
+details.acc > .list { padding: 0 12px 12px; }
+details.join { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 12px 16px; }
+details.join > summary { cursor: pointer; font-weight: 600; }
+details.join[open] > summary { margin-bottom: 12px; }
+label.pick { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--fg); font-size: 1rem; cursor: pointer; }
+label.pick input { margin: 0; }
+label.pick.on { border-color: var(--accent); }
+label.pick.off { opacity: .5; cursor: default; }

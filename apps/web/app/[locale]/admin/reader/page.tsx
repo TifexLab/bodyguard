@@ -6,6 +6,7 @@ import jsQR from "jsqr";
 import { scanPickup } from "@/firebase/api";
 import { useIsAdmin } from "@/components/useIsAdmin";
 import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/BackLink";
 
 type Entry = { kind: "ok" | "err"; text: string; at: number };
 
@@ -77,7 +78,7 @@ export default function ReaderPage() {
 
   return (
     <main className="wide">
-      <p><Link href="/">{t("back")}</Link></p>
+      <BackLink href="/" />
       <h1>{t("title")}</h1>
       <p className="muted">{t("hint")}</p>
       <div className="card">

@@ -8,6 +8,7 @@ import { db } from "@/firebase/client";
 import { confirmHandover, scanPickup } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/BackLink";
 
 type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number };
 const ALLOWED = ["gate", "director", "deputy", "assistant"];
@@ -54,7 +55,7 @@ export default function GatePage() {
 
   return (
     <main className="wide">
-      <p><Link href={`/school/${schoolId}`}>{t("back")}</Link></p>
+      <BackLink href={`/school/${schoolId}`} />
       <h1>{t("title")} <span className="muted">({reqs.length})</span></h1>
       <form className="card" onSubmit={onScan}>
         <label>{t("scanLabel")}<input ref={input} name="code" autoComplete="off" placeholder={t("scanPlaceholder")} /></label>

@@ -9,6 +9,7 @@ import { changeMemberRole, reviewMember } from "@/firebase/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useIsAdmin } from "@/components/useIsAdmin";
 import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/BackLink";
 
 type Member = { uid: string; firstName: string; lastName: string; email: string; status: string; role?: string };
 const ROLES = ["parent", "teacher", "assistant", "deputy", "gate"] as const;
@@ -64,7 +65,7 @@ export default function MembersPage() {
 
   return (
     <main className="wide">
-      <p><Link href={`/school/${schoolId}`}>{t("back")}</Link></p>
+      <BackLink href={`/school/${schoolId}`} />
       <h1>{t("title")}</h1>
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}
       <h2>{t("pending")} ({pending.length})</h2>

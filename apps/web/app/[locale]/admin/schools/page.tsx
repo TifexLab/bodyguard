@@ -7,6 +7,7 @@ import { db } from "@/firebase/client";
 import { createSchool, regenerateJoinCode } from "@/firebase/api";
 import { useIsAdmin } from "@/components/useIsAdmin";
 import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/BackLink";
 
 type School = { id: string; name: string; joinCode: string };
 
@@ -71,7 +72,7 @@ export default function AdminSchoolsPage() {
 
   return (
     <main className="wide">
-      <p><Link href="/">{t("back")}</Link></p>
+      <BackLink href="/" />
       <h1>{t("title")}</h1>
       <form className="card" onSubmit={onCreate}>
         <h2>{t("create")}</h2>

@@ -78,7 +78,9 @@
     "manageMembers": "Spravovať členov",
     "classes": "Triedy",
     "children": "Moje deti",
-    "reviewChildren": "Schvaľovanie detí"
+    "reviewChildren": "Schvaľovanie detí",
+    "title": "Moje školy",
+    "joinAnother": "Pripojiť sa ku škole kódom"
   },
   "Join": {
     "title": "Pripojiť sa ku škole",
@@ -185,7 +187,9 @@
     "gate": "Vrátnica",
     "gateHint": "Všetky žiadosti a odovzdanie detí",
     "pickup": "Vyzdvihnúť dieťa",
-    "pickupHint": "QR kód a stav vyzdvihnutia"
+    "pickupHint": "QR kód a stav vyzdvihnutia",
+    "administration": "Administrácia",
+    "administrationHint": "Členovia, triedy a schvaľovanie rodičov a detí"
   },
   "Header": {
     "signedIn": "Prihlásený",
@@ -252,7 +256,12 @@
     "needRelation": "Najprv si v profile zvoľte rodinný status.",
     "openProfile": "Otvoriť profil",
     "pickingAs": "Vyzdvihuje: {who}.",
-    "change": "Zmeniť"
+    "change": "Zmeniť",
+    "selectAll": "Označiť všetky deti",
+    "pickChildren": "Označte dieťa",
+    "pickUpChosen": "Vyzdvihnúť označené ({count})",
+    "oneQr": "Označené deti vyzdvihnete jedným QR kódom.",
+    "alreadyRequested": "už vyžiadané"
   },
   "Class": {
     "back": "Späť",
@@ -314,5 +323,8 @@
     "unconfigured": "Upozornenia nie sú nastavené (chýba kľúč).",
     "blocked": "Upozornenia sú v prehliadači zablokované. Povoľte ich v nastaveniach stránky.",
     "failed": "Upozornenia sa nepodarilo zapnúť. Skúste to znova."
+  },
+  "Common": {
+    "back": "Späť"
   }
 }

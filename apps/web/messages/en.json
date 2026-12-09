@@ -78,7 +78,9 @@
     "manageMembers": "Manage members",
     "classes": "Classes",
     "children": "My children",
-    "reviewChildren": "Approve children"
+    "reviewChildren": "Approve children",
+    "title": "My schools",
+    "joinAnother": "Join a school with a code"
   },
   "Join": {
     "title": "Join a school",
@@ -185,7 +187,9 @@
     "gate": "Gate",
     "gateHint": "All requests and child hand-over",
     "pickup": "Pick up a child",
-    "pickupHint": "QR code and pickup status"
+    "pickupHint": "QR code and pickup status",
+    "administration": "Administration",
+    "administrationHint": "Members, classes and approval of parents and children"
   },
   "Header": {
     "signedIn": "Signed in",
@@ -252,7 +256,12 @@
     "needRelation": "First choose your family status in the profile.",
     "openProfile": "Open profile",
     "pickingAs": "Picking up as: {who}.",
-    "change": "Change"
+    "change": "Change",
+    "selectAll": "Select all children",
+    "pickChildren": "Tick a child",
+    "pickUpChosen": "Pick up selected ({count})",
+    "oneQr": "The selected children are picked up with one QR code.",
+    "alreadyRequested": "already requested"
   },
   "Class": {
     "back": "Back",
@@ -314,5 +323,8 @@
     "unconfigured": "Notifications are not configured (key missing).",
     "blocked": "Notifications are blocked in the browser. Allow them in the site settings.",
     "failed": "Could not turn notifications on. Try again."
+  },
+  "Common": {
+    "back": "Back"
   }
 }

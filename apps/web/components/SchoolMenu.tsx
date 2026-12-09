@@ -5,31 +5,51 @@ import { Link } from "@/i18n/navigation";
 
 const LEADERSHIP = ["director", "deputy", "assistant"];
 
-/** The actions of one school as cells; what is shown depends on the role (admin acts as leadership). */
+type Item = { href: string; label: string; hint: string };
+
+function Cell({ item, primary = false }: { item: Item; primary?: boolean }) {
+  return (
+    <Link className={`row${primary ? " primary" : ""}`} href={item.href}>
+      <span><strong>{item.label}</strong><br /><span className="muted">{item.hint}</span></span>
+      <span className="arrow">›</span>
+    </Link>
+  );
+}
+
+/**
+ * The actions of one school as cells (the admin acts as leadership): Class and Gate first,
+ * then one "Administration" cell holding the management pages, then the user's own children.
+ */
 export function SchoolMenu({ schoolId, role, admin = false }: { schoolId: string; role: string | null; admin?: boolean }) {
   const t = useTranslations("School");
   const leadership = admin || (role !== null && LEADERSHIP.includes(role));
   const base = `/school/${schoolId}`;
-  const items = [
-    ...(leadership ? [{ href: `${base}/members`, label: t("members"), hint: t("membersHint") }] : []),
-    ...(role !== "parent" && role !== "gate" ? [{ href: `${base}/class`, label: t("classView"), hint: t("classViewHint") }] : []),
+  const staffView = role !== "parent" && role !== "gate";
+  const main: Item[] = [
+    ...(staffView && (leadership || role !== null) ? [{ href: `${base}/class`, label: t("classView"), hint: t("classViewHint") }] : []),
     ...(role === "gate" || leadership ? [{ href: `${base}/gate`, label: t("gate"), hint: t("gateHint") }] : []),
-    ...(role !== "parent" && role !== "gate" ? [{ href: `${base}/classes`, label: t("classes"), hint: t("classesHint") }] : []),
-    ...(leadership || role === "teacher" ? [{ href: `${base}/children`, label: t("children"), hint: t("childrenHint") }] : []),
-    // Anyone with a role may also be a parent: own children and pickup are open to every active member.
-    ...(role !== null ? [
-      { href: `${base}/my-children`, label: t("myChildren"), hint: t("myChildrenHint") },
-      { href: `${base}/pickup`, label: t("pickup"), hint: t("pickupHint") },
-    ] : []),
   ];
+  const administration: Item[] = [
+    ...(leadership ? [{ href: `${base}/members`, label: t("members"), hint: t("membersHint") }] : []),
+    ...(staffView && (leadership || role !== null) ? [{ href: `${base}/classes`, label: t("classes"), hint: t("classesHint") }] : []),
+    ...(leadership || role === "teacher" ? [{ href: `${base}/children`, label: t("children"), hint: t("childrenHint") }] : []),
+  ];
+  // Anyone with a role may also be a parent: own children are open to every active member.
+  const own: Item[] = role !== null ? [{ href: `${base}/my-children`, label: t("myChildren"), hint: t("myChildrenHint") }] : [];
+
   return (
     <div className="list">
-      {items.map((i) => (
-        <Link key={i.href + i.label} className="row" href={i.href}>
-          <span><strong>{i.label}</strong><br /><span className="muted">{i.hint}</span></span>
-          <span className="muted">›</span>
-        </Link>
-      ))}
+      {main.map((i) => <Cell key={i.href} item={i} primary />)}
+      {administration.length > 0 && (
+        <details className="acc">
+          <summary>
+            <span><strong>{t("administration")}</strong><br /><span className="muted">{t("administrationHint")}</span></span>
+            <span className="arrow">›</span>
+          </summary>
+          <div className="list">{administration.map((i) => <Cell key={i.href} item={i} />)}</div>
+        </details>
+      )}
+      {own.map((i) => <Cell key={i.href} item={i} />)}
     </div>
   );
 }

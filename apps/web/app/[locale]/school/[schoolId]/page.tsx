@@ -9,6 +9,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useIsAdmin } from "@/components/useIsAdmin";
 import { SchoolMenu } from "@/components/SchoolMenu";
 import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/BackLink";
 
 const STAFF_ADMIN = ["director", "deputy", "assistant"];
 
@@ -38,9 +39,11 @@ export default function SchoolPage() {
 
   return (
     <main className="wide">
-      <p><Link href="/">{t("back")}</Link></p>
-      <h1>{school.name}</h1>
-      {leadership && school.joinCode && <p className="muted">{t("joinCode")}: <span className="code">{school.joinCode}</span></p>}
+      <BackLink href="/" />
+      <div className="hdr">
+        <h1>{school.name}</h1>
+        {leadership && school.joinCode && <p className="sub">{t("joinCode")}: <span className="code">{school.joinCode}</span></p>}
+      </div>
       <SchoolMenu schoolId={schoolId} role={role} admin={admin} />
     </main>
   );
