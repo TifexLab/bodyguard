@@ -164,7 +164,7 @@ const S = {
   ],
   classes: [
     { n: '1A', t: ['Mgr. Eva Šimková'], kids: 22 }, { n: '2B', t: ['Mgr. Ivana Dudová', 'Bc. Zuzana Lukáčová'], kids: 24 },
-    { n: '3A', t: ['PaedDr. Ján Hudec'], kids: 21 }, { n: 'SKD-3B', t: ['Mgr. Eva Šimková'], kids: 28 }
+    { n: '3A', t: ['PaedDr. Ján Hudec'], kids: 21 }, { n: 'SKD-3B', t: ['Mgr. Ivana Dudová'], kids: 28 }
   ],
   users: [
     { n: 'Mgr. Eva Šimková', r: 'Učiteľ' }, { n: 'Mgr. Ivana Dudová', r: 'Učiteľ' }, { n: 'Zuzana Mrázová', r: 'Vrátnica' },
@@ -178,25 +178,26 @@ const S = {
   log: [
     ['12. 12.', 'Nina Kováčová', '2B', 'Mária Kováčová', '14:28', 'Ivana Dudová 14:30', 'Zuzana Mrázová 14:33'],
     ['12. 12.', 'Adam Fico', '1A', 'Lucia Ficová', '13:55', 'Eva Šimková 13:56', 'Zuzana Mrázová 13:58'],
-    ['11. 12.', 'Sára Mráz', 'SKD-3B', 'Peter Mráz', '15:10', 'Eva Šimková 15:12', 'Zuzana Mrázová 15:15']
+    ['11. 12.', 'Sára Mráz', 'SKD-3B', 'Peter Mráz', '15:10', 'Ivana Dudová 15:12', 'Zuzana Mrázová 15:15'],
+    ['11. 12.', 'Filip Hric', '3A', 'Marek Hric', '14:20', 'opustenie triedy nepotvrdené', 'Zuzana Mrázová 14:24']
   ]
 };
 
 const NAV = {
   admin: [['schools', 'Školy'], ['users', 'Používatelia'], ['log', 'Záznamy']],
   director: [['pick', 'Žiadosti o vyzdvihnutie'], ['join', 'Schvaľovanie'], ['classes', 'Triedy'], ['users', 'Používatelia'], ['log', 'Záznamy']],
-  teacher: [['pick', 'Žiadosti o vyzdvihnutie'], ['classes', 'Triedy']],
+  teacher: [['classes', 'Triedy']],
   gate: [['gate', 'Vrátnica']],
   parent: [['kids', 'Moje deti'], ['qr', 'Vyzdvihnúť'], ['hist', 'História']],
   parentNew: [['join', 'Pripojiť sa ku škole']]
 };
-const START = { admin: 'schools', director: 'pick', teacher: 'pick', gate: 'gate', parent: 'kids', parentNew: 'join' };
+const START = { admin: 'schools', director: 'pick', teacher: 'classes', gate: 'gate', parent: 'kids', parentNew: 'join' };
 const ME = {
-  admin: ['Peter G.', 'Admin'], director: ['Jana Horváthová', 'Riaditeľ'], teacher: ['Eva Šimková', 'Učiteľ'],
+  admin: ['Peter G.', 'Admin'], director: ['Jana Horváthová', 'Riaditeľ'], teacher: ['Ivana Dudová', 'Učiteľ'],
   gate: ['Zuzana Mrázová', 'Vrátnica'], parent: ['Tomáš Baláž', 'Rodič'], parentNew: ['Nový používateľ', 'Čaká na schválenie']
 };
 const SCHOOL = { admin: 'Všetky školy', director: 'ZŠ Komenského', teacher: 'ZŠ Komenského', gate: 'ZŠ Komenského', parent: 'ZŠ Komenského', parentNew: '' };
-const MY_CLASSES = ['1A', 'SKD-3B'];
+const MY_CLASSES = ['2B', 'SKD-3B'];
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 1800); }
 const shield = '<svg viewBox="0 0 24 24" fill="none" stroke="#04140c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>';
@@ -249,7 +250,8 @@ V.join = () => S.role === 'parentNew' ? `
 
 V.classes = () => {
   const dir = S.role === 'director';
-  return `<div class="head"><div><h1>Triedy</h1><p>${dir ? 'Vytvorte triedu a priraďte učiteľov.' : 'Vidíte všetky triedy. Upozornenia meníte len vo svojich.'}</p></div></div>
+  const own = S.role === 'teacher' ? `<h2>Žiadosti o vyzdvihnutie</h2>${reqList(p => MY_CLASSES.includes(p.cls))}<h2 style="margin-top:8px">Triedy</h2>` : '';
+  return `<div class="head"><div><h1>${S.role === 'teacher' ? 'Moje triedy' : 'Triedy'}</h1><p>${dir ? 'Vytvorte triedu a priraďte učiteľov.' : 'Vidíte všetky triedy. Žiadosti a upozornenia riešite len vo svojich.'}</p></div></div>${own}
   ${dir ? `<div class="card"><form class="form" data-act="newClass"><label>Názov triedy (voľný text)<input name="n" placeholder="1A alebo SKD-3B" required></label><button class="btn">Vytvoriť triedu</button></form></div>` : ''}
   <div class="grid">${S.classes.map(c => { const mine = S.role === 'teacher' && MY_CLASSES.includes(c.n);
     return `<div class="card ${S.role === 'teacher' && !mine ? 'dim-card' : ''}"><div class="row" style="border:0;margin:0;padding:0"><h3>${esc(c.n)}</h3>${mine ? '<span class="pill ok">Moja trieda</span>' : ''}</div>
@@ -258,26 +260,27 @@ V.classes = () => {
     ${dir ? `<div class="row" style="border:0;margin:0;padding:0"><select aria-label="Pridať učiteľa"><option>Pridať učiteľa…</option><option>Mgr. Eva Šimková</option><option>PaedDr. Ján Hudec</option></select></div>` : ''}</div>`; }).join('')}</div>`;
 };
 
-V.pick = () => {
-  const wait = S.pick.filter(p => p.st === 'scanned'), left = S.pick.filter(p => p.st === 'locker');
+function reqList(own) {
+  const mine = S.pick.filter(own);
+  const wait = mine.filter(p => p.st === 'scanned'), left = mine.filter(p => p.st === 'locker');
   const list = S.tab === 'wait' ? wait : left;
-  return `<div class="head"><div><h1>Žiadosti o vyzdvihnutie</h1><p>Rodič naskenoval QR. Potvrďte, keď dieťa pošlete z triedy.</p></div>
-    <label class="row" style="gap:10px;border:0;margin:0;padding:0"><span class="muted">Upozornenia na tomto zariadení</span><span class="switch"><input type="checkbox" aria-label="Upozornenia na tomto zariadení" ${S.notif ? 'checked' : ''} data-act="notif"></span></label></div>
-  <div class="tabs" role="tablist"><button role="tab" aria-selected="${S.tab === 'wait'}" data-act="tab" data-t="wait">Čaká na vás <span class="badge">${wait.length}</span></button>
+  return `<div class="tabs" role="tablist"><button role="tab" aria-selected="${S.tab === 'wait'}" data-act="tab" data-t="wait">Čaká na vás <span class="badge">${wait.length}</span></button>
     <button role="tab" aria-selected="${S.tab === 'left'}" data-act="tab" data-t="left">Dieťa opustilo triedu <span class="badge" style="background:var(--surface-2);color:var(--fg)">${left.length}</span></button></div>
   ${list.length ? list.map(p => `<div class="card ${p.st === 'locker' ? 'dim-card' : ''}"><div class="row" style="border:0;margin:0;padding:0">
     <div><div class="big-name">${esc(p.child)} <span class="pill">${esc(p.cls)}</span></div><div class="muted">Prišiel: ${esc(p.who)} · sken ${p.at}</div></div>
-    ${p.st === 'scanned' ? `<button class="btn" data-act="locker" data-id="${p.id}">Poslané do šatne</button>` : '<span class="pill ok">Čaká na odovzdanie vrátnicou</span>'}</div></div>`).join('') : '<div class="card muted">Nič na vybavenie.</div>'}`;
-};
+    ${p.st === 'scanned' ? `<button class="btn" data-act="locker" data-id="${p.id}">Poslané do šatne</button>` : '<span class="pill ok">Čaká na vrátnicu</span>'}</div></div>`).join('') : '<div class="card muted">Nič na vybavenie.</div>'}`;
+}
+V.pick = () => `<div class="head"><div><h1>Žiadosti o vyzdvihnutie</h1><p>Všetky triedy. Rodič naskenoval QR a učiteľ dieťa pošle z triedy.</p></div></div>${reqList(() => true)}`;
 
 V.gate = () => {
-  const list = S.pick.filter(p => p.st === 'locker');
-  return `<div class="head"><div><h1>Vrátnica</h1><p>Deti, ktoré učiteľ poslal do šatne a o chvíľu prejdú cez vrátnicu. Skontrolujte dieťa aj rodiča a potvrďte, že dieťa prešlo.</p></div>
-    <span class="pill ${list.length ? 'ok' : ''}">Na odovzdanie: ${list.length}</span></div>
+  const list = S.pick.filter(p => p.st !== 'done');
+  return `<div class="head"><div><h1>Vrátnica</h1><p>Všetky aktívne žiadosti o vyzdvihnutie. Pri prechode dieťaťa cez vrátnicu potvrďte, že dieťa opustilo školu.</p></div>
+    <span class="pill ${list.length ? 'ok' : ''}">Aktívne: ${list.length}</span></div>
   ${list.length ? list.map(p => `<div class="card"><div class="row" style="border:0;margin:0;padding:0">
     <div style="display:flex;gap:14px;align-items:center;min-width:0"><div class="avatar" style="width:56px;height:56px;font-size:17px">${esc(p.who.split(' ').map(w => w[0]).slice(0, 2).join(''))}</div>
-    <div><div class="big-name">${esc(p.child)} <span class="pill">${esc(p.cls)}</span></div><div class="muted">Vyzdvihuje: ${esc(p.who)} · sken ${p.at}</div></div></div>
-    <button class="btn" style="padding:14px 22px" data-act="done" data-id="${p.id}">Dieťa prešlo</button></div></div>`).join('') : '<div class="card muted">Zatiaľ nikto nie je v šatni na odovzdanie.</div>'}`;
+    <div><div class="big-name">${esc(p.child)} <span class="pill">${esc(p.cls)}</span></div><div class="muted">Vyzdvihuje: ${esc(p.who)} · sken ${p.at}</div>
+    <span class="pill ${p.st === 'locker' ? 'ok' : 'warn'}" style="margin-top:6px">${p.st === 'locker' ? 'V šatni' : 'Učiteľ ešte nepotvrdil'}</span></div></div>
+    <button class="btn" style="padding:14px 22px" data-act="done" data-id="${p.id}">Dieťa opustilo školu</button></div></div>`).join('') : '<div class="card muted">Žiadne aktívne žiadosti.</div>'}`;
 };
 
 V.kids = () => `
@@ -332,7 +335,7 @@ function render() {
     <div class="brand"><i>${shield}</i>BodyGuard</div>${SCHOOL[S.role] ? `<div class="school">${esc(SCHOOL[S.role])}</div>` : ''}
     <nav class="nav" aria-label="Hlavné menu">${nav.map(([id, l]) => `<button data-act="nav" data-v="${id}" ${S.view === id ? 'aria-current="page"' : ''}>${l}${badge(id)}</button>`).join('')}</nav>
     <div class="me"><details><summary><span class="avatar">${esc(initials)}</span><span class="who">${esc(nm)}<span>${esc(rl)}</span></span></summary>
-      <div class="menu">${S.role === 'teacher' ? '<div class="muted">Moje triedy: 1A, SKD-3B</div>' : ''}
+      <div class="menu">${S.role === 'teacher' ? '<div class="muted">Moje triedy: 2B, SKD-3B</div>' : ''}
       <label>Meno<input value="${esc(nm)}"></label><label>Telefón<input value="+421 900 123 456"></label>
       <button class="btn ghost" data-act="toast" data-t="Profil uložený (ukážka)">Uložiť</button><button class="btn ghost" data-act="logout">Odhlásiť sa</button></div></details></div>
     </aside><main id="main">${(V[S.view] || (() => ''))()}</main></div>`;
@@ -351,7 +354,7 @@ document.addEventListener('click', e => {
   else if (a === 'toast') toast(b.dataset.t);
   else if (a === 'tab') { S.tab = b.dataset.t; render(); }
   else if (a === 'locker') { S.pick.find(p => p.id === id).st = 'locker'; toast('Poslané do šatne'); render(); }
-  else if (a === 'done') { S.pick.find(p => p.id === id).st = 'done'; toast('Dieťa prešlo, zapísané do záznamu'); render(); }
+  else if (a === 'done') { const q = S.pick.find(p => p.id === id); const un = q.st === 'scanned'; q.st = 'done'; toast(un ? 'Dieťa opustilo školu, zapísané: opustenie triedy nepotvrdené' : 'Dieťa opustilo školu, zapísané do záznamu'); render(); }
   else if (a === 'approve') { S.pending = S.pending.filter(p => p.id !== id); toast('Schválené'); render(); }
   else if (a === 'reject') { S.pending = S.pending.filter(p => p.id !== id); toast('Zamietnuté'); render(); }
   else if (a === 'goqr') { S.view = 'qr'; render(); }

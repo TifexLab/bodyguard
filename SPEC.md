@@ -15,7 +15,7 @@ Zrýchliť a zbezpečniť vyzdvihovanie detí zo škôlky, školy alebo školsk�
 2. Aplikácia vygeneruje **jednorazový QR kód platný 3 minúty**.
 3. QR naskenuje **externá čítačka (ESP32)** pri vchode. Žiadosť sa otvorí.
 4. Učiteľ(i) triedy dostanú **upozornenie** a po odoslaní dieťaťa kliknú **„Poslané do šatne“**. Žiadosť prejde na záložku „Dieťa opustilo triedu“.
-5. Na vrátnici vrátnička vizuálne skontroluje dieťa a rodiča a klikne **„Dieťa prešlo“**.
+5. Na vrátnici vrátnička vizuálne skontroluje dieťa a rodiča a pri prechode dieťaťa klikne **„Dieťa opustilo školu“**.
 6. Každý krok sa zapíše s časom a osobou.
 
 Dôvera v systéme stojí na škole: **účty a deti schvaľuje škola, nie anonymná registrácia.**
@@ -57,7 +57,7 @@ Dôvera v systéme stojí na škole: **účty a deti schvaľuje škola, nie anon
 | Zástupca | `deputy` | Rovnaké práva ako riaditeľ okrem zrušenia školy a odobratia riaditeľa |
 | Asistent | `assistant` | **Rovnaké práva ako zástupca** (správa používateľov, tried, schvaľovanie) |
 | Učiteľ | `teacher` | Vidí **všetky triedy**, ale len vo svojich zapína/vypína upozornenia a vybavuje žiadosti. Schvaľuje deti svojej triedy. Môže byť vo viacerých triedach, **len v jednej škole** |
-| Vrátnica | `gate` | Obmedzené práva: vidí **iba deti poslané do šatne** a potvrdzuje „Dieťa prešlo“ |
+| Vrátnica | `gate` | Obmedzené práva: vidí **zoznam všetkých aktívnych žiadostí** o vyzdvihnutie a potvrdzuje „Dieťa opustilo školu“ |
 | Rodič | `parent` | Vidí **iba svoje deti** v danej škole. Nevidí cudzie deti ani iné školy |
 
 Rola Zástupca, Asistent a Riaditeľ sú technicky jedna skupina „vedenie“ (`staffAdmin`) s malými rozdielmi.
@@ -85,7 +85,7 @@ Rodič ─ zadá kód školy ─▶ schválenie účtu ─▶ pridá dieťa (men
 
 ### 4.1 Registrácia používateľa
 - Meno, priezvisko, **overený e-mail**, **overený telefón (SMS)**, súhlas s GDPR. Fotka je voliteľná (viď 14.2).
-- Nový používateľ **nemá žiadne možnosti**, kým nie je v škole. Vidí len obrazovku **„Pripojiť sa ku škole“** (zadanie kódu školy) a kontakt: škola alebo vývojár (e-mail doplní majiteľ).
+- Nový používateľ **nemá žiadne možnosti**, kým nie je v škole. Vidí len obrazovku **„Pripojiť sa ku škole“** (zadanie kódu školy) a kontakt: hlavne **škola**, ako **záloha menším písmom e-mail vývojára**. E-mail sa berie z konfigurácie (`NEXT_PUBLIC_SUPPORT_EMAIL`), nie je v kóde.
 
 ### 4.2 Pripojenie do školy
 - Používateľ zadá **kód školy**, ktorý poskytla škola. Vznikne žiadosť (`pending`).
@@ -98,6 +98,7 @@ Rodič ─ zadá kód školy ─▶ schválenie účtu ─▶ pridá dieťa (men
 - Dieťa je `pending`, kým ho **neschváli učiteľ danej triedy, vedenie alebo asistent** (potvrdia, že ide o jeho dieťa).
 - Po schválení prvého dieťaťa vznikne **rodina** s rodičom ako zákonným zástupcom. Súrodenci patria do jednej rodiny.
 - 1. zákonný zástupca pozve 2. zákonného zástupcu a členov rodiny (e-mail/telefón + vzťah). Pozvaný sa musí v škole pripojiť rovnakým postupom (kód školy) alebo cez pozvánku.
+- **Ďalších členov rodiny (a 2. zákonného zástupcu) schvaľuje učiteľ** dieťaťa. Právo schváliť majú aj vedenie a asistent, nemusí to byť riaditeľ.
 
 ### 4.4 Viac škôl
 - Jeden účet môže byť rodičom vo viacerých školách (väzba používateľa na školy, nie 1:1). Zamestnanec je len v jednej škole. UI na prepínanie škôl až vo Fáze 3, dátový model to umožňuje od začiatku.
@@ -132,7 +133,8 @@ stateDiagram-v2
     created --> cancelled: rodič zruší
     created --> scanned: QR naskenovaný čítačkou
     scanned --> sent_to_locker: učiteľ „Poslané do šatne“
-    sent_to_locker --> handed_over: vrátnica „Dieťa prešlo“
+    sent_to_locker --> handed_over: vrátnica „Dieťa opustilo školu“
+    scanned --> handed_over: vrátnica „Dieťa opustilo školu“ (učiteľ nepotvrdil)
     expired --> [*]
     cancelled --> [*]
     handed_over --> [*]
@@ -158,8 +160,13 @@ stateDiagram-v2
 - Čítačky registruje vedenie školy alebo admin (názov, kľúč uložený ako hash, možnosť zrušiť kľúč).
 - Do dodania hardvéru: **testovací endpoint v emulátore**, ktorý sken nasimuluje.
 
+### 6.5a Dieťa odišlo bez potvrdenia učiteľa
+- Keď vrátnica pri prechode dieťaťa potvrdí „Dieťa opustilo školu“, žiadosť **zmizne z aktívnej fronty** (aj keď učiteľ „Poslané do šatne“ nepotvrdil).
+- V zázname ostane príznak **„opustenie triedy nepotvrdené“** (`teacherUnconfirmed: true`), aby bolo vidno, že učiteľ krok nepotvrdil. V reporte sa také riadky zvýraznia.
+- Vrátnica vidí **všetky** aktívne žiadosti (aj tie, pri ktorých učiteľ ešte nepotvrdil, označené „Učiteľ ešte nepotvrdil“) a každú potvrdí rovnakým tlačidlom.
+
 ### 6.6 Záznamy
-Pri každej žiadosti sa zapisuje: kto vyžiadal (QR) a kedy, čas skenu, **ktorý učiteľ** uvoľnil dieťa z triedy a kedy, **kto na vrátnici** potvrdil prechod a kedy.
+Pri každej žiadosti sa zapisuje: kto vyžiadal (QR) a kedy, čas skenu, **ktorý učiteľ** uvoľnil dieťa z triedy a kedy, **kto na vrátnici** potvrdil prechod a kedy. Ak učiteľ krok nepotvrdil, záznam to uvádza (`teacherUnconfirmed`).
 
 ---
 
@@ -174,8 +181,8 @@ Pri každej žiadosti sa zapisuje: kto vyžiadal (QR) a kedy, čas skenu, **ktor
 - **Neprihlásený:** úvodná stránka s prihlásením a vytvorením konta.
 - **Admin:** Školy (vytvoriť školu a pozvať riaditeľa), Používatelia (hľadať, meniť rolu, zmazať), Záznamy. Admin panel platí aj pre školy a triedy.
 - **Riaditeľ / zástupca / asistent:** Žiadosti o vyzdvihnutie, Schvaľovanie (zamestnanci s výberom roly, rodičia, deti), Triedy (vytvoriť, priradiť učiteľov), Používatelia, Záznamy, Nastavenia a čítačky.
-- **Učiteľ:** Žiadosti o vyzdvihnutie (záložky **„Čaká na vás“** a **„Dieťa opustilo triedu“**; po „Poslané do šatne“ položka zosivie a zmizne po odovzdaní), prepínač upozornení pre toto zariadenie, Triedy (všetky, vlastné zvýraznené), profil (zmena mena a telefónu).
-- **Vrátnica (tablet):** len zoznam detí poslaných do šatne s tlačidlom **„Dieťa prešlo“**.
+- **Učiteľ:** **Žiadosti o vyzdvihnutie sú v obrazovke Trieda** (pri svojej triede, záložky **„Čaká na vás“** a **„Dieťa opustilo triedu“**; po „Poslané do šatne“ položka zosivie a zmizne po odovzdaní vrátnicou). Triedy: všetky viditeľné, vlastné zvýraznené s prepínačom upozornení pre toto zariadenie. Profil (zmena mena a telefónu).
+- **Vrátnica (tablet):** **zoznam všetkých aktívnych žiadostí** (dieťa, trieda, kto vyzdvihuje, stav: čaká na učiteľa / v šatni) s tlačidlom **„Dieťa opustilo školu“**. Po potvrdení položka zmizne z fronty, v zázname ostane.
 - **Rodič:** Moje deti (pridať dieťa), Vyzdvihnúť (QR s odpočtom 3:00, stav v reálnom čase), História. Nový rodič vidí len „Pripojiť sa ku škole“.
 
 ---
@@ -210,7 +217,7 @@ schools/{schoolId}/pickupRequests/{requestId}
   childId, classId, familyId, batchId, requestedBy, requestedAt,
   tokenHash, tokenExpiresAt,
   status: 'created'|'expired'|'cancelled'|'scanned'|'sent_to_locker'|'handed_over',
-  scannedAt?, readerId?, notifiedUserIds[],
+  scannedAt?, readerId?, notifiedUserIds[], teacherUnconfirmed?: bool,
   sentToLockerBy?, sentToLockerAt?, handedOverBy?, handedOverAt?
 schools/{schoolId}/readers/{readerId}
   name, apiKeyHash, active, createdBy
@@ -253,7 +260,7 @@ Jeden riadok = jedno vyzdvihnutie jedného dieťaťa: dátum, dieťa, trieda, kt
 - [ ] Triedy a priradenie učiteľov
 - [ ] Rodič: pridanie detí, schválenie detí, rodina (2. zákonný zástupca, členovia)
 - [ ] QR (3 min, jednorazový), „Vyzdvihnúť všetkých“, testovací sken v emulátore
-- [ ] Upozornenia per zariadenie, „Poslané do šatne“, vrátnica „Dieťa prešlo“
+- [ ] Upozornenia per zariadenie, „Poslané do šatne“, vrátnica „Dieťa opustilo školu“
 - [ ] Blokovanie účtov, História, záznamy
 - [ ] Security Rules + testy v emulátore, vzhľad podľa náhľadu
 
@@ -274,11 +281,9 @@ Jeden riadok = jedno vyzdvihnutie jedného dieťaťa: dátum, dieťa, trieda, kt
 
 ## 13. Otvorené otázky
 
-1. Čo ak učiteľ žiadosť nepotvrdí (nikto nedostal upozornenie)? Má to vidieť vedenie alebo vrátnica (a v akej forme)?
-2. Pozvaní členov rodiny a 2. zákonný zástupca: stačí potvrdenie zákonným zástupcom, alebo ich musí schváliť aj škola?
-3. E-mail vývojára pre obrazovku „Pripojiť sa ku škole“.
-4. Fotka používateľa: zatiaľ voliteľná (viď 14.2).
-5. Kto platí (škola / zriaďovateľ / rodičia), až pri Stripe.
+1. Fotka používateľa: zatiaľ voliteľná (viď 14.2).
+2. Kto platí (škola / zriaďovateľ / rodičia), až pri Stripe.
+3. Eskalácia: ak žiadosť nikto nepotvrdí, kedy a komu sa pripomenie (Fáza 2, čas nastaviteľný v škole).
 
 ---
 
@@ -298,6 +303,9 @@ Jeden riadok = jedno vyzdvihnutie jedného dieťaťa: dátum, dieťa, trieda, kt
 12. **Vzhľad:** čierno-sivý prechod, zelený akcent, ľavé menu (`docs/mockup.html`).
 13. Neschválená žiadosť o pripojenie ostáva `pending` a používateľ môže škole poslať e-mailovú pripomienku o čakajúcich žiadostiach.
 14. Excel report a mazanie záznamov po 12 mesiacoch: neskôr.
+15. Žiadosti o vyzdvihnutie sú v obrazovke Trieda a vrátnica má zoznam všetkých žiadostí. Ak vrátnica potvrdí odchod dieťaťa bez potvrdenia učiteľa, položka zmizne z aktívnej fronty a v zázname ostane „opustenie triedy nepotvrdené“.
+16. Ďalších členov rodiny schvaľuje učiteľ (nemusí riaditeľ).
+17. Kontakt na obrazovke „Pripojiť sa ku škole“: hlavne škola, e-mail vývojára ako záloha menším písmom (z konfigurácie).
 
 ## 15. Infraštruktúra
 
