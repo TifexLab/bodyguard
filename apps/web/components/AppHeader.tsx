@@ -94,7 +94,7 @@ export function AppHeader() {
                   </>
                 )}
                 <Link role="menuitem" href="/profile" onClick={close}>{t("profile")}</Link>
-                {!admin && <Link role="menuitem" href="/my-children" onClick={close}>{t("myChildren")}</Link>}
+                <Link role="menuitem" href="/my-children" onClick={close}>{t("myChildren")}</Link>
                 <hr />
               </>
             )}

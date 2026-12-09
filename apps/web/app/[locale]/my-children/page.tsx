@@ -4,15 +4,16 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/AuthProvider";
 import { BackLink } from "@/components/BackLink";
 import { MyChildren } from "@/components/MyChildren";
+import { JoinSchool } from "@/components/JoinSchool";
 import { useMySchools } from "@/components/useMySchools";
 import type { User } from "firebase/auth";
 
 function List({ user }: { user: User }) {
   const t = useTranslations("Children");
-  const { rows } = useMySchools(user);
+  const { rows, reload } = useMySchools(user);
   if (rows === null) return null;
   const active = rows.filter((r) => !r.pending);
-  if (active.length === 0) return <p className="muted">{t("noSchool")}</p>;
+  if (active.length === 0) return <><p className="muted">{t("noSchool")}</p><div className="card"><JoinSchool onJoined={reload} /></div></>;
   return <>{active.map((r) => <MyChildren key={r.id} schoolId={r.id} schoolName={active.length > 1 ? r.name : undefined} />)}</>;
 }
 
