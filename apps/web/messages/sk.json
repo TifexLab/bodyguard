@@ -1,6 +1,48 @@
 {
   "Home": {
     "title": "BodyGuard",
-    "subtitle": "Bezpečné vyzdvihovanie detí zo školy a škôlky."
+    "subtitle": "Bezpečné vyzdvihovanie detí zo školy a škôlky.",
+    "login": "Prihlásiť sa",
+    "register": "Vytvoriť konto",
+    "needVerify": "Najprv potvrďte svoj e-mail.",
+    "verify": "Potvrdiť e-mail",
+    "signedIn": "Prihlásený: {name}",
+    "noSchool": "Zatiaľ nie ste pripojený k žiadnej škole.",
+    "logout": "Odhlásiť sa"
+  },
+  "Auth": {
+    "loginTitle": "Prihlásenie",
+    "registerTitle": "Vytvoriť konto",
+    "firstName": "Meno",
+    "lastName": "Priezvisko",
+    "email": "E-mail",
+    "password": "Heslo (min. 8 znakov)",
+    "consent": "Súhlasím so spracovaním osobných údajov.",
+    "login": "Prihlásiť sa",
+    "register": "Vytvoriť konto",
+    "logout": "Odhlásiť sa",
+    "forgot": "Zabudnuté heslo",
+    "resetSent": "Poslali sme vám e-mail na obnovenie hesla.",
+    "haveAccount": "Už máte konto?",
+    "noAccount": "Nemáte konto?",
+    "verifyTitle": "Potvrďte e-mail",
+    "verifyText": "Poslali sme potvrdzovací odkaz na {email}. Po kliknutí na odkaz sa vráťte sem.",
+    "verifiedDone": "Už som potvrdil",
+    "resend": "Poslať odkaz znova",
+    "verifyMsg": {
+      "notYet": "E-mail ešte nie je potvrdený.",
+      "resent": "Odkaz sme poslali znova.",
+      "tooManyRequests": "Príliš veľa pokusov. Skúste to o chvíľu."
+    },
+    "errors": {
+      "emailInUse": "Tento e-mail je už zaregistrovaný.",
+      "invalidEmail": "Zadajte platný e-mail.",
+      "weakPassword": "Heslo je príliš slabé (min. 8 znakov).",
+      "invalidCredential": "Nesprávny e-mail alebo heslo.",
+      "tooManyRequests": "Príliš veľa pokusov. Skúste to o chvíľu.",
+      "network": "Chyba siete. Skúste to znova.",
+      "consentRequired": "Na vytvorenie konta je potrebný súhlas.",
+      "generic": "Niečo sa pokazilo. Skúste to znova."
+    }
   }
 }

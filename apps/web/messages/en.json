@@ -1,6 +1,48 @@
 {
   "Home": {
     "title": "BodyGuard",
-    "subtitle": "Safe pick-up of children from school and kindergarten."
+    "subtitle": "Safe child pickup from school and kindergarten.",
+    "login": "Log in",
+    "register": "Create account",
+    "needVerify": "Please verify your e-mail first.",
+    "verify": "Verify e-mail",
+    "signedIn": "Signed in: {name}",
+    "noSchool": "You are not connected to any school yet.",
+    "logout": "Log out"
+  },
+  "Auth": {
+    "loginTitle": "Log in",
+    "registerTitle": "Create account",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "E-mail",
+    "password": "Password (min. 8 characters)",
+    "consent": "I agree to the processing of my personal data.",
+    "login": "Log in",
+    "register": "Create account",
+    "logout": "Log out",
+    "forgot": "Forgot password",
+    "resetSent": "We sent you an e-mail to reset your password.",
+    "haveAccount": "Already have an account?",
+    "noAccount": "No account yet?",
+    "verifyTitle": "Verify your e-mail",
+    "verifyText": "We sent a verification link to {email}. Click it, then come back here.",
+    "verifiedDone": "I have verified",
+    "resend": "Send the link again",
+    "verifyMsg": {
+      "notYet": "E-mail is not verified yet.",
+      "resent": "We sent the link again.",
+      "tooManyRequests": "Too many attempts. Try again in a moment."
+    },
+    "errors": {
+      "emailInUse": "This e-mail is already registered.",
+      "invalidEmail": "Enter a valid e-mail.",
+      "weakPassword": "Password is too weak (min. 8 characters).",
+      "invalidCredential": "Wrong e-mail or password.",
+      "tooManyRequests": "Too many attempts. Try again in a moment.",
+      "network": "Network error. Please try again.",
+      "consentRequired": "Consent is required to create an account.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

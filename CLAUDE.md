@@ -14,7 +14,9 @@ Repozitár: `apps/web` (Next.js PWA + next-intl, vlastný `package-lock.json`, n
 - `npm run dev` – web
 - `npm run emulators` – Firebase Emulator Suite (Auth, Firestore, Functions, Storage; UI na :4000; potrebuje Java)
 - `npm run build` – functions + web
-- Testy Security Rules (vitest + `@firebase/rules-unit-testing` v emulátore): zatiaľ nie sú, pridajú sa spolu s prvými pravidlami.
+- `npm run test:rules` – testy Security Rules (vitest + `@firebase/rules-unit-testing`, spustí Firestore emulátor)
+- Web proti emulátorom: v `apps/web/.env.local` nastav `NEXT_PUBLIC_USE_EMULATORS=true`, spusti `npm run emulators` a `npm run dev`. Pre ostré Firebase treba `NEXT_PUBLIC_FIREBASE_*` (aj vo Verceli) a zapnuté Email/Password v Firebase Authentication.
+- Overenie telefónu (SMS) je zatiaľ vynechané, len e-mail.
 - Deploy Firebase: zatiaľ žiadny, len so súhlasom majiteľa.
 
 ## Nasadenie

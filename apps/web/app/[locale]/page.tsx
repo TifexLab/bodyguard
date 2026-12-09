@@ -1,22 +1,36 @@
-import { setRequestLocale } from "next-intl/server";
+"use client";
+
 import { useTranslations } from "next-intl";
+import { signOut } from "firebase/auth";
+import { auth } from "@/firebase/client";
+import { useAuth } from "@/components/AuthProvider";
+import { Link } from "@/i18n/navigation";
 
-export default async function HomePage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale } = await params;
-  setRequestLocale(locale);
-  return <Content />;
-}
-
-function Content() {
+export default function HomePage() {
   const t = useTranslations("Home");
+  const { user, loading } = useAuth();
+
   return (
-    <main style={{ fontFamily: "system-ui", padding: 32 }}>
+    <main className="auth">
       <h1>{t("title")}</h1>
-      <p>{t("subtitle")}</p>
+      <p className="muted">{t("subtitle")}</p>
+      {loading ? null : !user ? (
+        <div className="card">
+          <Link className="btn" href="/login">{t("login")}</Link>
+          <Link className="btn ghost" href="/register">{t("register")}</Link>
+        </div>
+      ) : !user.emailVerified ? (
+        <div className="card">
+          <p>{t("needVerify")}</p>
+          <Link className="btn" href="/verify">{t("verify")}</Link>
+        </div>
+      ) : (
+        <div className="card">
+          <p>{t("signedIn", { name: user.displayName ?? user.email ?? "" })}</p>
+          <p className="muted">{t("noSchool")}</p>
+          <button className="btn ghost" onClick={() => signOut(auth)}>{t("logout")}</button>
+        </div>
+      )}
     </main>
   );
 }

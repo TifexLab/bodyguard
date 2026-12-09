@@ -7,3 +7,4 @@ serviceAccount*.json
 .firebase/
 dist/
 /functions/lib/
+*.tsbuildinfo
