@@ -392,3 +392,58 @@ describe("children", () => {
     expect((await adminDb().doc(`schools/${schoolId}/children/${b.childId}`).get()).data()!.status).toBe("rejected");
   });
 });
+
+describe("director role and role changes", () => {
+  let schoolId = "";
+  let deputyUid = "", teacherUid = "", dirUid = "";
+  beforeAll(async () => {
+    await login("root@example.com");
+    const r = await call<{ schoolId: string; joinCode: string }>("createSchool", { name: "ZŠ Roly", directorEmail: "rl.dir@example.com" });
+    schoolId = r.schoolId;
+    await signOut(auth);
+    dirUid = await signUp("rl.dir@example.com", { verified: true });
+    await call("claimInvites");
+    for (const [email, role] of [["rl.dep@example.com", "deputy"], ["rl.teacher@example.com", "teacher"], ["rl.new@example.com", "parent"]]) {
+      await signOut(auth);
+      const uid = await signUp(email, { verified: true });
+      await call("requestJoin", { code: r.joinCode });
+      if (role === "deputy") deputyUid = uid; else if (role === "teacher") teacherUid = uid;
+      await login("rl.dir@example.com");
+      if (email === "rl.new@example.com") continue; // stays pending
+      await call("reviewMember", { schoolId, uid, decision: "approve", role });
+    }
+  });
+
+  it("leadership cannot approve a director, the admin can", async () => {
+    await login("rl.dir@example.com");
+    const pending = (await adminDb().collection(`schools/${schoolId}/members`).where("status", "==", "pending").get()).docs[0].id;
+    expect(await code(call("reviewMember", { schoolId, uid: pending, decision: "approve", role: "director" }))).toBe("functions/invalid-argument");
+    await login("root@example.com");
+    await call("reviewMember", { schoolId, uid: pending, decision: "approve", role: "director" });
+    expect((await adminDb().doc(`schools/${schoolId}/members/${pending}`).get()).data()!.role).toBe("director");
+  });
+
+  it("changes a role, keeps it audited and clears classes when leaving teacher", async () => {
+    await login("rl.dir@example.com");
+    const cls = await call<{ classId: string }>("createClass", { schoolId, name: "9Z" });
+    await call("assignTeacher", { schoolId, classId: cls.classId, uid: teacherUid, assigned: true });
+    await call("changeMemberRole", { schoolId, uid: teacherUid, role: "gate" });
+    const db = adminDb();
+    expect((await db.doc(`schools/${schoolId}/members/${teacherUid}`).get()).data()).toMatchObject({ role: "gate", classIds: [] });
+    expect((await db.doc(`schools/${schoolId}/classes/${cls.classId}`).get()).data()!.teacherIds).toEqual([]);
+    const audit = await db.collection(`schools/${schoolId}/auditLog`).where("action", "==", "member.roleChanged").get();
+    expect(audit.size).toBeGreaterThan(0);
+  });
+
+  it("guards role changes: not self, not directors (except admin), not directors via leadership", async () => {
+    await login("rl.dep@example.com");
+    expect(await code(call("changeMemberRole", { schoolId, uid: dirUid, role: "teacher" }))).toBe("functions/permission-denied");
+    expect(await code(call("changeMemberRole", { schoolId, uid: deputyUid, role: "teacher" }))).toBe("functions/permission-denied");
+    expect(await code(call("changeMemberRole", { schoolId, uid: teacherUid, role: "director" }))).toBe("functions/invalid-argument");
+    await login("rl.teacher@example.com");
+    expect(await code(call("changeMemberRole", { schoolId, uid: deputyUid, role: "parent" }))).toBe("functions/permission-denied");
+    await login("root@example.com");
+    await call("changeMemberRole", { schoolId, uid: dirUid, role: "deputy" });
+    expect((await adminDb().doc(`schools/${schoolId}/members/${dirUid}`).get()).data()!.role).toBe("deputy");
+  });
+});

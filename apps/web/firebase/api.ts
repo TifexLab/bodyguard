@@ -30,3 +30,6 @@ export const addChild = (data: { schoolId: string; firstName: string; lastName: 
 
 export const reviewChild = (data: { schoolId: string; childId: string; decision: "approve" | "reject" }) =>
   httpsCallable<typeof data, { status: string }>(functions, "reviewChild")(data).then((r) => r.data);
+
+export const changeMemberRole = (data: { schoolId: string; uid: string; role: string }) =>
+  httpsCallable<typeof data, { role: string }>(functions, "changeMemberRole")(data).then((r) => r.data);

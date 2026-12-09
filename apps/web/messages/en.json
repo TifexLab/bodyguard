@@ -106,8 +106,10 @@
     "active": "Members",
     "errors": {
       "oneSchool": "Staff can belong to one school only.",
-      "generic": "The action failed."
-    }
+      "generic": "The action failed.",
+      "notAllowed": "You are not allowed to make this change."
+    },
+    "role": "Role"
   },
   "Classes": {
     "title": "Classes",

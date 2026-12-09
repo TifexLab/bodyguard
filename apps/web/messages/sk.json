@@ -106,8 +106,10 @@
     "active": "Členovia",
     "errors": {
       "oneSchool": "Zamestnanec môže byť len v jednej škole.",
-      "generic": "Akcia sa nepodarila."
-    }
+      "generic": "Akcia sa nepodarila.",
+      "notAllowed": "Túto zmenu nemáte oprávnenie urobiť."
+    },
+    "role": "Rola"
   },
   "Classes": {
     "title": "Triedy",

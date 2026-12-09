@@ -4,6 +4,8 @@ import { assertSchoolStaff, str } from "./common";
 import { normalizeJoinCode } from "./joinCode";
 
 const ASSIGNABLE_ROLES = ["deputy", "assistant", "teacher", "gate", "parent"];
+/** Only the platform admin may make someone a director or change a director's role. */
+const ROLES_BY_ADMIN = [...ASSIGNABLE_ROLES, "director"];
 const MAX_FAILED_ATTEMPTS = 10;
 const ATTEMPT_WINDOW_MS = 60 * 60 * 1000;
 
@@ -91,7 +93,8 @@ export const reviewMember = onCall(async (req) => {
   }
 
   const role = req.data?.role;
-  if (typeof role !== "string" || !ASSIGNABLE_ROLES.includes(role)) throw new HttpsError("invalid-argument", "Invalid role.");
+  const allowed = req.auth.token.admin === true ? ROLES_BY_ADMIN : ASSIGNABLE_ROLES;
+  if (typeof role !== "string" || !allowed.includes(role)) throw new HttpsError("invalid-argument", "Invalid role.");
   if (role !== "parent") {
     // Staff belong to one school only (SPEC 4.4).
     const otherIds = ((await db.doc(`users/${uid}`).get()).data()?.schoolIds ?? []).filter((id: string) => id !== schoolId);
@@ -107,4 +110,49 @@ export const reviewMember = onCall(async (req) => {
   batch.set(audit, { action: "member.approved", actorId: req.auth.uid, targetId: uid, details: { role }, createdAt: FieldValue.serverTimestamp() });
   await batch.commit();
   return { status: "active", role };
+});
+
+/** Staff belong to one school only (SPEC 4.4): refuses a staff role if the user is already staff elsewhere. */
+async function assertNotStaffElsewhere(db: Firestore, schoolId: string, uid: string) {
+  const otherIds = ((await db.doc(`users/${uid}`).get()).data()?.schoolIds ?? []).filter((id: string) => id !== schoolId);
+  for (const id of otherIds) {
+    const o = (await db.doc(`schools/${id}/members/${uid}`).get()).data();
+    if (o?.status === "active" && o.role !== "parent") throw new HttpsError("failed-precondition", "Staff can belong to one school only.");
+  }
+}
+
+/** Changes the role of an active member. Directors can only be created or changed by the platform admin. */
+export const changeMemberRole = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const db = getFirestore();
+  const schoolId = str(req.data?.schoolId, "schoolId", 1, 128);
+  const uid = str(req.data?.uid, "uid", 1, 128);
+  const role = req.data?.role;
+  await assertSchoolStaff(db, req, schoolId);
+  const isAdmin = req.auth.token.admin === true;
+  if (typeof role !== "string" || !(isAdmin ? ROLES_BY_ADMIN : ASSIGNABLE_ROLES).includes(role)) throw new HttpsError("invalid-argument", "Invalid role.");
+  if (uid === req.auth.uid) throw new HttpsError("permission-denied", "You cannot change your own role.");
+
+  const ref = db.doc(`schools/${schoolId}/members/${uid}`);
+  const m = (await ref.get()).data();
+  if (!m || m.status !== "active") throw new HttpsError("failed-precondition", "Not an active member.");
+  if (m.role === "director" && !isAdmin) throw new HttpsError("permission-denied", "Only the admin can change a director.");
+  if (m.role === role) return { role };
+  if (role !== "parent") await assertNotStaffElsewhere(db, schoolId, uid);
+
+  const batch = db.batch();
+  const update: Record<string, unknown> = { role };
+  // Leaving the teacher/assistant roles removes the person from all classes.
+  if (!["teacher", "assistant"].includes(role) && Array.isArray(m.classIds) && m.classIds.length > 0) {
+    for (const classId of m.classIds as string[]) {
+      batch.update(db.doc(`schools/${schoolId}/classes/${classId}`), { [`teachers.${uid}`]: FieldValue.delete(), teacherIds: FieldValue.arrayRemove(uid) });
+    }
+    update.classIds = [];
+  }
+  batch.update(ref, update);
+  batch.set(db.collection(`schools/${schoolId}/auditLog`).doc(), {
+    action: "member.roleChanged", actorId: req.auth.uid, targetId: uid, details: { from: m.role, to: role }, createdAt: FieldValue.serverTimestamp(),
+  });
+  await batch.commit();
+  return { role };
 });
