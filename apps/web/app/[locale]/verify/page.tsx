@@ -20,6 +20,7 @@ export default function VerifyPage() {
 
   async function recheck() {
     await auth.currentUser?.reload();
+    await auth.currentUser?.getIdToken(true);
     if (auth.currentUser?.emailVerified) router.replace("/");
     else setMsg("notYet");
   }

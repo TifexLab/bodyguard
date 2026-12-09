@@ -4,11 +4,14 @@ import { useTranslations } from "next-intl";
 import { signOut } from "firebase/auth";
 import { auth } from "@/firebase/client";
 import { useAuth } from "@/components/AuthProvider";
+import { MySchools } from "@/components/MySchools";
+import { useIsAdmin } from "@/components/useIsAdmin";
 import { Link } from "@/i18n/navigation";
 
 export default function HomePage() {
   const t = useTranslations("Home");
   const { user, loading } = useAuth();
+  const { admin } = useIsAdmin();
 
   return (
     <main className="auth">
@@ -27,7 +30,8 @@ export default function HomePage() {
       ) : (
         <div className="card">
           <p>{t("signedIn", { name: user.displayName ?? user.email ?? "" })}</p>
-          <p className="muted">{t("noSchool")}</p>
+          <MySchools user={user} />
+          {admin && <Link className="btn ghost" href="/admin/schools">{t("adminSchools")}</Link>}
           <button className="btn ghost" onClick={() => signOut(auth)}>{t("logout")}</button>
         </div>
       )}

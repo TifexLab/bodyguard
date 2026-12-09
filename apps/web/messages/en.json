@@ -7,8 +7,8 @@
     "needVerify": "Please verify your e-mail first.",
     "verify": "Verify e-mail",
     "signedIn": "Signed in: {name}",
-    "noSchool": "You are not connected to any school yet.",
-    "logout": "Log out"
+    "logout": "Log out",
+    "adminSchools": "Manage schools"
   },
   "Auth": {
     "loginTitle": "Log in",
@@ -43,6 +43,36 @@
       "network": "Network error. Please try again.",
       "consentRequired": "Consent is required to create an account.",
       "generic": "Something went wrong. Please try again."
+    }
+  },
+  "AdminSchools": {
+    "title": "Schools",
+    "back": "Back",
+    "noAccess": "This page is for the admin only.",
+    "create": "Create a school",
+    "name": "School name",
+    "directorEmail": "Director e-mail",
+    "createButton": "Create school",
+    "list": "Created schools",
+    "empty": "No schools yet.",
+    "joinCode": "School code",
+    "copy": "Copy",
+    "copied": "Copied",
+    "regenerate": "New code",
+    "createdInvited": "School created. School code: {code}. The director joins after registering and verifying their e-mail.",
+    "createdAttached": "School created. School code: {code}. The director is already connected.",
+    "failed": "The action failed. Check the data and try again."
+  },
+  "MySchools": {
+    "none": "You are not connected to any school yet.",
+    "joinCode": "School code",
+    "roles": {
+      "director": "Director",
+      "deputy": "Deputy",
+      "assistant": "Assistant",
+      "teacher": "Teacher",
+      "gate": "Gate",
+      "parent": "Parent"
     }
   }
 }

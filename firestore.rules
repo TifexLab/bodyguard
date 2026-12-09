@@ -16,6 +16,31 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+    function membership(schoolId) {
+      return get(/databases/$(database)/documents/schools/$(schoolId)/members/$(request.auth.uid)).data;
+    }
+    function isActiveMember(schoolId) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/schools/$(schoolId)/members/$(request.auth.uid))
+        && membership(schoolId).status == 'active';
+    }
+
+    // Schools, memberships and invites are written only by Cloud Functions.
+    // Admin sees every school, active members see their own school and membership.
+    match /schools/{schoolId} {
+      allow read: if isAdmin() || isActiveMember(schoolId);
+      allow write: if false;
+
+      match /members/{uid} {
+        allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+        allow write: if false;
+      }
+    }
+
+    // Join code lookup is server-only.
     match /{document=**} {
       allow read, write: if false;
     }

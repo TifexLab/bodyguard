@@ -7,8 +7,8 @@
     "needVerify": "Najprv potvrďte svoj e-mail.",
     "verify": "Potvrdiť e-mail",
     "signedIn": "Prihlásený: {name}",
-    "noSchool": "Zatiaľ nie ste pripojený k žiadnej škole.",
-    "logout": "Odhlásiť sa"
+    "logout": "Odhlásiť sa",
+    "adminSchools": "Správa škôl"
   },
   "Auth": {
     "loginTitle": "Prihlásenie",
@@ -43,6 +43,36 @@
       "network": "Chyba siete. Skúste to znova.",
       "consentRequired": "Na vytvorenie konta je potrebný súhlas.",
       "generic": "Niečo sa pokazilo. Skúste to znova."
+    }
+  },
+  "AdminSchools": {
+    "title": "Školy",
+    "back": "Späť",
+    "noAccess": "Táto stránka je len pre admina.",
+    "create": "Vytvoriť školu",
+    "name": "Názov školy",
+    "directorEmail": "E-mail riaditeľa",
+    "createButton": "Vytvoriť školu",
+    "list": "Vytvorené školy",
+    "empty": "Zatiaľ žiadne školy.",
+    "joinCode": "Kód školy",
+    "copy": "Kopírovať",
+    "copied": "Skopírované",
+    "regenerate": "Nový kód",
+    "createdInvited": "Škola vytvorená. Kód školy: {code}. Riaditeľ sa pripojí po registrácii a overení e-mailu.",
+    "createdAttached": "Škola vytvorená. Kód školy: {code}. Riaditeľ je už pripojený.",
+    "failed": "Akcia sa nepodarila. Skontrolujte údaje a skúste znova."
+  },
+  "MySchools": {
+    "none": "Zatiaľ nie ste pripojený k žiadnej škole.",
+    "joinCode": "Kód školy",
+    "roles": {
+      "director": "Riaditeľ",
+      "deputy": "Zástupca",
+      "assistant": "Asistent",
+      "teacher": "Učiteľ",
+      "gate": "Vrátnica",
+      "parent": "Rodič"
     }
   }
 }
