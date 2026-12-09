@@ -329,5 +329,22 @@
   },
   "Common": {
     "back": "Back"
+  },
+  "Password": {
+    "title": "Change password",
+    "current": "Current password",
+    "next": "New password (min. 8 characters)",
+    "again": "New password again",
+    "save": "Change password",
+    "done": "Password changed.",
+    "errors": {
+      "weak": "The new password is too weak (min. 8 characters).",
+      "mismatch": "The new passwords do not match.",
+      "same": "The new password must differ from the current one.",
+      "wrong": "The current password is not correct.",
+      "tooMany": "Too many attempts. Try again in a moment.",
+      "network": "Network error. Try again.",
+      "generic": "Could not change the password. Try again."
+    }
   }
 }

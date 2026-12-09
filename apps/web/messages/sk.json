@@ -329,5 +329,22 @@
   },
   "Common": {
     "back": "Späť"
+  },
+  "Password": {
+    "title": "Zmeniť heslo",
+    "current": "Súčasné heslo",
+    "next": "Nové heslo (min. 8 znakov)",
+    "again": "Nové heslo znova",
+    "save": "Zmeniť heslo",
+    "done": "Heslo bolo zmenené.",
+    "errors": {
+      "weak": "Nové heslo je príliš slabé (min. 8 znakov).",
+      "mismatch": "Nové heslá sa nezhodujú.",
+      "same": "Nové heslo musí byť iné ako súčasné.",
+      "wrong": "Súčasné heslo nie je správne.",
+      "tooMany": "Príliš veľa pokusov. Skúste to o chvíľu.",
+      "network": "Chyba siete. Skúste to znova.",
+      "generic": "Heslo sa nepodarilo zmeniť. Skúste to znova."
+    }
   }
 }
