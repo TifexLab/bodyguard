@@ -9,7 +9,7 @@ import { claimInvites } from "@/firebase/api";
 import { Link } from "@/i18n/navigation";
 import { JoinSchool } from "./JoinSchool";
 
-type Row = { id: string; name: string; role?: string; pending: boolean; joinCode?: string; canManage: boolean };
+type Row = { id: string; name: string; role?: string; pending: boolean; joinCode?: string; canManage: boolean; hasClasses: boolean };
 const STAFF_ADMIN = ["director", "deputy", "assistant"];
 
 /** Accepts pending staff invites for this verified e-mail, then lists the user's schools and requests. */
@@ -32,12 +32,12 @@ export function MySchools({ user }: { user: User }) {
       const member = await getDoc(doc(db, "schools", id, "members", user.uid));
       if (!member.exists()) continue;
       if (member.get("status") === "pending") {
-        out.push({ id, name: member.get("schoolName") ?? "", pending: true, canManage: false });
+        out.push({ id, name: member.get("schoolName") ?? "", pending: true, canManage: false, hasClasses: false });
       } else if (member.get("status") === "active") {
         const school = await getDoc(doc(db, "schools", id));
         const role = member.get("role") as string;
         const staff = STAFF_ADMIN.includes(role);
-        out.push({ id, name: school.get("name") ?? "", role, pending: false, canManage: staff, joinCode: staff ? school.get("joinCode") : undefined });
+        out.push({ id, name: school.get("name") ?? "", role, pending: false, canManage: staff, hasClasses: role !== "parent", joinCode: staff ? school.get("joinCode") : undefined });
       }
     }
     setRows(out);
@@ -56,6 +56,7 @@ export function MySchools({ user }: { user: User }) {
           <span className="muted">· {r.pending ? t("pending") : t(`roles.${r.role}`)}</span>
           {r.joinCode && <div className="muted">{t("joinCode")}: <span className="code">{r.joinCode}</span></div>}
           {r.canManage && <div><Link href={`/school/${r.id}/members`}>{t("manageMembers")}</Link></div>}
+          {r.hasClasses && <div><Link href={`/school/${r.id}/classes`}>{t("classes")}</Link></div>}
         </div>
       ))}
       {rows.length === 0 && <JoinSchool onJoined={load} />}

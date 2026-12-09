@@ -238,3 +238,93 @@ describe("join by code", () => {
     expect(await code(call("reviewMember", { schoolId: other.schoolId, uid: teacherUid, decision: "approve", role: "parent" }))).toBe("ok");
   });
 });
+
+// ---- classes ----
+describe("classes", () => {
+  let schoolId = "";
+  let directorUid = "", teacherUid = "", parentUid = "", assistantUid = "";
+  beforeAll(async () => {
+    await login("root@example.com");
+    const r = await call<{ schoolId: string; joinCode: string }>("createSchool", { name: "ZŠ Triedy", directorEmail: "cls.dir@example.com" });
+    schoolId = r.schoolId;
+    await signOut(auth);
+    directorUid = await signUp("cls.dir@example.com", { verified: true });
+    await call("claimInvites");
+    for (const [email, role] of [["cls.teacher@example.com", "teacher"], ["cls.parent@example.com", "parent"], ["cls.assistant@example.com", "assistant"]]) {
+      await signOut(auth);
+      const uid = await signUp(email, { verified: true });
+      await call("requestJoin", { code: r.joinCode });
+      if (role === "teacher") teacherUid = uid; else if (role === "parent") parentUid = uid; else assistantUid = uid;
+      await login("cls.dir@example.com");
+      await call("reviewMember", { schoolId, uid, decision: "approve", role });
+    }
+  });
+
+  it("only school staff create classes, names are free text but never blank", async () => {
+    await login("cls.teacher@example.com");
+    expect(await code(call("createClass", { schoolId, name: "1A" }))).toBe("functions/permission-denied");
+    await login("cls.parent@example.com");
+    expect(await code(call("createClass", { schoolId, name: "1A" }))).toBe("functions/permission-denied");
+    await login("cls.dir@example.com");
+    expect(await code(call("createClass", { schoolId, name: "" }))).toBe("functions/invalid-argument");
+    expect(await code(call("createClass", { schoolId, name: "    " }))).toBe("functions/invalid-argument");
+    expect(await code(call("createClass", { schoolId }))).toBe("functions/invalid-argument");
+    expect(await code(call("createClass", { schoolId, name: "x".repeat(41) }))).toBe("functions/invalid-argument");
+    const r = await call<{ classId: string }>("createClass", { schoolId, name: "SKD-3B" });
+    expect((await adminDb().doc(`schools/${schoolId}/classes/${r.classId}`).get()).data()).toMatchObject({ name: "SKD-3B", teacherIds: [], archived: false });
+  });
+
+  it("assistants may create classes too, duplicates are refused ignoring case and spacing", async () => {
+    await login("cls.assistant@example.com");
+    await call("createClass", { schoolId, name: "1A" });
+    expect(await code(call("createClass", { schoolId, name: "1a" }))).toBe("functions/already-exists");
+    expect(await code(call("createClass", { schoolId, name: " 1A " }))).toBe("functions/already-exists");
+  });
+
+  it("assigns a teacher to several classes and removes them again", async () => {
+    await login("cls.dir@example.com");
+    const a = await call<{ classId: string }>("createClass", { schoolId, name: "2B" });
+    const b = await call<{ classId: string }>("createClass", { schoolId, name: "3C" });
+    await call("assignTeacher", { schoolId, classId: a.classId, uid: teacherUid, assigned: true });
+    await call("assignTeacher", { schoolId, classId: b.classId, uid: teacherUid, assigned: true });
+    await call("assignTeacher", { schoolId, classId: b.classId, uid: assistantUid, assigned: true });
+    const db = adminDb();
+    expect((await db.doc(`schools/${schoolId}/classes/${b.classId}`).get()).data()?.teacherIds.sort()).toEqual([assistantUid, teacherUid].sort());
+    expect((await db.doc(`schools/${schoolId}/members/${teacherUid}`).get()).data()?.classIds.sort()).toEqual([a.classId, b.classId].sort());
+    expect((await db.doc(`schools/${schoolId}/classes/${a.classId}`).get()).data()?.teachers[teacherUid]).toBeTruthy();
+    await call("assignTeacher", { schoolId, classId: a.classId, uid: teacherUid, assigned: false });
+    expect((await db.doc(`schools/${schoolId}/classes/${a.classId}`).get()).data()).toMatchObject({ teacherIds: [], teachers: {} });
+    expect((await db.doc(`schools/${schoolId}/members/${teacherUid}`).get()).data()?.classIds).toEqual([b.classId]);
+  });
+
+  it("refuses parents, pending or unknown people and invalid input as class staff", async () => {
+    await login("cls.dir@example.com");
+    const c = await call<{ classId: string }>("createClass", { schoolId, name: "4D" });
+    expect(await code(call("assignTeacher", { schoolId, classId: c.classId, uid: parentUid, assigned: true }))).toBe("functions/failed-precondition");
+    expect(await code(call("assignTeacher", { schoolId, classId: c.classId, uid: "nobody", assigned: true }))).toBe("functions/failed-precondition");
+    expect(await code(call("assignTeacher", { schoolId, classId: "missing", uid: teacherUid, assigned: true }))).toBe("functions/not-found");
+    expect(await code(call("assignTeacher", { schoolId, classId: c.classId, uid: teacherUid }))).toBe("functions/invalid-argument");
+    await login("cls.teacher@example.com");
+    expect(await code(call("assignTeacher", { schoolId, classId: c.classId, uid: teacherUid, assigned: true }))).toBe("functions/permission-denied");
+  });
+
+  it("renames a class and keeps names unique", async () => {
+    await login("cls.dir@example.com");
+    const c = await call<{ classId: string }>("createClass", { schoolId, name: "5E" });
+    expect(await code(call("renameClass", { schoolId, classId: c.classId, name: "1A" }))).toBe("functions/already-exists");
+    await call("renameClass", { schoolId, classId: c.classId, name: "6.V" });
+    expect((await adminDb().doc(`schools/${schoolId}/classes/${c.classId}`).get()).data()).toMatchObject({ name: "6.V", nameLower: "6.v" });
+    await call("renameClass", { schoolId, classId: c.classId, name: "6.v" }); // same class, only the case changes
+    expect(directorUid).toBeTruthy();
+  });
+
+  it("does not let a director of another school touch these classes", async () => {
+    await login("root@example.com");
+    await call("createSchool", { name: "ZŠ Cudzia", directorEmail: "cls.stranger@example.com" });
+    await login("cls.parent@example.com"); // reuse: a plain account, then attach as foreign director
+    await signOut(auth);
+    await signUp("cls.stranger@example.com", { verified: true });
+    await call("claimInvites");
+    expect(await code(call("createClass", { schoolId, name: "HACK" }))).toBe("functions/permission-denied");
+  });
+});

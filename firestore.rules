@@ -38,6 +38,12 @@ service cloud.firestore {
       allow read: if isAdmin() || isActiveMember(schoolId);
       allow write: if false;
 
+      // Every active member sees the class list (names, teachers); only functions write it.
+      match /classes/{classId} {
+        allow read: if isAdmin() || isActiveMember(schoolId);
+        allow write: if false;
+      }
+
       match /members/{uid} {
         allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid) || isStaffAdmin(schoolId);
         allow write: if false;

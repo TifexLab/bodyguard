@@ -75,7 +75,8 @@
       "parent": "Rodič"
     },
     "pending": "Čaká na schválenie",
-    "manageMembers": "Spravovať členov"
+    "manageMembers": "Spravovať členov",
+    "classes": "Triedy"
   },
   "Join": {
     "title": "Pripojiť sa ku škole",
@@ -103,6 +104,27 @@
     "active": "Členovia",
     "errors": {
       "oneSchool": "Zamestnanec môže byť len v jednej škole.",
+      "generic": "Akcia sa nepodarila."
+    }
+  },
+  "Classes": {
+    "title": "Triedy",
+    "back": "Späť",
+    "noAccess": "Nemáte oprávnenie na túto stránku.",
+    "readOnly": "Vidíte všetky triedy. Upravovať ich môže vedenie školy.",
+    "name": "Názov triedy",
+    "namePlaceholder": "napr. 1A alebo SKD-3B",
+    "create": "Vytvoriť triedu",
+    "empty": "Zatiaľ žiadne triedy.",
+    "mine": "Moja trieda",
+    "noTeachers": "Bez učiteľa",
+    "addTeacher": "Pridať učiteľa…",
+    "rename": "Premenovať",
+    "renamePrompt": "Nový názov triedy",
+    "remove": "Odobrať {name}",
+    "errors": {
+      "exists": "Trieda s týmto názvom už existuje.",
+      "invalid": "Zadajte názov triedy (1 až 40 znakov).",
       "generic": "Akcia sa nepodarila."
     }
   }

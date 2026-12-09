@@ -22,6 +22,8 @@ beforeEach(async () => {
     await setDoc(doc(db, "schools/s1/members/director1"), { role: "director", status: "active" });
     await setDoc(doc(db, "schools/s1/members/assistant1"), { role: "assistant", status: "active" });
     await setDoc(doc(db, "joinCodes/AAAA-2222"), { schoolId: "s1" });
+    await setDoc(doc(db, "schools/s1/classes/c1"), { name: "2B", teachers: { teacher1: "Ivana" }, teacherIds: ["teacher1"] });
+    await setDoc(doc(db, "schools/s1/members/parent1"), { role: "parent", status: "active" });
   });
 });
 
@@ -77,5 +79,22 @@ describe("members and join codes", () => {
     await assertFails(getDoc(doc(as("root", { admin: true }), "joinCodes/AAAA-2222")));
     await assertFails(getDoc(doc(as("eve"), "joinCodes/AAAA-2222")));
     await assertFails(setDoc(doc(as("eve"), "joinCodes/ZZZZ-9999"), { schoolId: "s1" }));
+  });
+});
+
+describe("classes", () => {
+  it("every active member and the admin read the class list", async () => {
+    for (const uid of ["teacher1", "director1", "parent1"]) await assertSucceeds(getDoc(doc(as(uid), "schools/s1/classes/c1")));
+    await assertSucceeds(getDoc(doc(as("root", { admin: true }), "schools/s1/classes/c1")));
+  });
+  it("pending users, strangers and other schools' members read nothing", async () => {
+    await assertFails(getDoc(doc(as("pending1"), "schools/s1/classes/c1")));
+    await assertFails(getDoc(doc(as("eve"), "schools/s1/classes/c1")));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "schools/s1/classes/c1")));
+  });
+  it("nobody writes classes from the client", async () => {
+    await assertFails(setDoc(doc(as("director1"), "schools/s1/classes/c2"), { name: "3A" }));
+    await assertFails(setDoc(doc(as("director1"), "schools/s1/classes/c1"), { name: "hacked" }));
+    await assertFails(deleteDoc(doc(as("root", { admin: true }), "schools/s1/classes/c1")));
   });
 });

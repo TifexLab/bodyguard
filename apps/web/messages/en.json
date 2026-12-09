@@ -75,7 +75,8 @@
       "parent": "Parent"
     },
     "pending": "Awaiting approval",
-    "manageMembers": "Manage members"
+    "manageMembers": "Manage members",
+    "classes": "Classes"
   },
   "Join": {
     "title": "Join a school",
@@ -103,6 +104,27 @@
     "active": "Members",
     "errors": {
       "oneSchool": "Staff can belong to one school only.",
+      "generic": "The action failed."
+    }
+  },
+  "Classes": {
+    "title": "Classes",
+    "back": "Back",
+    "noAccess": "You do not have access to this page.",
+    "readOnly": "You can see all classes. School management can edit them.",
+    "name": "Class name",
+    "namePlaceholder": "e.g. 1A or SKD-3B",
+    "create": "Create class",
+    "empty": "No classes yet.",
+    "mine": "My class",
+    "noTeachers": "No teacher",
+    "addTeacher": "Add teacher…",
+    "rename": "Rename",
+    "renamePrompt": "New class name",
+    "remove": "Remove {name}",
+    "errors": {
+      "exists": "A class with this name already exists.",
+      "invalid": "Enter a class name (1 to 40 characters).",
       "generic": "The action failed."
     }
   }
