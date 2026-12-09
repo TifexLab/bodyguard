@@ -76,7 +76,9 @@
     },
     "pending": "Awaiting approval",
     "manageMembers": "Manage members",
-    "classes": "Classes"
+    "classes": "Classes",
+    "children": "My children",
+    "reviewChildren": "Approve children"
   },
   "Join": {
     "title": "Join a school",
@@ -126,6 +128,32 @@
       "exists": "A class with this name already exists.",
       "invalid": "Enter a class name (1 to 40 characters).",
       "generic": "The action failed."
+    }
+  },
+  "Children": {
+    "back": "Back",
+    "noAccess": "You do not have access to this page.",
+    "titleParent": "My children",
+    "titleReview": "Approve children",
+    "firstName": "Child's first name",
+    "lastName": "Last name",
+    "class": "Class",
+    "chooseClass": "Choose a class…",
+    "add": "Add child",
+    "approvalNote": "A teacher of the class or school leadership approves the child.",
+    "emptyParent": "You have not added a child yet.",
+    "emptyReview": "No children are waiting for approval.",
+    "approve": "Approve",
+    "reject": "Reject",
+    "status": {
+      "pending": "Waiting for approval",
+      "active": "Approved",
+      "rejected": "Rejected"
+    },
+    "errors": {
+      "invalid": "Enter first name, last name and class.",
+      "limit": "You reached the maximum number of children.",
+      "generic": "The action failed. Try again."
     }
   }
 }

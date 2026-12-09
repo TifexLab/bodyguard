@@ -328,3 +328,67 @@ describe("classes", () => {
     expect(await code(call("createClass", { schoolId, name: "HACK" }))).toBe("functions/permission-denied");
   });
 });
+
+describe("children", () => {
+  let schoolId = "", classA = "", classB = "";
+  let parentUid = "";
+  beforeAll(async () => {
+    await login("root@example.com");
+    const r = await call<{ schoolId: string; joinCode: string }>("createSchool", { name: "ZŠ Deti", directorEmail: "kid.dir@example.com" });
+    schoolId = r.schoolId;
+    await signOut(auth);
+    await signUp("kid.dir@example.com", { verified: true });
+    await call("claimInvites");
+    classA = (await call<{ classId: string }>("createClass", { schoolId, name: "1A" })).classId;
+    classB = (await call<{ classId: string }>("createClass", { schoolId, name: "1B" })).classId;
+    const uids: Record<string, string> = {};
+    for (const [email, role] of [["kid.t1@example.com", "teacher"], ["kid.t2@example.com", "teacher"], ["kid.parent@example.com", "parent"], ["kid.parent2@example.com", "parent"]]) {
+      await signOut(auth);
+      uids[email] = await signUp(email, { verified: true });
+      await call("requestJoin", { code: r.joinCode });
+      await login("kid.dir@example.com");
+      await call("reviewMember", { schoolId, uid: uids[email], decision: "approve", role });
+    }
+    parentUid = uids["kid.parent@example.com"];
+    await call("assignTeacher", { schoolId, classId: classA, uid: uids["kid.t1@example.com"], assigned: true });
+    await call("assignTeacher", { schoolId, classId: classB, uid: uids["kid.t2@example.com"], assigned: true });
+  });
+
+  it("only an approved parent adds a child, to an existing class", async () => {
+    await login("kid.t1@example.com");
+    expect(await code(call("addChild", { schoolId, firstName: "Ema", lastName: "Nová", classId: classA }))).toBe("functions/permission-denied");
+    await login("kid.parent@example.com");
+    expect(await code(call("addChild", { schoolId, firstName: "", lastName: "Nový", classId: classA }))).toBe("functions/invalid-argument");
+    expect(await code(call("addChild", { schoolId, firstName: "Ema", lastName: "Nová", classId: "missing" }))).toBe("functions/not-found");
+    const r = await call<{ childId: string }>("addChild", { schoolId, firstName: "Ema", lastName: "Nová", classId: classA });
+    expect((await adminDb().doc(`schools/${schoolId}/children/${r.childId}`).get()).data()).toMatchObject({ status: "pending", addedBy: parentUid, classId: classA, className: "1A" });
+  });
+
+  it("the class teacher or leadership approves; another class's teacher and the parent cannot", async () => {
+    await login("kid.parent@example.com");
+    const { childId } = await call<{ childId: string }>("addChild", { schoolId, firstName: "Lukáš", lastName: "Starý", classId: classA });
+    expect(await code(call("reviewChild", { schoolId, childId, decision: "approve" }))).toBe("functions/permission-denied");
+    await login("kid.t2@example.com");
+    expect(await code(call("reviewChild", { schoolId, childId, decision: "approve" }))).toBe("functions/permission-denied");
+    await login("kid.t1@example.com");
+    expect(await code(call("reviewChild", { schoolId, childId, decision: "maybe" }))).toBe("functions/invalid-argument");
+    await call("reviewChild", { schoolId, childId, decision: "approve" });
+    const db = adminDb();
+    expect((await db.doc(`schools/${schoolId}/children/${childId}`).get()).data()).toMatchObject({ status: "active", familyId: parentUid });
+    expect((await db.doc(`schools/${schoolId}/families/${parentUid}`).get()).data()).toMatchObject({ guardianIds: [parentUid] });
+    expect(await code(call("reviewChild", { schoolId, childId, decision: "reject" }))).toBe("functions/failed-precondition");
+  });
+
+  it("siblings share one family and leadership can reject", async () => {
+    await login("kid.parent@example.com");
+    const a = await call<{ childId: string }>("addChild", { schoolId, firstName: "Sus", lastName: "Starý", classId: classB });
+    const b = await call<{ childId: string }>("addChild", { schoolId, firstName: "Cudzie", lastName: "Dieťa", classId: classB });
+    await login("kid.dir@example.com");
+    await call("reviewChild", { schoolId, childId: a.childId, decision: "approve" });
+    await call("reviewChild", { schoolId, childId: b.childId, decision: "reject" });
+    const fam = (await adminDb().doc(`schools/${schoolId}/families/${parentUid}`).get()).data()!;
+    expect(fam.childIds).toContain(a.childId);
+    expect(fam.childIds).not.toContain(b.childId);
+    expect((await adminDb().doc(`schools/${schoolId}/children/${b.childId}`).get()).data()!.status).toBe("rejected");
+  });
+});

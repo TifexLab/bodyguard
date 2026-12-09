@@ -24,3 +24,9 @@ export const renameClass = (data: { schoolId: string; classId: string; name: str
 
 export const assignTeacher = (data: { schoolId: string; classId: string; uid: string; assigned: boolean }) =>
   httpsCallable<typeof data, { ok: true }>(functions, "assignTeacher")(data).then((r) => r.data);
+
+export const addChild = (data: { schoolId: string; firstName: string; lastName: string; classId: string }) =>
+  httpsCallable<typeof data, { childId: string }>(functions, "addChild")(data).then((r) => r.data);
+
+export const reviewChild = (data: { schoolId: string; childId: string; decision: "approve" | "reject" }) =>
+  httpsCallable<typeof data, { status: string }>(functions, "reviewChild")(data).then((r) => r.data);

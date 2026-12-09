@@ -76,7 +76,9 @@
     },
     "pending": "Čaká na schválenie",
     "manageMembers": "Spravovať členov",
-    "classes": "Triedy"
+    "classes": "Triedy",
+    "children": "Moje deti",
+    "reviewChildren": "Schvaľovanie detí"
   },
   "Join": {
     "title": "Pripojiť sa ku škole",
@@ -126,6 +128,32 @@
       "exists": "Trieda s týmto názvom už existuje.",
       "invalid": "Zadajte názov triedy (1 až 40 znakov).",
       "generic": "Akcia sa nepodarila."
+    }
+  },
+  "Children": {
+    "back": "Späť",
+    "noAccess": "Nemáte oprávnenie na túto stránku.",
+    "titleParent": "Moje deti",
+    "titleReview": "Schvaľovanie detí",
+    "firstName": "Meno dieťaťa",
+    "lastName": "Priezvisko",
+    "class": "Trieda",
+    "chooseClass": "Vyberte triedu…",
+    "add": "Pridať dieťa",
+    "approvalNote": "Dieťa schváli učiteľ triedy alebo vedenie školy.",
+    "emptyParent": "Zatiaľ ste nepridali žiadne dieťa.",
+    "emptyReview": "Žiadne deti nečakajú na schválenie.",
+    "approve": "Schváliť",
+    "reject": "Zamietnuť",
+    "status": {
+      "pending": "Čaká na schválenie",
+      "active": "Schválené",
+      "rejected": "Zamietnuté"
+    },
+    "errors": {
+      "invalid": "Vyplňte meno, priezvisko a triedu.",
+      "limit": "Dosiahli ste maximálny počet detí.",
+      "generic": "Akcia sa nepodarila. Skúste to znova."
     }
   }
 }

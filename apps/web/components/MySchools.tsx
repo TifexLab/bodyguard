@@ -57,6 +57,8 @@ export function MySchools({ user }: { user: User }) {
           {r.joinCode && <div className="muted">{t("joinCode")}: <span className="code">{r.joinCode}</span></div>}
           {r.canManage && <div><Link href={`/school/${r.id}/members`}>{t("manageMembers")}</Link></div>}
           {r.hasClasses && <div><Link href={`/school/${r.id}/classes`}>{t("classes")}</Link></div>}
+          {r.role === "parent" && <div><Link href={`/school/${r.id}/children`}>{t("children")}</Link></div>}
+          {!r.pending && r.role && ["director", "deputy", "assistant", "teacher"].includes(r.role) && <div><Link href={`/school/${r.id}/children`}>{t("reviewChildren")}</Link></div>}
         </div>
       ))}
       {rows.length === 0 && <JoinSchool onJoined={load} />}

@@ -17,13 +17,17 @@ beforeEach(async () => {
     const db = c.firestore();
     await setDoc(doc(db, "schools/s1"), { name: "ZŠ A", joinCode: "AAAA-2222" });
     await setDoc(doc(db, "schools/s2"), { name: "ZŠ B", joinCode: "BBBB-3333" });
-    await setDoc(doc(db, "schools/s1/members/teacher1"), { role: "teacher", status: "active" });
+    await setDoc(doc(db, "schools/s1/members/teacher1"), { role: "teacher", status: "active", classIds: ["c1"] });
     await setDoc(doc(db, "schools/s1/members/pending1"), { status: "pending", firstName: "Pavol", lastName: "Čakajúci", email: "p@example.com" });
     await setDoc(doc(db, "schools/s1/members/director1"), { role: "director", status: "active" });
     await setDoc(doc(db, "schools/s1/members/assistant1"), { role: "assistant", status: "active" });
     await setDoc(doc(db, "joinCodes/AAAA-2222"), { schoolId: "s1" });
     await setDoc(doc(db, "schools/s1/classes/c1"), { name: "2B", teachers: { teacher1: "Ivana" }, teacherIds: ["teacher1"] });
     await setDoc(doc(db, "schools/s1/members/parent1"), { role: "parent", status: "active" });
+    await setDoc(doc(db, "schools/s1/members/parent2"), { role: "parent", status: "active" });
+    await setDoc(doc(db, "schools/s1/members/teacher2"), { role: "teacher", status: "active", classIds: ["c9"] });
+    await setDoc(doc(db, "schools/s1/children/k1"), { firstName: "Lukáš", classId: "c1", addedBy: "parent1", status: "pending" });
+    await setDoc(doc(db, "schools/s1/families/parent1"), { guardianIds: ["parent1"], childIds: [] });
   });
 });
 
@@ -96,5 +100,25 @@ describe("classes", () => {
     await assertFails(setDoc(doc(as("director1"), "schools/s1/classes/c2"), { name: "3A" }));
     await assertFails(setDoc(doc(as("director1"), "schools/s1/classes/c1"), { name: "hacked" }));
     await assertFails(deleteDoc(doc(as("root", { admin: true }), "schools/s1/classes/c1")));
+  });
+});
+
+describe("children and families", () => {
+  const k = "schools/s1/children/k1";
+  it("the parent, leadership and the class teacher read the child", async () => {
+    for (const uid of ["parent1", "director1", "assistant1", "teacher1"]) await assertSucceeds(getDoc(doc(as(uid), k)));
+    await assertSucceeds(getDoc(doc(as("root", { admin: true }), k)));
+  });
+  it("other parents, teachers of other classes, pending users and strangers do not", async () => {
+    for (const uid of ["parent2", "teacher2", "pending1", "eve"]) await assertFails(getDoc(doc(as(uid), k)));
+  });
+  it("nobody writes children or families from the client", async () => {
+    await assertFails(setDoc(doc(as("parent1"), "schools/s1/children/k2"), { firstName: "X", classId: "c1", addedBy: "parent1", status: "active" }));
+    await assertFails(setDoc(doc(as("director1"), k), { status: "active" }));
+    await assertFails(setDoc(doc(as("parent1"), "schools/s1/families/parent1"), { guardianIds: ["parent1", "eve"] }));
+  });
+  it("only the guardian and leadership read a family", async () => {
+    for (const uid of ["parent1", "director1"]) await assertSucceeds(getDoc(doc(as(uid), "schools/s1/families/parent1")));
+    for (const uid of ["parent2", "teacher1"]) await assertFails(getDoc(doc(as(uid), "schools/s1/families/parent1")));
   });
 });
