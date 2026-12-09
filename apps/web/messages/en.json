@@ -175,5 +175,27 @@
     "childrenHint": "Children waiting for approval",
     "myChildren": "My children",
     "myChildrenHint": "Add a child and follow approval"
+  },
+  "Header": {
+    "signedIn": "Signed in",
+    "chooseSchool": "Choose school",
+    "noSchools": "No school yet",
+    "schoolList": "School list",
+    "profile": "Profile",
+    "language": "Language",
+    "logout": "Sign out",
+    "login": "Sign in",
+    "register": "Create account"
+  },
+  "Profile": {
+    "back": "Back",
+    "title": "Profile",
+    "email": "E-mail",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "phone": "Phone number",
+    "save": "Save",
+    "saved": "Saved.",
+    "failed": "Could not save."
   }
 }

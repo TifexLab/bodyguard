@@ -175,5 +175,27 @@
     "childrenHint": "Deti čakajúce na schválenie",
     "myChildren": "Moje deti",
     "myChildrenHint": "Pridať dieťa a sledovať schválenie"
+  },
+  "Header": {
+    "signedIn": "Prihlásený",
+    "chooseSchool": "Vybrať školu",
+    "noSchools": "Zatiaľ žiadna škola",
+    "schoolList": "Zoznam škôl",
+    "profile": "Profil",
+    "language": "Jazyk",
+    "logout": "Odhlásiť sa",
+    "login": "Prihlásiť sa",
+    "register": "Vytvoriť konto"
+  },
+  "Profile": {
+    "back": "Späť",
+    "title": "Profil",
+    "email": "E-mail",
+    "firstName": "Meno",
+    "lastName": "Priezvisko",
+    "phone": "Telefónne číslo",
+    "save": "Uložiť",
+    "saved": "Uložené.",
+    "failed": "Uloženie sa nepodarilo."
   }
 }
