@@ -254,7 +254,8 @@
       "cancelled": "Zrušené",
       "scanned": "Naskenované, učiteľ vybavuje",
       "sent_to_locker": "Dieťa odišlo do šatne",
-      "handed_over": "Dieťa prešlo vrátnicou"
+      "handed_over": "Dieťa prešlo vrátnicou",
+      "received": "Dieťa prevzaté ✓"
     },
     "needRelation": "Najprv si v profile zvoľte rodinný status.",
     "openProfile": "Otvoriť profil",
@@ -264,7 +265,9 @@
     "pickChildren": "Označte dieťa",
     "pickUpChosen": "Vyzdvihnúť označené ({count})",
     "oneQr": "Označené deti vyzdvihnete jedným QR kódom.",
-    "alreadyRequested": "už vyžiadané"
+    "alreadyRequested": "už vyžiadané",
+    "confirmReceived": "Prevzal(a) som dieťa",
+    "confirmReceivedAll": "Prevzal(a) som všetky deti"
   },
   "Class": {
     "back": "Späť",

@@ -48,3 +48,6 @@ export const markSentToLocker = (data: { schoolId: string; requestId: string }) 
 
 export const confirmHandover = (data: { schoolId: string; requestId: string }) =>
   httpsCallable<typeof data, { status: string }>(functions, "confirmHandover")(data).then((r) => r.data);
+
+export const confirmReceived = (data: { schoolId: string; requestId: string }) =>
+  httpsCallable<typeof data, { status: string }>(functions, "confirmReceived")(data).then((r) => r.data);

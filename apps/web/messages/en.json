@@ -254,7 +254,8 @@
       "cancelled": "Cancelled",
       "scanned": "Scanned, the teacher is handling it",
       "sent_to_locker": "Child went to the cloakroom",
-      "handed_over": "Child passed the gate"
+      "handed_over": "Child passed the gate",
+      "received": "Child received ✓"
     },
     "needRelation": "First choose your family status in the profile.",
     "openProfile": "Open profile",
@@ -264,7 +265,9 @@
     "pickChildren": "Tick a child",
     "pickUpChosen": "Pick up selected ({count})",
     "oneQr": "The selected children are picked up with one QR code.",
-    "alreadyRequested": "already requested"
+    "alreadyRequested": "already requested",
+    "confirmReceived": "I have the child",
+    "confirmReceivedAll": "I have all the children"
   },
   "Class": {
     "back": "Back",

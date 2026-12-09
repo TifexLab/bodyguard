@@ -11,4 +11,4 @@ export { createSchool, regenerateJoinCode, claimInvites } from "./schools";
 export { requestJoin, reviewMember, changeMemberRole } from "./members";
 export { createClass, renameClass, assignTeacher } from "./classes";
 export { addChild, reviewChild } from "./children";
-export { createPickup, cancelPickup, scanPickup, markSentToLocker, confirmHandover } from "./pickup";
+export { createPickup, cancelPickup, scanPickup, markSentToLocker, confirmHandover, confirmReceived } from "./pickup";

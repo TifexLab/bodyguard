@@ -6,12 +6,12 @@ import QRCode from "qrcode";
 import { collection, onSnapshot, query, where, type Timestamp } from "firebase/firestore";
 import { db } from "@/firebase/client";
 import { doc, getDoc } from "firebase/firestore";
-import { cancelPickup, createPickup } from "@/firebase/api";
+import { cancelPickup, confirmReceived, createPickup } from "@/firebase/api";
 import { useMember } from "./useMember";
 import { Link } from "@/i18n/navigation";
 
 type Child = { id: string; name: string; className: string };
-type Req = { id: string; childId: string; childName: string; className: string; batchId: string; relation: string; status: string; expiresMs: number; requestedMs: number };
+type Req = { id: string; childId: string; childName: string; className: string; batchId: string; relation: string; status: string; expiresMs: number; requestedMs: number; received: boolean };
 type Qr = { batchId: string; code: string; expiresAtMs: number };
 const store = (k: string, v?: string) => { try { if (v === undefined) return sessionStorage.getItem(k) ?? localStorage.getItem(k); k.startsWith("qr:") ? sessionStorage.setItem(k, v) : localStorage.setItem(k, v); } catch { /* storage may be blocked */ } return null; };
 
@@ -48,7 +48,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
     const un2 = onSnapshot(query(collection(db, "schools", schoolId, "pickupRequests"), where("requestedBy", "==", user.uid)), (s) =>
       setReqs(s.docs.map((d) => ({
         id: d.id, childId: d.get("childId"), childName: d.get("childName"), className: d.get("className"), batchId: d.get("batchId"), relation: d.get("relation"), status: d.get("status"),
-        expiresMs: (d.get("tokenExpiresAt") as Timestamp | null)?.toMillis() ?? 0, requestedMs: (d.get("requestedAt") as Timestamp | null)?.toMillis() ?? Date.now(),
+        expiresMs: (d.get("tokenExpiresAt") as Timestamp | null)?.toMillis() ?? 0, requestedMs: (d.get("requestedAt") as Timestamp | null)?.toMillis() ?? Date.now(), received: !!d.get("receivedConfirmedAt"),
       })).sort((a, b) => b.requestedMs - a.requestedMs).slice(0, 30)), () => undefined);
     return () => { un1(); un2(); };
   }, [user, me, schoolId]);
@@ -86,6 +86,13 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
       const c = (err as { code?: string }).code;
       setError(c === "functions/already-exists" ? "exists" : c === "functions/failed-precondition" ? "profile" : "generic");
     }
+    setBusy(false);
+  }
+
+  async function received(ids: string[]) {
+    setBusy(true);
+    setError(null);
+    try { await Promise.all(ids.map((requestId) => confirmReceived({ schoolId, requestId }))); } catch { setError("generic"); }
     setBusy(false);
   }
 
@@ -158,9 +165,15 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
             {rs.map((r) => (
               <div key={r.id} className="actions" style={{ justifyContent: "space-between" }}>
                 <span><strong>{r.childName}</strong> <span className="muted">· {r.className} · {tr(r.relation)} · {time(r.requestedMs)}</span></span>
-                <span className={r.status === "handed_over" ? "ok" : "muted"}>{status(r)}</span>
+                <span className={r.status === "handed_over" ? "ok" : "muted"}>{r.status === "handed_over" && r.received ? t("st.received") : status(r)}</span>
+                {r.status === "handed_over" && !r.received && (
+                  <button className="btn" disabled={busy} onClick={() => received([r.id])}>{t("confirmReceived")}</button>
+                )}
               </div>
             ))}
+            {rs.filter((r) => r.status === "handed_over" && !r.received).length > 1 && (
+              <button className="btn" disabled={busy} onClick={() => received(rs.filter((r) => r.status === "handed_over" && !r.received).map((r) => r.id))}>{t("confirmReceivedAll")}</button>
+            )}
           </div>
         );
       })}

@@ -517,11 +517,21 @@ describe("pickup flow", () => {
     await login("pk.ta@example.com");
     await call("markSentToLocker", { schoolId, requestId });
     expect(await code(call("markSentToLocker", { schoolId, requestId }))).toBe("functions/failed-precondition");
+    await login("pk.parent@example.com");
+    expect(await code(call("confirmReceived", { schoolId, requestId }))).toBe("functions/failed-precondition"); // not through the gate yet
     await login("pk.ta@example.com");
     expect(await code(call("confirmHandover", { schoolId, requestId }))).toBe("functions/permission-denied");
     await login("pk.gate@example.com");
     await call("confirmHandover", { schoolId, requestId });
     expect((await db.doc(`schools/${schoolId}/pickupRequests/${requestId}`).get()).data()).toMatchObject({ status: "handed_over", active: false, teacherUnconfirmed: false });
+
+    // the parent confirms the child is with them (only the requester, only after the gate)
+    await login("pk.gate@example.com");
+    expect(await code(call("confirmReceived", { schoolId, requestId }))).toBe("functions/permission-denied");
+    await login("pk.parent@example.com");
+    expect(await call<{ status: string }>("confirmReceived", { schoolId, requestId })).toEqual({ status: "confirmed" });
+    expect(await call<{ status: string }>("confirmReceived", { schoolId, requestId })).toEqual({ status: "already" });
+    expect((await db.doc(`schools/${schoolId}/pickupRequests/${requestId}`).get()).get("receivedConfirmedAt")).toBeTruthy();
   });
 
   it("targets only the class teachers' devices that have notifications on", async () => {

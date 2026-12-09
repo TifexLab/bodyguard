@@ -186,3 +186,20 @@ export const confirmHandover = onCall(async (req) => {
   await batch.commit();
   return { status: "handed_over" };
 });
+
+/** The parent confirms that the child is with them after the gate marked it as passed. Only the requester, only after hand-over. */
+export const confirmReceived = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const db = getFirestore();
+  const { schoolId, requestId, ref, data } = await loadRequest(db, req);
+  if (data.requestedBy !== req.auth.uid) throw new HttpsError("permission-denied", "Not allowed.");
+  if (data.status !== "handed_over") throw new HttpsError("failed-precondition", "The child has not passed the gate yet.");
+  if (data.receivedConfirmedAt) return { status: "already" };
+  const batch = db.batch();
+  batch.update(ref, { receivedConfirmedAt: FieldValue.serverTimestamp(), receivedConfirmedBy: req.auth.uid });
+  batch.set(db.collection(`schools/${schoolId}/auditLog`).doc(), {
+    action: "pickup.receivedConfirmed", actorId: req.auth.uid, targetId: requestId, details: {}, createdAt: FieldValue.serverTimestamp(),
+  });
+  await batch.commit();
+  return { status: "confirmed" };
+});
