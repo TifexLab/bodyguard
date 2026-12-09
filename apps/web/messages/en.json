@@ -160,7 +160,9 @@
       "generic": "The action failed. Try again.",
       "own": "You cannot approve your own child."
     },
-    "ownChild": "Someone else approves your own child."
+    "ownChild": "Someone else approves your own child.",
+    "noSchool": "You are not a member of any school. Join a school with a code first.",
+    "addAnother": "Add a child"
   },
   "AdminHome": {
     "title": "Schools",
@@ -201,7 +203,8 @@
     "logout": "Sign out",
     "login": "Sign in",
     "register": "Create account",
-    "reader": "QR code reader"
+    "reader": "QR code reader",
+    "myChildren": "My children"
   },
   "Profile": {
     "back": "Back",

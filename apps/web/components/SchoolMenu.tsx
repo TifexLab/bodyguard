@@ -18,7 +18,7 @@ function Cell({ item, primary = false }: { item: Item; primary?: boolean }) {
 
 /**
  * The actions of one school as cells (the admin acts as leadership): Class and Gate first,
- * then one "Administration" cell holding the management pages, then the user's own children.
+ * then one "Administration" cell holding the management pages (the user's own children are under "My children" in the user menu).
  */
 export function SchoolMenu({ schoolId, role, admin = false }: { schoolId: string; role: string | null; admin?: boolean }) {
   const t = useTranslations("School");
@@ -34,9 +34,6 @@ export function SchoolMenu({ schoolId, role, admin = false }: { schoolId: string
     ...(staffView && (leadership || role !== null) ? [{ href: `${base}/classes`, label: t("classes"), hint: t("classesHint") }] : []),
     ...(leadership || role === "teacher" ? [{ href: `${base}/children`, label: t("children"), hint: t("childrenHint") }] : []),
   ];
-  // Anyone with a role may also be a parent: own children are open to every active member.
-  const own: Item[] = role !== null ? [{ href: `${base}/my-children`, label: t("myChildren"), hint: t("myChildrenHint") }] : [];
-
   return (
     <div className="list">
       {main.map((i) => <Cell key={i.href} item={i} primary />)}
@@ -49,7 +46,6 @@ export function SchoolMenu({ schoolId, role, admin = false }: { schoolId: string
           <div className="list">{administration.map((i) => <Cell key={i.href} item={i} />)}</div>
         </details>
       )}
-      {own.map((i) => <Cell key={i.href} item={i} />)}
     </div>
   );
 }

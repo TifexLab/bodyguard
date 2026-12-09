@@ -160,7 +160,9 @@
       "generic": "Akcia sa nepodarila. Skúste to znova.",
       "own": "Vlastné dieťa nemôžete schváliť."
     },
-    "ownChild": "Vlastné dieťa schváli niekto iný."
+    "ownChild": "Vlastné dieťa schváli niekto iný.",
+    "noSchool": "Nie ste členom žiadnej školy. Najprv sa pripojte ku škole kódom.",
+    "addAnother": "Pridať dieťa"
   },
   "AdminHome": {
     "title": "Zoznam škôl",
@@ -201,7 +203,8 @@
     "logout": "Odhlásiť sa",
     "login": "Prihlásiť sa",
     "register": "Vytvoriť konto",
-    "reader": "Čítačka QR kódov"
+    "reader": "Čítačka QR kódov",
+    "myChildren": "Moje deti"
   },
   "Profile": {
     "back": "Späť",
