@@ -1,22 +1,8 @@
 import { FieldValue, getFirestore, type Firestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
-import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
+import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { assertSchoolStaff, EMAIL_RE, requireAdmin, str } from "./common";
 import { generateJoinCode } from "./joinCode";
-
-const STAFF_ADMIN_ROLES = ["director", "deputy", "assistant"];
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function requireAdmin(req: CallableRequest) {
-  if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
-  if (req.auth.token.admin !== true) throw new HttpsError("permission-denied", "Admin only.");
-}
-
-function str(v: unknown, field: string, min: number, max: number): string {
-  if (typeof v !== "string") throw new HttpsError("invalid-argument", `${field} must be a string.`);
-  const s = v.trim();
-  if (s.length < min || s.length > max) throw new HttpsError("invalid-argument", `${field} has an invalid length.`);
-  return s;
-}
 
 /** Reserves a unique join code (joinCodes/{code} -> schoolId). create() fails if the code exists, so we retry. */
 async function reserveJoinCode(db: Firestore, schoolId: string): Promise<string> {
@@ -100,12 +86,7 @@ export const regenerateJoinCode = onCall(async (req) => {
   const school = await db.doc(`schools/${schoolId}`).get();
   if (!school.exists) throw new HttpsError("not-found", "School not found.");
 
-  if (req.auth.token.admin !== true) {
-    const m = await db.doc(`schools/${schoolId}/members/${req.auth.uid}`).get();
-    if (!m.exists || m.data()?.status !== "active" || !STAFF_ADMIN_ROLES.includes(m.data()?.role)) {
-      throw new HttpsError("permission-denied", "Not allowed.");
-    }
-  }
+  await assertSchoolStaff(db, req, schoolId);
   const oldCode = school.data()!.joinCode as string;
   const joinCode = await reserveJoinCode(db, schoolId);
   const batch = db.batch();

@@ -73,6 +73,37 @@
       "teacher": "Učiteľ",
       "gate": "Vrátnica",
       "parent": "Rodič"
+    },
+    "pending": "Čaká na schválenie",
+    "manageMembers": "Spravovať členov"
+  },
+  "Join": {
+    "title": "Pripojiť sa ku škole",
+    "hint": "Zadajte kód, ktorý vám dala škola. Po schválení školou sa pripojíte.",
+    "code": "Kód školy",
+    "send": "Požiadať o prijatie",
+    "contact": "Nemáte kód? Kontaktujte svoju školu.",
+    "contactBackup": "Záloha: e-mail na vývojára",
+    "errors": {
+      "notFound": "Kód sa nenašiel. Skontrolujte ho a skúste znova.",
+      "tooMany": "Príliš veľa nesprávnych kódov. Skúste to neskôr.",
+      "blocked": "Pripojenie nie je povolené. Kontaktujte školu.",
+      "generic": "Niečo sa pokazilo. Skúste to znova."
+    }
+  },
+  "Members": {
+    "title": "Členovia školy",
+    "back": "Späť",
+    "noAccess": "Nemáte oprávnenie na túto stránku.",
+    "pending": "Čakajúce žiadosti",
+    "nonePending": "Žiadne čakajúce žiadosti.",
+    "assignRole": "Rola",
+    "approve": "Schváliť",
+    "reject": "Zamietnuť",
+    "active": "Členovia",
+    "errors": {
+      "oneSchool": "Zamestnanec môže byť len v jednej škole.",
+      "generic": "Akcia sa nepodarila."
     }
   }
 }

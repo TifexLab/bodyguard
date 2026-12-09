@@ -28,6 +28,10 @@ service cloud.firestore {
         && membership(schoolId).status == 'active';
     }
 
+    function isStaffAdmin(schoolId) {
+      return isActiveMember(schoolId) && membership(schoolId).role in ['director', 'deputy', 'assistant'];
+    }
+
     // Schools, memberships and invites are written only by Cloud Functions.
     // Admin sees every school, active members see their own school and membership.
     match /schools/{schoolId} {
@@ -35,7 +39,7 @@ service cloud.firestore {
       allow write: if false;
 
       match /members/{uid} {
-        allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+        allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid) || isStaffAdmin(schoolId);
         allow write: if false;
       }
     }

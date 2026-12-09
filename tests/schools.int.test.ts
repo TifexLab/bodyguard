@@ -135,3 +135,106 @@ describe("regenerateJoinCode", () => {
     expect(await code(call("regenerateJoinCode", { schoolId: "does-not-exist" }))).toBe("functions/not-found");
   });
 });
+
+// ---- join by code and approval ----
+async function login(email: string) {
+  const { signInWithEmailAndPassword } = await import("firebase/auth");
+  await signOut(auth);
+  await auth.updateCurrentUser(null);
+  const { user } = await signInWithEmailAndPassword(auth, email, "heslo1234");
+  await user.getIdToken(true);
+  return user.uid;
+}
+const memberDoc = (schoolId: string, uid: string) => adminDb().doc(`schools/${schoolId}/members/${uid}`).get();
+
+describe("join by code", () => {
+  let schoolId = "";
+  let joinCode = "";
+  let directorUid = "";
+  beforeAll(async () => {
+    await login("root@example.com");
+    const r = await call<{ schoolId: string; joinCode: string }>("createSchool", { name: "ZŠ Join", directorEmail: "join.dir@example.com" });
+    schoolId = r.schoolId; joinCode = r.joinCode;
+    await signOut(auth);
+    directorUid = await signUp("join.dir@example.com", { verified: true });
+    await call("claimInvites");
+  });
+
+  it("requires a signed-in user with a verified e-mail", async () => {
+    await signOut(auth);
+    expect(await code(call("requestJoin", { code: joinCode }))).toBe("functions/unauthenticated");
+    await signUp("unverified@example.com");
+    expect(await code(call("requestJoin", { code: joinCode }))).toBe("functions/failed-precondition");
+  });
+
+  it("answers every wrong code the same way and blocks guessing after 10 misses", async () => {
+    await signOut(auth);
+    const uid = await signUp("guesser@example.com", { verified: true });
+    expect(await code(call("requestJoin", { code: "nonsense" }))).toBe("functions/not-found");
+    expect(await code(call("requestJoin", { code: "AAAA-AAAA" }))).toBe("functions/not-found");
+    for (let i = 0; i < 8; i++) await code(call("requestJoin", { code: "AAAA-AAAA" }));
+    expect(await code(call("requestJoin", { code: joinCode }))).toBe("functions/resource-exhausted");
+    expect((await memberDoc(schoolId, uid)).exists).toBe(false);
+  });
+
+  it("creates a pending request (case and dash tolerant) and is idempotent", async () => {
+    await signOut(auth);
+    const uid = await signUp("parent.one@example.com", { verified: true });
+    await adminDb().doc(`users/${uid}`).set({ firstName: "Pavol", lastName: "Rodič" }, { merge: true });
+    const r = await call<{ schoolName: string; status: string }>("requestJoin", { code: joinCode.toLowerCase().replace("-", " ") });
+    expect(r).toMatchObject({ schoolName: "ZŠ Join", status: "pending" });
+    expect((await memberDoc(schoolId, uid)).data()).toMatchObject({ status: "pending", firstName: "Pavol", email: "parent.one@example.com" });
+    expect((await adminDb().doc(`users/${uid}`).get()).data()?.schoolIds).toContain(schoolId);
+    expect((await call<{ status: string }>("requestJoin", { code: joinCode })).status).toBe("pending");
+  });
+
+  it("lets the director approve with a role and reject others; strangers and parents cannot review", async () => {
+    await signOut(auth);
+    const teacherUid = await signUp("teacher.one@example.com", { verified: true });
+    await call("requestJoin", { code: joinCode });
+    const parentUid = (await adminAuth().getUserByEmail("parent.one@example.com")).uid;
+
+    // a pending user cannot approve anyone, not even themselves
+    expect(await code(call("reviewMember", { schoolId, uid: teacherUid, decision: "approve", role: "teacher" }))).toBe("functions/permission-denied");
+
+    await login("join.dir@example.com");
+    expect(await code(call("reviewMember", { schoolId, uid: teacherUid, decision: "approve", role: "director" }))).toBe("functions/invalid-argument");
+    expect(await code(call("reviewMember", { schoolId, uid: teacherUid, decision: "approve" }))).toBe("functions/invalid-argument");
+    expect(await code(call("reviewMember", { schoolId, uid: directorUid, decision: "approve", role: "teacher" }))).toBe("functions/permission-denied");
+    await call("reviewMember", { schoolId, uid: teacherUid, decision: "approve", role: "teacher" });
+    await call("reviewMember", { schoolId, uid: parentUid, decision: "approve", role: "parent" });
+    expect((await memberDoc(schoolId, teacherUid)).data()).toMatchObject({ role: "teacher", status: "active", approvedBy: directorUid });
+    expect((await memberDoc(schoolId, parentUid)).data()).toMatchObject({ role: "parent", status: "active" });
+    expect(await code(call("reviewMember", { schoolId, uid: teacherUid, decision: "approve", role: "teacher" }))).toBe("functions/failed-precondition");
+
+    // an approved teacher cannot review requests
+    await login("teacher.one@example.com");
+    expect(await code(call("reviewMember", { schoolId, uid: parentUid, decision: "reject" }))).toBe("functions/permission-denied");
+  });
+
+  it("rejecting removes the request so the user can ask again", async () => {
+    await signOut(auth);
+    const uid = await signUp("rejected@example.com", { verified: true });
+    await call("requestJoin", { code: joinCode });
+    await login("join.dir@example.com");
+    await call("reviewMember", { schoolId, uid, decision: "reject" });
+    expect((await memberDoc(schoolId, uid)).exists).toBe(false);
+    expect((await adminDb().doc(`users/${uid}`).get()).data()?.schoolIds ?? []).not.toContain(schoolId);
+    const kinds = (await adminDb().collection(`schools/${schoolId}/auditLog`).get()).docs.map((d) => d.data().action);
+    expect(kinds).toEqual(expect.arrayContaining(["member.joinRequested", "member.approved", "member.rejected"]));
+  });
+
+  it("keeps staff in one school, but a parent may also be staff elsewhere", async () => {
+    await login("root@example.com");
+    const other = await call<{ schoolId: string; joinCode: string }>("createSchool", { name: "ZŠ Other", directorEmail: "other.dir@example.com" });
+    await signOut(auth);
+    await signUp("other.dir@example.com", { verified: true });
+    await call("claimInvites");
+    await login("teacher.one@example.com"); // active teacher in school 1
+    await call("requestJoin", { code: other.joinCode });
+    const teacherUid = auth.currentUser!.uid;
+    await login("other.dir@example.com");
+    expect(await code(call("reviewMember", { schoolId: other.schoolId, uid: teacherUid, decision: "approve", role: "teacher" }))).toBe("functions/failed-precondition");
+    expect(await code(call("reviewMember", { schoolId: other.schoolId, uid: teacherUid, decision: "approve", role: "parent" }))).toBe("ok");
+  });
+});

@@ -9,3 +9,9 @@ export const regenerateJoinCode = (schoolId: string) =>
 
 export const claimInvites = () =>
   httpsCallable<undefined, { claimed: number }>(functions, "claimInvites")().then((r) => r.data);
+
+export const requestJoin = (code: string) =>
+  httpsCallable<{ code: string }, { schoolId: string; schoolName: string; status: string }>(functions, "requestJoin")({ code }).then((r) => r.data);
+
+export const reviewMember = (data: { schoolId: string; uid: string; decision: "approve" | "reject"; role?: string }) =>
+  httpsCallable<typeof data, { status: string }>(functions, "reviewMember")(data).then((r) => r.data);

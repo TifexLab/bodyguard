@@ -73,6 +73,37 @@
       "teacher": "Teacher",
       "gate": "Gate",
       "parent": "Parent"
+    },
+    "pending": "Awaiting approval",
+    "manageMembers": "Manage members"
+  },
+  "Join": {
+    "title": "Join a school",
+    "hint": "Enter the code your school gave you. You join once the school approves.",
+    "code": "School code",
+    "send": "Request to join",
+    "contact": "No code? Contact your school.",
+    "contactBackup": "Backup: developer e-mail",
+    "errors": {
+      "notFound": "Code not found. Check it and try again.",
+      "tooMany": "Too many wrong codes. Try again later.",
+      "blocked": "Joining is not allowed. Contact the school.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "Members": {
+    "title": "School members",
+    "back": "Back",
+    "noAccess": "You do not have access to this page.",
+    "pending": "Pending requests",
+    "nonePending": "No pending requests.",
+    "assignRole": "Role",
+    "approve": "Approve",
+    "reject": "Reject",
+    "active": "Members",
+    "errors": {
+      "oneSchool": "Staff can belong to one school only.",
+      "generic": "The action failed."
     }
   }
 }

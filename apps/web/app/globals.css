@@ -42,3 +42,4 @@ h2 { margin: 0; font-size: 1.1rem; }
 .list { display: grid; gap: 12px; }
 .code { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 1.4rem; letter-spacing: 0.08em; color: var(--accent); }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+select { font: inherit; color: inherit; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; }

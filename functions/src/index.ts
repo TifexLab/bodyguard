@@ -8,3 +8,4 @@ setGlobalOptions({ region: "europe-west1" });
 
 export const ping = onCall(() => ({ ok: true, time: new Date().toISOString() }));
 export { createSchool, regenerateJoinCode, claimInvites } from "./schools";
+export { requestJoin, reviewMember } from "./members";
