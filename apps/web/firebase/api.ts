@@ -34,7 +34,7 @@ export const reviewChild = (data: { schoolId: string; childId: string; decision:
 export const changeMemberRole = (data: { schoolId: string; uid: string; role: string }) =>
   httpsCallable<typeof data, { role: string }>(functions, "changeMemberRole")(data).then((r) => r.data);
 
-export const createPickup = (data: { schoolId: string; childIds: string[]; relation: string }) =>
+export const createPickup = (data: { schoolId: string; childIds: string[] }) =>
   httpsCallable<typeof data, { batchId: string; code: string; expiresAtMs: number }>(functions, "createPickup")(data).then((r) => r.data);
 
 export const cancelPickup = (data: { schoolId: string; batchId: string }) =>

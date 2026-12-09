@@ -92,6 +92,7 @@ export function AdminSchoolList() {
         </div>
       )}
       <Link className="btn ghost" href="/admin/schools">{t("create")}</Link>
+      <Link className="btn ghost" href="/admin/reader">{t("reader")}</Link>
     </section>
   );
 }

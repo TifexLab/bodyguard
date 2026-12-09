@@ -81,7 +81,10 @@ export function AppHeader() {
             {user && user.emailVerified && (
               <>
                 {admin ? (
-                  <Link role="menuitem" href="/" onClick={close}>{t("schoolList")}</Link>
+                  <>
+                    <Link role="menuitem" href="/" onClick={close}>{t("schoolList")}</Link>
+                    <Link role="menuitem" href="/admin/reader" onClick={close}>{t("reader")}</Link>
+                  </>
                 ) : (
                   <>
                     <div className="group">{t("chooseSchool")}</div>

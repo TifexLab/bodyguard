@@ -30,8 +30,6 @@ export const createPickup = onCall(async (req) => {
   const db = getFirestore();
   const uid = req.auth.uid;
   const schoolId = str(req.data?.schoolId, "schoolId", 1, 128);
-  const relation = req.data?.relation;
-  if (typeof relation !== "string" || !RELATIONS.includes(relation)) throw new HttpsError("invalid-argument", "Invalid relation.");
   const childIds: unknown = req.data?.childIds;
   if (!Array.isArray(childIds) || childIds.length < 1 || childIds.length > MAX_CHILDREN_PER_QR || childIds.some((c) => typeof c !== "string" || !c)) {
     throw new HttpsError("invalid-argument", "Invalid children.");
@@ -41,6 +39,8 @@ export const createPickup = onCall(async (req) => {
   const school = (await db.doc(`schools/${schoolId}`).get()).data();
   const ttl = Number(school?.settings?.qrTtlSeconds) || DEFAULT_QR_TTL_SECONDS;
   const requester = (await db.doc(`users/${uid}`).get()).data() ?? {};
+  // The family status (mother, father, ...) comes from the account's profile, never from the request.
+  const relation = requester.relation;
   const requesterName = `${requester.firstName ?? ""} ${requester.lastName ?? ""}`.trim() || (req.auth.token.email as string) || uid;
 
   const now = Date.now();
@@ -55,6 +55,8 @@ export const createPickup = onCall(async (req) => {
     if (blocking) throw new HttpsError("already-exists", "This child already has an active pickup request.");
     children.push({ id, child });
   }
+
+  if (typeof relation !== "string" || !RELATIONS.includes(relation)) throw new HttpsError("failed-precondition", "Set your family status in the profile first.");
 
   const batchId = db.collection("_").doc().id;
   const secret = randomBytes(24).toString("base64url");

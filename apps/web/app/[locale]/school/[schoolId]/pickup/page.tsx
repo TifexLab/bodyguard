@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import QRCode from "qrcode";
 import { collection, onSnapshot, query, where, type Timestamp } from "firebase/firestore";
 import { db } from "@/firebase/client";
+import { doc, getDoc } from "firebase/firestore";
 import { cancelPickup, createPickup } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
@@ -13,7 +14,6 @@ import { Link } from "@/i18n/navigation";
 type Child = { id: string; name: string; className: string };
 type Req = { id: string; childId: string; childName: string; className: string; batchId: string; relation: string; status: string; expiresMs: number; requestedMs: number };
 type Qr = { batchId: string; code: string; expiresAtMs: number };
-const RELATIONS = ["mother", "father", "grandmother", "grandfather", "aunt", "uncle", "sibling", "other"];
 const store = (k: string, v?: string) => { try { if (v === undefined) return sessionStorage.getItem(k) ?? localStorage.getItem(k); k.startsWith("qr:") ? sessionStorage.setItem(k, v) : localStorage.setItem(k, v); } catch { /* storage may be blocked */ } return null; };
 
 /** The parent asks to pick up a child: a one-time QR (a few minutes) and the live status of each request. */
@@ -25,7 +25,7 @@ export default function PickupPage() {
   const { user, me, denied } = useMember(schoolId);
   const [children, setChildren] = useState<Child[]>([]);
   const [reqs, setReqs] = useState<Req[]>([]);
-  const [relation, setRelation] = useState("mother");
+  const [relation, setRelation] = useState<string | null | undefined>(undefined); // from the profile; null = not set
   const [now, setNow] = useState(() => Date.now());
   const [qrs, setQrs] = useState<Record<string, Qr>>({});
   const [images, setImages] = useState<Record<string, string>>({});
@@ -33,7 +33,10 @@ export default function PickupPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => { const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, []);
-  useEffect(() => { const r = store("pickup:relation"); if (r && RELATIONS.includes(r)) setRelation(r); }, []);
+  useEffect(() => {
+    if (!user) return;
+    getDoc(doc(db, "users", user.uid)).then((s) => setRelation(s.get("relation") ?? null), () => setRelation(null));
+  }, [user]);
 
   useEffect(() => {
     if (!user || !me) return;
@@ -72,13 +75,13 @@ export default function PickupPage() {
   async function request(childIds: string[]) {
     setBusy(true);
     setError(null);
-    store("pickup:relation", relation);
     try {
-      const q = await createPickup({ schoolId, childIds, relation });
+      const q = await createPickup({ schoolId, childIds });
       store(`qr:${q.batchId}`, JSON.stringify(q));
       setQrs((m) => ({ ...m, [q.batchId]: q }));
     } catch (err) {
-      setError((err as { code?: string }).code === "functions/already-exists" ? "exists" : "generic");
+      const c = (err as { code?: string }).code;
+      setError(c === "functions/already-exists" ? "exists" : c === "functions/failed-precondition" ? "profile" : "generic");
     }
     setBusy(false);
   }
@@ -101,17 +104,17 @@ export default function PickupPage() {
         <p className="muted">{t("noChildren")} <Link href={`/school/${schoolId}/my-children`}>{t("addChild")}</Link></p>
       ) : (
         <div className="card">
-          <label>{t("who")}
-            <select value={relation} onChange={(e) => setRelation(e.target.value)}>
-              {RELATIONS.map((r) => <option key={r} value={r}>{tr(r)}</option>)}
-            </select>
-          </label>
+          {relation === null ? (
+            <p role="alert" className="err">{t("needRelation")} <Link href="/profile">{t("openProfile")}</Link></p>
+          ) : relation ? (
+            <p className="muted">{t("pickingAs", { who: tr(relation) })} <Link href="/profile">{t("change")}</Link></p>
+          ) : null}
           {children.map((c) => (
-            <button key={c.id} className="btn" disabled={busy || busyChildren.has(c.id)} onClick={() => request([c.id])}>
+            <button key={c.id} className="btn" disabled={busy || !relation || busyChildren.has(c.id)} onClick={() => request([c.id])}>
               {t("pickUp", { name: c.name })} <span className="muted">· {c.className}</span>
             </button>
           ))}
-          {free.length > 1 && <button className="btn ghost" disabled={busy} onClick={() => request(free.map((c) => c.id))}>{t("pickUpAll")}</button>}
+          {free.length > 1 && <button className="btn ghost" disabled={busy || !relation} onClick={() => request(free.map((c) => c.id))}>{t("pickUpAll")}</button>}
         </div>
       )}
       {batches.map((b) => {

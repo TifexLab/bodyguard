@@ -165,7 +165,8 @@
     "search": "Search schools (e.g. Gemer)…",
     "empty": "No schools yet.",
     "noMatch": "No match.",
-    "create": "Create a new school"
+    "create": "Create a new school",
+    "reader": "QR code reader (test)"
   },
   "School": {
     "back": "Back",
@@ -195,7 +196,8 @@
     "language": "Language",
     "logout": "Sign out",
     "login": "Sign in",
-    "register": "Create account"
+    "register": "Create account",
+    "reader": "QR code reader"
   },
   "Profile": {
     "back": "Back",
@@ -206,7 +208,10 @@
     "phone": "Phone number",
     "save": "Save",
     "saved": "Saved.",
-    "failed": "Could not save."
+    "failed": "Could not save.",
+    "relation": "Family status",
+    "chooseRelation": "Choose…",
+    "relationHint": "It shows who came when a child is picked up (e.g. Father)."
   },
   "Relations": {
     "mother": "Mother",
@@ -233,7 +238,8 @@
     "cancel": "Cancel",
     "errors": {
       "exists": "This child already has an active request.",
-      "generic": "The action failed. Try again."
+      "generic": "The action failed. Try again.",
+      "profile": "First choose your family status in the profile."
     },
     "st": {
       "created": "Waiting to be scanned ({left})",
@@ -242,7 +248,11 @@
       "scanned": "Scanned, the teacher is handling it",
       "sent_to_locker": "Child went to the cloakroom",
       "handed_over": "Child passed the gate"
-    }
+    },
+    "needRelation": "First choose your family status in the profile.",
+    "openProfile": "Open profile",
+    "pickingAs": "Picking up as: {who}.",
+    "change": "Change"
   },
   "Class": {
     "back": "Back",
@@ -275,5 +285,23 @@
     },
     "handover": "Child handed over",
     "error": "The action failed."
+  },
+  "Reader": {
+    "back": "Back",
+    "title": "QR code reader (test)",
+    "hint": "Stands in for the external device. Point the camera at the parent's QR code, or enter the code by hand.",
+    "start": "Turn on camera",
+    "stop": "Turn off camera",
+    "cameraError": "The camera could not be started. Allow it in the browser, or enter the code by hand.",
+    "manual": "Code by hand",
+    "send": "Send",
+    "ok": "Scanned: {names} ({classes})",
+    "unknown": "Unknown code.",
+    "used": "This code was already used.",
+    "expired": "This code has expired.",
+    "denied": "You are not allowed to scan.",
+    "history": "Recent scans",
+    "empty": "Nothing scanned yet.",
+    "noAccess": "This page is for the admin only."
   }
 }

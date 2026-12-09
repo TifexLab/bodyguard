@@ -165,7 +165,8 @@
     "search": "Hľadať školu (napr. Gemer)…",
     "empty": "Zatiaľ žiadne školy.",
     "noMatch": "Nič sa nenašlo.",
-    "create": "Vytvoriť novú školu"
+    "create": "Vytvoriť novú školu",
+    "reader": "Čítačka QR kódov (test)"
   },
   "School": {
     "back": "Späť",
@@ -195,7 +196,8 @@
     "language": "Jazyk",
     "logout": "Odhlásiť sa",
     "login": "Prihlásiť sa",
-    "register": "Vytvoriť konto"
+    "register": "Vytvoriť konto",
+    "reader": "Čítačka QR kódov"
   },
   "Profile": {
     "back": "Späť",
@@ -206,7 +208,10 @@
     "phone": "Telefónne číslo",
     "save": "Uložiť",
     "saved": "Uložené.",
-    "failed": "Uloženie sa nepodarilo."
+    "failed": "Uloženie sa nepodarilo.",
+    "relation": "Rodinný status",
+    "chooseRelation": "Vyberte…",
+    "relationHint": "Podľa neho sa pri vyzdvihnutí dieťaťa ukáže, kto prišiel (napr. Otec)."
   },
   "Relations": {
     "mother": "Matka",
@@ -233,7 +238,8 @@
     "cancel": "Zrušiť",
     "errors": {
       "exists": "Pre toto dieťa už existuje aktívna žiadosť.",
-      "generic": "Akcia sa nepodarila. Skúste to znova."
+      "generic": "Akcia sa nepodarila. Skúste to znova.",
+      "profile": "Najprv si v profile zvoľte rodinný status."
     },
     "st": {
       "created": "Čaká na naskenovanie ({left})",
@@ -242,7 +248,11 @@
       "scanned": "Naskenované, učiteľ vybavuje",
       "sent_to_locker": "Dieťa odišlo do šatne",
       "handed_over": "Dieťa prešlo vrátnicou"
-    }
+    },
+    "needRelation": "Najprv si v profile zvoľte rodinný status.",
+    "openProfile": "Otvoriť profil",
+    "pickingAs": "Vyzdvihuje: {who}.",
+    "change": "Zmeniť"
   },
   "Class": {
     "back": "Späť",
@@ -275,5 +285,23 @@
     },
     "handover": "Dieťa odovzdané",
     "error": "Akcia sa nepodarila."
+  },
+  "Reader": {
+    "back": "Späť",
+    "title": "Čítačka QR kódov (test)",
+    "hint": "Suplovanie externého zariadenia. Namierte kameru na QR kód rodiča, alebo kód vložte ručne.",
+    "start": "Zapnúť kameru",
+    "stop": "Vypnúť kameru",
+    "cameraError": "Kameru sa nepodarilo spustiť. Povoľte ju v prehliadači, alebo kód vložte ručne.",
+    "manual": "Kód ručne",
+    "send": "Odoslať",
+    "ok": "Naskenované: {names} ({classes})",
+    "unknown": "Neznámy kód.",
+    "used": "Tento kód už bol použitý.",
+    "expired": "Platnosť kódu vypršala.",
+    "denied": "Nemáte oprávnenie skenovať.",
+    "history": "Posledné skeny",
+    "empty": "Zatiaľ nič naskenované.",
+    "noAccess": "Táto stránka je len pre admina."
   }
 }

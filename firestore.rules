@@ -12,7 +12,8 @@ service cloud.firestore {
         && request.resource.data.lastName is string && request.resource.data.lastName.size() > 0
         && request.resource.data.email == request.auth.token.email;
       allow update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['firstName', 'lastName', 'phone', 'locale', 'photoUrl']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['firstName', 'lastName', 'phone', 'relation', 'locale', 'photoUrl'])
+        && (!('relation' in request.resource.data) || request.resource.data.relation in ['mother', 'father', 'grandmother', 'grandfather', 'aunt', 'uncle', 'sibling', 'other']);
       allow delete: if false;
     }
 

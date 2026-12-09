@@ -42,6 +42,8 @@ describe("users/{uid}", () => {
   it("lets the owner edit allowed fields only", async () => {
     await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "users/jana"), profile));
     await assertSucceeds(updateDoc(doc(asJana(), "users/jana"), { phone: "+421900000000" }));
+    await assertSucceeds(updateDoc(doc(asJana(), "users/jana"), { relation: "mother" }));
+    await assertFails(updateDoc(doc(asJana(), "users/jana"), { relation: "emperor" }));
     await assertFails(updateDoc(doc(asJana(), "users/jana"), { email: "x@example.com" }));
     await assertFails(updateDoc(doc(asJana(), "users/jana"), { role: "admin" }));
   });
