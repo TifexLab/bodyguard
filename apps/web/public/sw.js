@@ -9,6 +9,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || "BodyGuard", {
       body: data.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/badge-96.png",
       tag: data.tag || "bodyguard",
       renotify: true,
       data: { link: data.link || "/" },
