@@ -1,0 +1,376 @@
+<title>BodyGuard náhľad</title>
+<meta name="claude:search" content="Klikateľný náhľad vzhľadu aplikácie BodyGuard na vyzdvihovanie detí zo školy. Zobrazuje prihlásenie a obrazovky pre admina, riaditeľa, učiteľa, vrátnicu a rodiča v čierno-zelenom dizajne s ľavým menu. Ukážkové dáta, nič sa neukladá.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: fixed left rail + content column; black-to-grey vertical gradient, green only as accent. */
+:root {
+  --bg-bottom: #050606;
+  --bg-mid: #14181a;
+  --bg-top: #2c3338;
+  --surface: rgba(255,255,255,.045);
+  --surface-2: rgba(255,255,255,.08);
+  --line: rgba(255,255,255,.10);
+  --fg: #eef2f1;
+  --fg-dim: #9aa5a3;
+  --accent: #3ddc97;
+  --accent-ink: #04140c;
+  --warn: #f2b84b;
+  --bad: #f06a6a;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  background: var(--bg-bottom);
+  background-image: linear-gradient(to top, var(--bg-bottom) 0%, var(--bg-mid) 45%, var(--bg-top) 100%);
+  background-attachment: fixed;
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  padding-block: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+h1 { font-size: 1.7rem; } h2 { font-size: 1.25rem; } h3 { font-size: 1rem; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--fg-dim); }
+.demo-bar select { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.demo-bar b { color: var(--fg); font-weight: 600; }
+
+.app { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 28px; padding-block: 22px 40px; max-width: 1240px; margin: 0 auto; }
+.rail { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }
+.brand i { width: 26px; height: 26px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
+.brand svg { width: 16px; height: 16px; }
+.school { font-size: 12.5px; color: var(--fg-dim); margin-top: -14px; }
+.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav button { text-align: left; background: none; border: 0; padding: 10px 12px; border-radius: 10px; color: var(--fg-dim); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.nav button:hover { background: var(--surface); color: var(--fg); }
+.nav button[aria-current="page"] { background: var(--surface-2); color: var(--fg); box-shadow: inset 3px 0 0 var(--accent); }
+.badge { background: var(--accent); color: var(--accent-ink); border-radius: 999px; font-size: 11.5px; font-weight: 700; padding: 1px 8px; }
+.me { margin-top: auto; }
+.me details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.me summary { list-style: none; cursor: pointer; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+.me summary::-webkit-details-marker { display: none; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; font-weight: 600; font-size: 13px; flex: none; }
+.me .who { min-width: 0; line-height: 1.25; } .me .who span { display: block; font-size: 12px; color: var(--fg-dim); }
+.me .menu { padding: 4px 12px 12px; display: grid; gap: 8px; font-size: 13px; }
+.menu label { display: grid; gap: 4px; color: var(--fg-dim); font-size: 12px; }
+
+main { min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px 20px; }
+.head p { margin: 4px 0 0; color: var(--fg-dim); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; justify-content: space-between; }
+.row + .row { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.row > div { min-width: 0; }
+.muted { color: var(--fg-dim); font-size: 13px; }
+.btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 600; cursor: pointer; }
+.btn:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+.btn.ghost:hover { background: var(--surface-2); }
+.btn.danger { background: transparent; color: var(--bad); border: 1px solid rgba(240,106,106,.4); }
+.btn.big { padding: 16px 22px; font-size: 1.05rem; width: 100%; }
+.btn:disabled { opacity: .45; cursor: default; }
+input, select { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; width: 100%; min-width: 0; }
+.form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.form > label { display: grid; gap: 4px; flex: 1 1 180px; font-size: 12px; color: var(--fg-dim); }
+.pill { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg-dim); }
+.pill.ok { color: var(--accent); border-color: rgba(61,220,151,.4); }
+.pill.warn { color: var(--warn); border-color: rgba(242,184,75,.4); }
+.tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); }
+.tabs button { background: none; border: 0; padding: 10px 14px; color: var(--fg-dim); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.switch { position: relative; width: 44px; height: 26px; flex: none; }
+.switch input { appearance: none; width: 44px; height: 26px; padding: 0; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); cursor: pointer; }
+.switch input:checked { background: var(--accent); }
+.switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; pointer-events: none; }
+.switch:has(input:checked)::after { transform: translateX(18px); background: var(--accent-ink); }
+.dim-card { opacity: .62; }
+.table { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th { text-align: left; color: var(--fg-dim); font-weight: 500; font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+
+.qrbox { display: grid; place-items: center; gap: 12px; padding: 22px; }
+.qr { background: #fff; padding: 14px; border-radius: 14px; width: min(280px, 100%); aspect-ratio: 1; }
+.qr svg { width: 100%; height: 100%; display: block; }
+.count { font-family: var(--font-display); font-size: 2.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.count.low { color: var(--warn); }
+
+.login { max-width: 420px; margin: 8vh auto; display: grid; gap: 22px; padding-block: 12px; }
+.login .hero { display: grid; gap: 10px; }
+.login h1 { font-size: 2.4rem; }
+.gate { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; }
+.scan { aspect-ratio: 4/3; border-radius: 14px; border: 1px dashed rgba(61,220,151,.55); display: grid; place-items: center; text-align: center; color: var(--fg-dim); background: repeating-linear-gradient(135deg, transparent 0 14px, rgba(255,255,255,.025) 14px 28px); }
+.big-name { font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 10px 18px; border-radius: 12px; z-index: 20; }
+
+@media (max-width: 820px) {
+  .app { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .rail { gap: 12px; }
+  .nav { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 4px; }
+  .nav button { white-space: nowrap; }
+  .nav button[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--accent); }
+  .me { margin-top: 0; }
+  .gate { grid-template-columns: minmax(0, 1fr); }
+  .school { margin-top: -6px; }
+}
+@media (prefers-reduced-motion: reduce) { .switch::after { transition: none; } }
+</style>
+
+<div class="demo-bar">
+  <span><b>Náhľad vzhľadu</b> · ukážkové dáta, nič sa neukladá</span>
+  <label>Zobraziť ako
+    <select id="roleSel" aria-label="Zobraziť ako">
+      <option value="login">Neprihlásený (úvod)</option>
+      <option value="admin">Admin (vývojár)</option>
+      <option value="director">Riaditeľ / zástupca / asistent</option>
+      <option value="teacher">Učiteľ</option>
+      <option value="gate">Vrátnica (tablet)</option>
+      <option value="parent">Rodič</option>
+      <option value="parentNew">Rodič (nový, bez schválenia)</option>
+    </select>
+  </label>
+</div>
+<div id="root"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const S = {
+  role: 'login', view: '', tab: 'wait', notif: true, qrLeft: null, qrOn: null,
+  schools: [
+    { name: 'ZŠ Komenského, Bratislava', code: 'KOM-4821', dir: 'Mgr. Jana Horváthová', classes: 14 },
+    { name: 'MŠ Slniečko, Nitra', code: 'SLN-1190', dir: 'Ing. Peter Kráľ', classes: 4 }
+  ],
+  pending: [
+    { id: 1, name: 'Marta Kováčová', mail: 'marta.kovacova@skola.sk', kind: 'Zamestnanec', role: '' },
+    { id: 2, name: 'Tomáš Baláž', mail: 'tomas.balaz@gmail.com', kind: 'Rodič', role: 'Rodič' }
+  ],
+  kids: [
+    { id: 1, child: 'Lukáš Baláž', cls: '2B', parent: 'Tomáš Baláž' },
+    { id: 2, child: 'Ema Baláž', cls: 'SKD-3B', parent: 'Tomáš Baláž' }
+  ],
+  classes: [
+    { n: '1A', t: ['Mgr. Eva Šimková'], kids: 22 }, { n: '2B', t: ['Mgr. Ivana Dudová', 'Bc. Zuzana Lukáčová'], kids: 24 },
+    { n: '3A', t: ['PaedDr. Ján Hudec'], kids: 21 }, { n: 'SKD-3B', t: ['Mgr. Ivana Dudová'], kids: 28 }
+  ],
+  users: [
+    { n: 'Mgr. Eva Šimková', r: 'Učiteľ' }, { n: 'Mgr. Ivana Dudová', r: 'Učiteľ' }, { n: 'Zuzana Mrázová', r: 'Vrátnica' },
+    { n: 'Mgr. Katarína Nová', r: 'Zástupca' }, { n: 'Bc. Zuzana Lukáčová', r: 'Asistent' }, { n: 'Tomáš Baláž', r: 'Rodič' }
+  ],
+  pick: [
+    { id: 1, child: 'Lukáš Baláž', cls: '2B', who: 'Tomáš Baláž (otec)', at: '14:32', st: 'scanned' },
+    { id: 2, child: 'Ema Baláž', cls: 'SKD-3B', who: 'Tomáš Baláž (otec)', at: '14:32', st: 'scanned' },
+    { id: 3, child: 'Nina Kováčová', cls: '2B', who: 'Mária Kováčová (babka)', at: '14:28', st: 'locker' }
+  ],
+  log: [
+    ['12. 12.', 'Nina Kováčová', '2B', 'Mária Kováčová', '14:28', 'Ivana Dudová 14:30', 'Zuzana Mrázová 14:33'],
+    ['12. 12.', 'Adam Fico', '1A', 'Lucia Ficová', '13:55', 'Eva Šimková 13:56', 'Zuzana Mrázová 13:58'],
+    ['11. 12.', 'Sára Mráz', 'SKD-3B', 'Peter Mráz', '15:10', 'Ivana Dudová 15:12', 'Zuzana Mrázová 15:15'],
+    ['11. 12.', 'Filip Hric', '3A', 'Marek Hric', '14:20', 'opustenie triedy nepotvrdené', 'Zuzana Mrázová 14:24']
+  ]
+};
+
+const NAV = {
+  admin: [['schools', 'Školy'], ['users', 'Používatelia'], ['log', 'Záznamy']],
+  director: [['pick', 'Žiadosti o vyzdvihnutie'], ['join', 'Schvaľovanie'], ['classes', 'Triedy'], ['users', 'Používatelia'], ['log', 'Záznamy']],
+  teacher: [['classes', 'Triedy']],
+  gate: [['gate', 'Vrátnica']],
+  parent: [['kids', 'Moje deti'], ['qr', 'Vyzdvihnúť'], ['hist', 'História']],
+  parentNew: [['join', 'Pripojiť sa ku škole']]
+};
+const START = { admin: 'schools', director: 'pick', teacher: 'classes', gate: 'gate', parent: 'kids', parentNew: 'join' };
+const ME = {
+  admin: ['Peter G.', 'Admin'], director: ['Jana Horváthová', 'Riaditeľ'], teacher: ['Ivana Dudová', 'Učiteľ'],
+  gate: ['Zuzana Mrázová', 'Vrátnica'], parent: ['Tomáš Baláž', 'Rodič'], parentNew: ['Nový používateľ', 'Čaká na schválenie']
+};
+const SCHOOL = { admin: 'Všetky školy', director: 'ZŠ Komenského', teacher: 'ZŠ Komenského', gate: 'ZŠ Komenského', parent: 'ZŠ Komenského', parentNew: '' };
+const MY_CLASSES = ['2B', 'SKD-3B'];
+
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 1800); }
+const shield = '<svg viewBox="0 0 24 24" fill="none" stroke="#04140c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>';
+
+function qrSvg(seed) {
+  let x = seed; const rnd = () => (x = (x * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const N = 25; let r = '';
+  const finder = (ox, oy) => `<rect x="${ox}" y="${oy}" width="7" height="7" fill="#000"/><rect x="${ox + 1}" y="${oy + 1}" width="5" height="5" fill="#fff"/><rect x="${ox + 2}" y="${oy + 2}" width="3" height="3" fill="#000"/>`;
+  const inF = (i, j) => (i < 8 && j < 8) || (i > N - 9 && j < 8) || (i < 8 && j > N - 9);
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (!inF(i, j) && rnd() > .52) r += `<rect x="${i}" y="${j}" width="1" height="1" fill="#000"/>`;
+  return `<svg viewBox="0 0 ${N} ${N}" shape-rendering="crispEdges" role="img" aria-label="Ukážka QR kódu">${r}${finder(0, 0)}${finder(N - 7, 0)}${finder(0, N - 7)}</svg>`;
+}
+
+/* ---------- views ---------- */
+const V = {};
+
+V.schools = () => `
+  <div class="head"><div><h1>Školy</h1><p>Školu vytvára len admin. Potom ju spravuje riaditeľ.</p></div></div>
+  <div class="card"><h3>Vytvoriť školu</h3>
+    <form class="form" data-act="newSchool" style="margin-top:12px">
+      <label>Názov školy<input name="n" placeholder="napr. ZŠ Komenského" required></label>
+      <label>E-mail riaditeľa<input name="m" type="email" placeholder="riaditel@skola.sk" required></label>
+      <button class="btn">Vytvoriť a pozvať riaditeľa</button>
+    </form></div>
+  <div class="grid">${S.schools.map(s => `<div class="card"><h3>${esc(s.name)}</h3>
+    <p class="muted" style="margin:6px 0 12px">Riaditeľ: ${esc(s.dir)}<br>Tried: ${s.classes}</p>
+    <div class="row"><span class="pill">Kód školy ${esc(s.code)}</span><button class="btn ghost" data-act="toast" data-t="Správa školy">Spravovať</button></div></div>`).join('')}</div>`;
+
+V.users = () => `
+  <div class="head"><div><h1>Používatelia</h1><p>Hľadať, meniť rolu alebo odstrániť účet.</p></div><div style="width:min(280px,100%)"><input placeholder="Hľadať meno alebo e-mail" aria-label="Hľadať"></div></div>
+  <div class="card">${S.users.map(u => `<div class="row"><div><b>${esc(u.n)}</b><div class="muted">${esc(u.r)}</div></div>
+    <div class="row" style="border:0;margin:0;padding:0">
+      <select aria-label="Rola" style="width:150px">${['Učiteľ', 'Asistent', 'Zástupca', 'Vrátnica', 'Rodič'].map(r => `<option${r === u.r ? ' selected' : ''}>${r}</option>`).join('')}</select>
+      <button class="btn danger" data-act="toast" data-t="Používateľ odstránený (ukážka)">Zmazať</button></div></div>`).join('')}</div>`;
+
+V.join = () => S.role === 'parentNew' ? `
+  <div class="head"><div><h1>Pripojiť sa ku škole</h1><p>Zadajte kód, ktorý vám dala škola. Po schválení pridáte dieťa.</p></div></div>
+  <div class="card"><form class="form" data-act="joinCode"><label>Kód školy<input name="c" placeholder="napr. KOM-4821" required></label><button class="btn">Požiadať o prijatie</button></form>
+  <p class="muted" style="margin:14px 0 0">E-mail a telefón sú overené. Bez schválenia školou nevidíte nič iné. Pomoc: kontaktujte školu alebo vývojára.</p></div>` : `
+  <div class="head"><div><h1>Schvaľovanie</h1><p>Noví používatelia sa dostanú do školy až po vašom schválení.</p></div></div>
+  ${S.pending.length ? '' : '<div class="card muted">Žiadne čakajúce žiadosti.</div>'}
+  ${S.pending.map(p => `<div class="card"><div class="row" style="border:0;margin:0;padding:0"><div><b>${esc(p.name)}</b> <span class="pill ${p.kind === 'Rodič' ? '' : 'warn'}">${esc(p.kind)}</span>
+    <div class="muted">${esc(p.mail)} · e-mail aj telefón overené</div></div>
+    <div class="row" style="border:0;margin:0;padding:0">
+      <select aria-label="Priradiť rolu" style="width:160px">${p.kind === 'Rodič' ? '<option>Rodič</option>' : '<option value="">Vybrať rolu…</option><option>Učiteľ</option><option>Asistent</option><option>Zástupca</option><option>Vrátnica</option>'}</select>
+      <button class="btn" data-act="approve" data-id="${p.id}">Schváliť</button><button class="btn ghost" data-act="reject" data-id="${p.id}">Zamietnuť</button></div></div></div>`).join('')}
+  <div class="card"><h3>Deti na schválenie</h3>
+   ${S.kids.length ? S.kids.map(k => `<div class="row"><div><b>${esc(k.child)}</b> · trieda ${esc(k.cls)}<div class="muted">Pridal rodič: ${esc(k.parent)}</div></div>
+     <button class="btn" data-act="toast" data-t="Dieťa schválené (ukážka)">Potvrdiť, že rodič je správny</button></div>`).join('') : ''}</div>`;
+
+V.classes = () => {
+  const dir = S.role === 'director';
+  const own = S.role === 'teacher' ? `<h2>Žiadosti o vyzdvihnutie</h2>${reqList(p => MY_CLASSES.includes(p.cls))}<h2 style="margin-top:8px">Triedy</h2>` : '';
+  return `<div class="head"><div><h1>${S.role === 'teacher' ? 'Moje triedy' : 'Triedy'}</h1><p>${dir ? 'Vytvorte triedu a priraďte učiteľov.' : 'Vidíte všetky triedy. Žiadosti a upozornenia riešite len vo svojich.'}</p></div></div>${own}
+  ${dir ? `<div class="card"><form class="form" data-act="newClass"><label>Názov triedy (voľný text)<input name="n" placeholder="1A alebo SKD-3B" required></label><button class="btn">Vytvoriť triedu</button></form></div>` : ''}
+  <div class="grid">${S.classes.map(c => { const mine = S.role === 'teacher' && MY_CLASSES.includes(c.n);
+    return `<div class="card ${S.role === 'teacher' && !mine ? 'dim-card' : ''}"><div class="row" style="border:0;margin:0;padding:0"><h3>${esc(c.n)}</h3>${mine ? '<span class="pill ok">Moja trieda</span>' : ''}</div>
+    <p class="muted" style="margin:6px 0 12px">${c.kids} detí<br>${c.t.map(esc).join(', ')}</p>
+    ${mine ? `<div class="row" style="border:0;margin:0;padding:0"><span>Upozornenia</span><label class="switch"><input type="checkbox" aria-label="Upozornenia triedy ${esc(c.n)}" ${S.notif ? 'checked' : ''} data-act="notif"></label></div>` : ''}
+    ${dir ? `<div class="row" style="border:0;margin:0;padding:0"><select aria-label="Pridať učiteľa"><option>Pridať učiteľa…</option><option>Mgr. Eva Šimková</option><option>PaedDr. Ján Hudec</option></select></div>` : ''}</div>`; }).join('')}</div>`;
+};
+
+function reqList(own) {
+  const mine = S.pick.filter(own);
+  const wait = mine.filter(p => p.st === 'scanned'), left = mine.filter(p => p.st === 'locker');
+  const list = S.tab === 'wait' ? wait : left;
+  return `<div class="tabs" role="tablist"><button role="tab" aria-selected="${S.tab === 'wait'}" data-act="tab" data-t="wait">Čaká na vás <span class="badge">${wait.length}</span></button>
+    <button role="tab" aria-selected="${S.tab === 'left'}" data-act="tab" data-t="left">Dieťa opustilo triedu <span class="badge" style="background:var(--surface-2);color:var(--fg)">${left.length}</span></button></div>
+  ${list.length ? list.map(p => `<div class="card ${p.st === 'locker' ? 'dim-card' : ''}"><div class="row" style="border:0;margin:0;padding:0">
+    <div><div class="big-name">${esc(p.child)} <span class="pill">${esc(p.cls)}</span></div><div class="muted">Prišiel: ${esc(p.who)} · sken ${p.at}</div></div>
+    ${p.st === 'scanned' ? `<button class="btn" data-act="locker" data-id="${p.id}">Poslané do šatne</button>` : '<span class="pill ok">Čaká na vrátnicu</span>'}</div></div>`).join('') : '<div class="card muted">Nič na vybavenie.</div>'}`;
+}
+V.pick = () => `<div class="head"><div><h1>Žiadosti o vyzdvihnutie</h1><p>Všetky triedy. Rodič naskenoval QR a učiteľ dieťa pošle z triedy.</p></div></div>${reqList(() => true)}`;
+
+V.gate = () => {
+  const list = S.pick.filter(p => p.st !== 'done');
+  return `<div class="head"><div><h1>Vrátnica</h1><p>Všetky aktívne žiadosti o vyzdvihnutie. Pri prechode dieťaťa cez vrátnicu potvrďte, že dieťa opustilo školu.</p></div>
+    <span class="pill ${list.length ? 'ok' : ''}">Aktívne: ${list.length}</span></div>
+  ${list.length ? list.map(p => `<div class="card"><div class="row" style="border:0;margin:0;padding:0">
+    <div style="display:flex;gap:14px;align-items:center;min-width:0"><div class="avatar" style="width:56px;height:56px;font-size:17px">${esc(p.who.split(' ').map(w => w[0]).slice(0, 2).join(''))}</div>
+    <div><div class="big-name">${esc(p.child)} <span class="pill">${esc(p.cls)}</span></div><div class="muted">Vyzdvihuje: ${esc(p.who)} · sken ${p.at}</div>
+    <span class="pill ${p.st === 'locker' ? 'ok' : 'warn'}" style="margin-top:6px">${p.st === 'locker' ? 'V šatni' : 'Učiteľ ešte nepotvrdil'}</span></div></div>
+    <button class="btn" style="padding:14px 22px" data-act="done" data-id="${p.id}">Dieťa opustilo školu</button></div></div>`).join('') : '<div class="card muted">Žiadne aktívne žiadosti.</div>'}`;
+};
+
+V.kids = () => `
+  <div class="head"><div><h1>Moje deti</h1><p>ZŠ Komenského. Pre inú školu pridáte deti osobitne.</p></div></div>
+  <div class="grid">${S.kids.map(k => `<div class="card"><h3>${esc(k.child)}</h3><p class="muted" style="margin:6px 0 12px">Trieda ${esc(k.cls)}</p>
+    <div class="row" style="border:0;margin:0;padding:0"><span class="pill ok">Schválené učiteľom</span><button class="btn" data-act="goqr">Vyzdvihnúť</button></div></div>`).join('')}</div>
+  <div class="card"><h3>Pridať dieťa</h3><form class="form" data-act="newKid" style="margin-top:12px">
+    <label>Meno dieťaťa<input name="n" required placeholder="Meno a priezvisko"></label>
+    <label>Trieda<select name="c"><option>1A</option><option>2B</option><option>3A</option><option>SKD-3B</option></select></label>
+    <button class="btn">Odoslať na schválenie</button></form>
+    <p class="muted" style="margin:12px 0 0">Triedny učiteľ alebo vedenie školy musí potvrdiť, že ide o vaše dieťa.</p></div>`;
+
+V.qr = () => {
+  const on = S.qrOn;
+  return `<div class="head"><div><h1>Vyzdvihnúť</h1><p>QR kód platí 3 minúty a len raz.</p></div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <div class="card" style="display:grid;gap:10px;align-content:start"><button class="btn big" data-act="genqr" data-w="všetky deti">Vyzdvihnúť všetkých</button>
+     ${S.kids.map(k => `<button class="btn ghost big" data-act="genqr" data-w="${esc(k.child.split(' ')[0])}">Vyzdvihnúť ${esc(k.child.split(' ')[0])}</button>`).join('')}</div>
+    <div class="card qrbox">${on ? `<div class="qr" ${S.qrLeft <= 0 ? 'style="opacity:.2"' : ''}>${qrSvg(on.seed)}</div>
+      <div class="muted">${S.qrLeft > 0 ? 'Kód pre: <b style="color:var(--fg)">' + esc(on.w) + '</b>' : 'Kód vypršal'}</div>
+      <div class="count ${S.qrLeft < 30 ? 'low' : ''}" id="count">${fmt(S.qrLeft)}</div>
+      <div class="muted">Stav: ${S.qrLeft > 0 ? 'čaká na sken' : 'neplatný'}</div>
+      <div class="row" style="border:0;margin:0;padding:0;gap:8px"><button class="btn ghost" data-act="cancelqr">Zrušiť</button>${S.qrLeft <= 0 ? '<button class="btn" data-act="genqr" data-w="' + esc(on.w) + '">Nový kód</button>' : ''}</div>
+      <span class="pill">Ukážka, nie skutočný QR kód</span>` : '<div class="muted" style="padding:60px 0;text-align:center">Vyberte, koho idete vyzdvihnúť.</div>'}</div></div>`;
+};
+
+V.hist = () => `<div class="head"><div><h1>História</h1><p>Kto a kedy dieťa vyzdvihol.</p></div></div>${logTable(S.log.slice(0, 2))}`;
+V.log = () => `<div class="head"><div><h1>Záznamy</h1><p>Kto vyžiadal dieťa, ktorý učiteľ ho uvoľnil a kto na vrátnici overil odovzdanie.</p></div><button class="btn ghost" data-act="toast" data-t="Export do Excelu pripravíme neskôr">Export do Excelu</button></div>${logTable(S.log)}`;
+function logTable(rows) {
+  return `<div class="card table"><table><thead><tr><th>Dátum</th><th>Dieťa</th><th>Trieda</th><th>Vyžiadal (QR)</th><th>Čas skenu</th><th>Učiteľ (šatňa)</th><th>Vrátnica (odovzdané)</th></tr></thead><tbody>
+  ${rows.map(r => '<tr>' + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('')}</tbody></table></div>`;
+}
+const fmt = s => { s = Math.max(0, s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+/* ---------- shell ---------- */
+function render() {
+  clearInterval(render.tm);
+  const root = $('#root');
+  if (S.role === 'login') {
+    root.innerHTML = `<div class="login"><div class="hero"><div class="brand"><i>${shield}</i>BodyGuard</div>
+      <h1>Bezpečné vyzdvihovanie detí zo školy</h1><p class="muted" style="margin:0">Rodič ukáže QR kód, učiteľ dieťa pošle a vrátnica ho odovzdá. Každý krok sa zapíše.</p></div>
+      <form class="card" style="display:grid;gap:12px" data-act="login"><label class="muted">E-mail<input type="email" placeholder="vas@email.sk"></label>
+      <label class="muted">Heslo<input type="password" placeholder="••••••••"></label>
+      <button class="btn">Prihlásiť sa</button><button type="button" class="btn ghost" data-act="toast" data-t="Registrácia: e-mail + SMS overenie">Vytvoriť konto</button></form></div>`;
+    return;
+  }
+  const nav = NAV[S.role], [nm, rl] = ME[S.role];
+  const pendingN = S.pending.length, waitN = S.pick.filter(p => p.st === 'scanned').length;
+  const badge = id => (id === 'join' && S.role === 'director' && pendingN) ? `<span class="badge">${pendingN}</span>` : (id === 'pick' && waitN) ? `<span class="badge">${waitN}</span>` : '';
+  const initials = nm.split(' ').map(w => w[0]).slice(0, 2).join('');
+  root.innerHTML = `<div class="app"><aside class="rail">
+    <div class="brand"><i>${shield}</i>BodyGuard</div>${SCHOOL[S.role] ? `<div class="school">${esc(SCHOOL[S.role])}</div>` : ''}
+    <nav class="nav" aria-label="Hlavné menu">${nav.map(([id, l]) => `<button data-act="nav" data-v="${id}" ${S.view === id ? 'aria-current="page"' : ''}>${l}${badge(id)}</button>`).join('')}</nav>
+    <div class="me"><details><summary><span class="avatar">${esc(initials)}</span><span class="who">${esc(nm)}<span>${esc(rl)}</span></span></summary>
+      <div class="menu">${S.role === 'teacher' ? '<div class="muted">Moje triedy: 2B, SKD-3B</div>' : ''}
+      <label>Meno<input value="${esc(nm)}"></label><label>Telefón<input value="+421 900 123 456"></label>
+      <button class="btn ghost" data-act="toast" data-t="Profil uložený (ukážka)">Uložiť</button><button class="btn ghost" data-act="logout">Odhlásiť sa</button></div></details></div>
+    </aside><main id="main">${(V[S.view] || (() => ''))()}</main></div>`;
+  if (S.view === 'qr' && S.qrOn && S.qrLeft > 0) render.tm = setInterval(() => {
+    S.qrLeft--; if (S.qrLeft <= 0) { render(); return; }
+    const c = $('#count'); if (c) { c.textContent = fmt(S.qrLeft); c.classList.toggle('low', S.qrLeft < 30); }
+  }, 1000);
+}
+
+/* ---------- events ---------- */
+function setRole(r) { S.role = r; S.view = START[r] || ''; S.tab = 'wait'; S.qrOn = null; render(); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'FORM' || b.tagName === 'INPUT') return;
+  const a = b.dataset.act, id = +b.dataset.id;
+  if (a === 'nav') { S.view = b.dataset.v; render(); }
+  else if (a === 'toast') toast(b.dataset.t);
+  else if (a === 'tab') { S.tab = b.dataset.t; render(); }
+  else if (a === 'locker') { S.pick.find(p => p.id === id).st = 'locker'; toast('Poslané do šatne'); render(); }
+  else if (a === 'done') { const q = S.pick.find(p => p.id === id); const un = q.st === 'scanned'; q.st = 'done'; toast(un ? 'Dieťa opustilo školu, zapísané: opustenie triedy nepotvrdené' : 'Dieťa opustilo školu, zapísané do záznamu'); render(); }
+  else if (a === 'approve') { S.pending = S.pending.filter(p => p.id !== id); toast('Schválené'); render(); }
+  else if (a === 'reject') { S.pending = S.pending.filter(p => p.id !== id); toast('Zamietnuté'); render(); }
+  else if (a === 'goqr') { S.view = 'qr'; render(); }
+  else if (a === 'genqr') { S.qrOn = { w: b.dataset.w, seed: Math.floor(Math.random() * 1e6) }; S.qrLeft = 180; render(); }
+  else if (a === 'cancelqr') { S.qrOn = null; render(); }
+  else if (a === 'logout') setRole('login');
+});
+document.addEventListener('change', e => { if (e.target.dataset.act === 'notif') { S.notif = e.target.checked; toast(S.notif ? 'Upozornenia zapnuté na tomto zariadení' : 'Upozornenia vypnuté na tomto zariadení'); render(); } });
+document.addEventListener('submit', e => {
+  e.preventDefault(); const f = e.target, a = f.dataset.act, d = Object.fromEntries(new FormData(f));
+  if (a === 'login') setRole('director');
+  else if (a === 'newSchool') { S.schools.unshift({ name: d.n, code: 'NEW-' + Math.floor(1000 + Math.random() * 9000), dir: d.m, classes: 0 }); toast('Škola vytvorená, riaditeľ dostal pozvánku'); render(); }
+  else if (a === 'newClass') { if (!d.n.trim()) return; S.classes.push({ n: d.n.trim(), t: ['Bez učiteľa'], kids: 0 }); toast('Trieda vytvorená'); render(); }
+  else if (a === 'newKid') { S.kids.push({ id: Date.now(), child: d.n, cls: d.c, parent: 'Tomáš Baláž' }); toast('Odoslané na schválenie'); render(); }
+  else if (a === 'joinCode') toast('Žiadosť odoslaná. Čakajte na schválenie školou.');
+});
+$('#roleSel').addEventListener('change', e => setRole(e.target.value));
+render();
+</script>

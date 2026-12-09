@@ -1,138 +1,124 @@
 # Špecifikácia: aplikácia na vyzdvihovanie detí (MŠ / ZŠ / SKD)
 
 > **Pracovný názov:** BodyGuard (názov držať na jednom mieste v konfigurácii; po zistení dostupnosti domény sa môže zmeniť)
-> **Pre:** Claude Code. Tento dokument je zdroj pravdy pre zadanie. Pred implementáciou si prečítaj celý dokument, navrhni plán a polož otázky k sekcii „Otvorené otázky“.
+> **Pre:** Claude Code. Tento dokument je zdroj pravdy. Verzia 2: koncept rolí a toku upravený podľa rozhodnutí majiteľa (kapitola 14 má prednosť pred zvyškom).
+> **Vizuálna predloha:** `docs/mockup.html` (klikateľný náhľad, otvoriť v prehliadači).
 
 ---
 
 ## 1. Cieľ
 
-Zrýchliť a zbezpečniť vyzdvihovanie detí zo škôlky, školy alebo školského klubu (SKD) a odľahčiť recepciu/vrátnicu.
+Zrýchliť a zbezpečniť vyzdvihovanie detí zo škôlky, školy alebo školského klubu (SKD) a odľahčiť vrátnicu.
 
 **Ako to funguje v skratke:**
-1. Rodič (alebo schválený člen rodiny) príde ku škole, v aplikácii klikne **„Vyzdvihnúť [meno dieťaťa]“**.
-2. Aplikácia vygeneruje **jednorazový QR kód platný 30 sekúnd**.
-3. Na vrátnici ho naskenuje čítačka (tablet kamerou alebo ESP32 čítačka).
-4. Učiteľky, ktoré majú dieťa na starosti, dostanú **notifikáciu**, kliknú **„Poslané do šatne“**.
-5. Vrátnička vizuálne overí rodiča a dieťa a klikne **„Odovzdané“**.
-6. Každý krok sa zapíše s časom a osobou; mesačne sa generuje **Excel report**.
+1. Rodič (alebo schválený člen rodiny) príde ku škole a v aplikácii klikne **„Vyzdvihnúť [meno dieťaťa]“**.
+2. Aplikácia vygeneruje **jednorazový QR kód platný 3 minúty**.
+3. QR naskenuje **externá čítačka (ESP32)** pri vchode. Žiadosť sa otvorí.
+4. Učiteľ(i) triedy dostanú **upozornenie** a po odoslaní dieťaťa kliknú **„Poslané do šatne“**. Žiadosť prejde na záložku „Dieťa opustilo triedu“.
+5. Na vrátnici vrátnička vizuálne skontroluje dieťa a rodiča a pri prechode dieťaťa klikne **„Dieťa opustilo školu“**.
+6. Každý krok sa zapíše s časom a osobou.
 
-Celá dôvera v systéme stojí na škole: **účty schvaľuje škola, nie anonymná registrácia.**
+Dôvera v systéme stojí na škole: **účty a deti schvaľuje škola, nie anonymná registrácia.**
 
 ---
 
-## 2. Odporúčaný tech stack
+## 2. Tech stack
 
 | Vrstva | Technológia | Poznámka |
 |---|---|---|
-| Frontend | Next.js (App Router, TypeScript) ako **PWA** | Hosting na **Vercel** |
+| Frontend | Next.js (App Router, TypeScript) ako **PWA** | Hosting na **Vercel**, `apps/web` |
 | Auth | Firebase Authentication | E-mail + overenie telefónu (SMS) |
-| Databáza | Cloud Firestore | Región **EÚ** (`eur3` alebo `europe-west`) kvôli GDPR |
-| Backend logika | Firebase Cloud Functions (TypeScript) | Generovanie/validácia QR, routing notifikácií, reporty |
-| Push notifikácie | Firebase Cloud Messaging (FCM) | Web push |
-| Súbory | Firebase Storage | Fotky profilov, vygenerované reporty |
-| Excel | `exceljs` v Cloud Function | |
-| Hardvér (voliteľné) | ESP32 + QR čítačka | Posiela naskenovaný token na HTTPS endpoint |
-| Platby (neskôr) | Stripe | Predplatné pre inštitúciu |
-| UI jazyk | Slovenčina (pripraviť i18n pre ďalšie jazyky) | |
+| Databáza | Cloud Firestore | Región **EÚ** (`eur3`) kvôli GDPR |
+| Backend logika | Firebase Cloud Functions (TypeScript, `europe-west1`) | QR, routing upozornení, zmeny stavov, reporty |
+| Push | Firebase Cloud Messaging (FCM) | Web push, nastavenie **na zariadenie** |
+| Súbory | Firebase Storage | Fotky profilov, reporty |
+| Excel | `exceljs` v Cloud Function | Neskôr |
+| Hardvér | ESP32 + čítačka QR | Neskôr; posiela token na HTTPS endpoint |
+| Platby | Stripe | Neskôr (Fáza 3) |
+| UI jazyk | Slovenčina + angličtina (`next-intl`) | Ďalší jazyk = nový prekladový súbor |
 
-> **Pozor na iOS:** web push na iPhone funguje len ak je PWA pridaná na plochu (iOS 16.4+). Pre učiteľky je spoľahlivá notifikácia kritická. V otvorených otázkach je rozhodnutie, či neskôr spraviť natívnu appku (napr. Expo / React Native).
+> **iOS:** web push funguje len ak je PWA pridaná na plochu (iOS 16.4+). Natívna appka (Expo) sa rieši až ak budú problémy.
 
 ---
 
 ## 3. Roly a oprávnenia
 
-### 3.1 Roly v inštitúcii (priraďuje riaditeľ)
+### 3.1 Platformová rola
 
 | Rola | Kód | Popis |
 |---|---|---|
-| Riaditeľ | `director` | Založí inštitúciu, schvaľuje účty, priraďuje roly, blokuje účty, vidí reporty |
-| Zástupca | `deputy` | Rovnaké práva ako riaditeľ (okrem zrušenia inštitúcie a odobratia riaditeľa) |
-| Učiteľ | `teacher` | Spravuje svoje triedy, žiakov a pridáva prvého rodiča k dieťaťu |
-| Asistent | `assistant` | Ako učiteľ, ale bez správy tried (len notifikácie a „Poslané do šatne“) |
-| Recepcia / vrátnica | `reception` | Skenuje QR, vidí **všetky** žiadosti, potvrdzuje „Odovzdané“ |
+| Admin (prevádzkovateľ, vývojár) | `admin` | **Jediný, kto vytvorí školu** a pridá jej riaditeľa. Potom má práva nad všetkými školami, ale nemusí nič robiť. Admin panel: hľadať, meniť roly, mazať používateľov, škôl a tried. Nastavuje sa serverom (custom claim), nie cez UI. |
 
-### 3.2 Roly v rodine
+### 3.2 Roly v škole (jeden používateľ má v škole jednu rolu)
+
+| Rola | Kód | Práva |
+|---|---|---|
+| Riaditeľ | `director` | Plná správa školy: schvaľuje používateľov a deti, **priraďuje roly**, vytvára triedy, priraďuje učiteľov, blokuje účty, vidí záznamy, nastavenia, čítačky |
+| Zástupca | `deputy` | Rovnaké práva ako riaditeľ okrem zrušenia školy a odobratia riaditeľa |
+| Asistent | `assistant` | **Rovnaké práva ako zástupca** (správa používateľov, tried, schvaľovanie) |
+| Učiteľ | `teacher` | Vidí **všetky triedy**, ale len vo svojich zapína/vypína upozornenia a vybavuje žiadosti. Schvaľuje deti svojej triedy. Môže byť vo viacerých triedach, **len v jednej škole** |
+| Vrátnica | `gate` | Obmedzené práva: vidí **zoznam všetkých aktívnych žiadostí** o vyzdvihnutie a potvrdzuje „Dieťa opustilo školu“ |
+| Rodič | `parent` | Vidí **iba svoje deti** v danej škole. Nevidí cudzie deti ani iné školy |
+
+Rola Zástupca, Asistent a Riaditeľ sú technicky jedna skupina „vedenie“ (`staffAdmin`) s malými rozdielmi.
+
+### 3.3 Rodina (v rámci školy)
 
 | Rola | Kód | Limit | Práva |
 |---|---|---|---|
 | Zákonný zástupca | `guardian` | **max. 2** na rodinu | Pridáva/odoberá členov rodiny, generuje QR, vidí celú históriu rodiny |
-| Člen rodiny | `member` | bez limitu | Len vidí deti a generuje QR. Nemôže nikoho pridávať/odoberať |
+| Člen rodiny | `member` | bez limitu | Len vidí deti a generuje QR |
 
-**Dôležité pravidlá:**
-- Rola sa volá **zákonný zástupca**, nie matka/otec (pokryje osamelých rodičov, pestúnov, opatrovníkov). Voliteľne si pri účte uložiť vzťah: `mother`, `father`, `grandmother`, `aunt`… (len informatívne).
-- **Zákonného zástupcu môže odobrať alebo zablokovať iba riaditeľ (alebo zástupca).** Jeden rodič nemôže odobrať druhého (rozvody, súdne rozhodnutia).
+- Zákonného zástupcu môže odobrať alebo zablokovať iba vedenie školy. Jeden rodič nemôže odobrať druhého.
 - Zákonný zástupca môže odobrať len `member`.
-
-### 3.3 Platformový admin
-
-- `superadmin` (prevádzkovateľ aplikácie) schvaľuje novo založené inštitúcie, aby nevznikali falošné školy.
 
 ---
 
 ## 4. Onboarding a väzby
 
 ```
-Superadmin ─ schváli ─▶ Inštitúciu (založil Riaditeľ)
-Riaditeľ ─ schváli + priradí rolu ─▶ Učiteľ / Asistent / Recepcia / Zástupca
-Učiteľ ─ založí ─▶ Triedu ─ zapíše ─▶ Deti
-Učiteľ ─ pridá k dieťaťu ─▶ 1. zákonného zástupcu (pozvánka e-mailom/SMS)
-1. zákonný zástupca ─ pozve ─▶ 2. zákonného zástupcu
-Zákonní zástupcovia ─ pozvú ─▶ Členov rodiny (babka, teta, ujo…)
+Admin ─ vytvorí ─▶ Školu ─ pridá ─▶ Riaditeľa (pozvánka e-mailom)
+Riaditeľ / Zástupca / Asistent ─ schvália + priradia rolu ─▶ ostatných zamestnancov
+Riaditeľ / Zástupca / Asistent ─ vytvoria ─▶ Triedy ─ priradia ─▶ Učiteľov
+Rodič ─ zadá kód školy ─▶ schválenie účtu ─▶ pridá dieťa (meno + trieda) ─▶ schválenie dieťaťa
 ```
 
 ### 4.1 Registrácia používateľa
-- Meno, priezvisko, **funkčný e-mail** (overenie e-mailom), **telefón** (overenie SMS kódom).
-- Profilová fotka – **odporúčaná** (vrátnici a učiteľke pomáha pri overení). Rozhodnúť, či povinná (viď otvorené otázky).
-- Súhlas so spracovaním osobných údajov (GDPR).
+- Meno, priezvisko, **overený e-mail**, **overený telefón (SMS)**, súhlas s GDPR. Fotka je voliteľná (viď 14.2).
+- Nový používateľ **nemá žiadne možnosti**, kým nie je v škole. Vidí len obrazovku **„Pripojiť sa ku škole“** (zadanie kódu školy) a kontakt: hlavne **škola**, ako **záloha menším písmom e-mail vývojára**. E-mail sa berie z konfigurácie (`NEXT_PUBLIC_SUPPORT_EMAIL`), nie je v kóde.
 
-### 4.2 Pripojenie učiteľov
-- Učiteľ sa zaregistruje a zadá **kód inštitúcie** (alebo klikne na pozvánku od riaditeľa).
-- Účet je v stave `pending`, kým ho riaditeľ neschváli a nepriradí rolu.
+### 4.2 Pripojenie do školy
+- Používateľ zadá **kód školy**, ktorý poskytla škola. Vznikne žiadosť (`pending`).
+- Schvaľuje **riaditeľ, zástupca alebo asistent**. Pri zamestnancoch **musia priradiť rolu** (`teacher`, `assistant`, `deputy`, `gate`). Pri rodičoch sa priradí `parent`.
+- Po schválení rodič vidí zatiaľ len možnosť **pridať dieťa**.
+- Ak žiadosť nikto neschváli, **ostáva v stave `pending`** (nevyprší). Čakajúci používateľ môže škole **poslať e-mailom pripomienku s upozornením na čakajúce žiadosti** (obmedziť počet, napr. 1 pripomienka za 24 hodín).
 
-### 4.3 Pridanie rodiča k dieťaťu
-- Učiteľ pri dieťati zadá e-mail **alebo** telefón rodiča → odošle sa pozvánka.
-- Ak už účet s týmto e-mailom/telefónom existuje, pozvánka sa zobrazí v appke. Ak nie, po registrácii sa automaticky spáruje.
-- Rodič pozvánku **potvrdí** → vznikne (alebo sa použije existujúca) **Rodina** a stane sa jej zákonným zástupcom.
-- Súrodenci v tej istej inštitúcii patria do **jednej rodiny**. Ak učiteľ pridá k ďalšiemu dieťaťu rodiča, ktorý už rodinu má, dieťa sa pridá do existujúcej rodiny.
+### 4.3 Dieťa a rodina
+- Rodič zadá **meno dieťaťa a triedu** (voľba zo zoznamu tried školy). Počet detí nie je obmedzený. Platí pre jednu školu; v ďalšej škole to rodič zopakuje.
+- Dieťa je `pending`, kým ho **neschváli učiteľ danej triedy, vedenie alebo asistent** (potvrdia, že ide o jeho dieťa).
+- Po schválení prvého dieťaťa vznikne **rodina** s rodičom ako zákonným zástupcom. Súrodenci patria do jednej rodiny.
+- 1. zákonný zástupca pozve 2. zákonného zástupcu a členov rodiny (e-mail/telefón + vzťah). Pozvaný sa musí v škole pripojiť rovnakým postupom (kód školy) alebo cez pozvánku.
+- **Ďalších členov rodiny (a 2. zákonného zástupcu) schvaľuje učiteľ** dieťaťa. Právo schváliť majú aj vedenie a asistent, nemusí to byť riaditeľ.
 
-### 4.4 Pozvanie členov rodiny
-- Zákonný zástupca zadá e-mail/telefón a vzťah (napr. babka).
-- Pozvaný sa zaregistruje/potvrdí → stáva sa `member` (alebo `guardian`, ak je to 2. zákonný zástupca a miesto je voľné).
+### 4.4 Viac škôl
+- Jeden účet môže byť rodičom vo viacerých školách (väzba používateľa na školy, nie 1:1). Zamestnanec je len v jednej škole. UI na prepínanie škôl až vo Fáze 3, dátový model to umožňuje od začiatku.
 
 ---
 
-## 5. Triedy, SKD a školský rok
+## 5. Triedy
 
-### 5.1 Triedy (skupiny)
-- Učiteľ založí triedu: názov (napr. `2.A`, `Motýliky`), voliteľne `gradeNumber` (2) a `letter` (A).
-- Učiteľ sa môže priradiť do **viacerých tried**. Do triedy sa môže priradiť viac učiteľov a asistentov.
-- Učiteľ zapisuje mená žiakov do triedy (meno, priezvisko; voliteľne fotka dieťaťa).
+- Triedu vytvára **riaditeľ, zástupca alebo asistent**. Názov je **voľný text, nesmie byť prázdny** (napr. `1A`, `SKD-3B`).
+- Učiteľov (a asistentov) do tried priraďuje vedenie. Učiteľ môže byť vo viacerých triedach, v triede môže byť viac učiteľov.
+- Učiteľ vidí všetky triedy (len na čítanie), upozornenia mení **len vo svojich**.
+- SKD je zatiaľ len pomenovanie triedy. Samostatný prepínač „služba SKD“ a viac SKD skupín až neskôr (Fáza 3).
 
-### 5.2 Prepínače učiteľa
-- **Notifikácie zap/vyp**: keď nie je v službe, vypne si ich.
-- **Služba SKD zap/vyp**: učiteľka, ktorá má poobede službu v zbernej triede, si zapne SKD.
+### 5.1 Upozornenia (per zariadenie)
+- Zapnutie/vypnutie upozornení sa nastavuje **na každom zariadení zvlášť** (každé zariadenie má vlastný FCM token a vlastné nastavenie).
+- Pri žiadosti o vyzdvihnutie dieťaťa z triedy X dostanú push **učitelia a asistenti triedy X**, ktorí majú aspoň na jednom zariadení upozornenia zapnuté.
+- Ak nikto upozornenie nedostal, žiadosť je zvýraznená pre vedenie ako „Nikto neprijal“ (Fáza 2: eskalácia po N minútach).
 
-### 5.3 Pravidlo routovania notifikácií
-Pri naskenovaní QR pre dieťa z triedy X:
-1. Ak má **aspoň jeden** člen inštitúcie zapnuté **SKD** (a notifikácie) → notifikácia ide **všetkým so zapnutým SKD**.
-2. Inak → notifikácia ide **učiteľom a asistentom triedy X**, ktorí majú zapnuté notifikácie.
-3. **Recepcia vidí vždy všetky žiadosti** (nie ako push, ale na svojej obrazovke v reálnom čase).
-4. Ak podľa bodov 1–2 nedostal notifikáciu **nikto** → žiadosť sa na recepcii zvýrazní ako **„Nikto neprijal – upozornite učiteľa“**.
-
-> Neskôr možné rozšírenie: viac SKD skupín (napr. SKD 1.–2. ročník, SKD 3.–4. ročník).
-
-### 5.4 Eskalácia
-- Ak žiadosť nikto nepotvrdí do **N minút** (default 3, nastaviteľné riaditeľom) → opakovaná notifikácia rovnakým príjemcom a zvýraznenie na recepcii.
-
-### 5.5 Nový školský rok (1. septembra)
-- Naplánovaná Cloud Function **1. 9. o 02:00** (čas Europe/Bratislava):
-  - Triedy s `gradeNumber`: číslo **+1**, písmeno ostáva (`2.A` → `3.A`). Učiteľ môže triedu následne **premenovať** (napr. `5.V` → `6.C`).
-  - Triedy s `gradeNumber == maxGrade` inštitúcie (ZŠ: 9, nastaviteľné) sa **archivujú**; deti sa deaktivujú a ich rodiny sa odpoja (ak nemajú iné aktívne dieťa).
-  - Triedy bez `gradeNumber` (škôlka: `Motýliky`) sa neposúvajú.
-- Po posune dostanú učitelia úlohu **„Skontrolujte zoznam žiakov“** (pribudli / odišli).
-- Prváci: učiteľ založí novú prázdnu triedu, zapíše žiakov a pridá rodičov.
-- Riaditeľ musí mať možnosť posun **spustiť ručne aj vrátiť** (pre prípad chyby).
+### 5.2 Nový školský rok
+Posun tried 1. septembra, archivácia a vrátenie sú až Fáza 2 (pravidlá ako v predošlej verzii: číslo triedy +1, najvyšší ročník sa archivuje, ručné spustenie aj vrátenie riaditeľom).
 
 ---
 
@@ -143,240 +129,197 @@ Pri naskenovaní QR pre dieťa z triedy X:
 ```mermaid
 stateDiagram-v2
     [*] --> created: rodič klikne „Vyzdvihnúť“
-    created --> expired: 30 s bez skenu
+    created --> expired: 3 min bez skenu
     created --> cancelled: rodič zruší
-    created --> scanned: QR naskenovaný na vrátnici
-    scanned --> sent_to_locker: učiteľka „Poslané do šatne“
-    scanned --> handed_over: vrátnica „Odovzdané“ (aj bez potvrdenia učiteľky)
-    sent_to_locker --> handed_over: vrátnica „Odovzdané“
+    created --> scanned: QR naskenovaný čítačkou
+    scanned --> sent_to_locker: učiteľ „Poslané do šatne“
+    sent_to_locker --> handed_over: vrátnica „Dieťa opustilo školu“
+    scanned --> handed_over: vrátnica „Dieťa opustilo školu“ (učiteľ nepotvrdil)
     expired --> [*]
     cancelled --> [*]
     handed_over --> [*]
 ```
 
 ### 6.2 Generovanie QR (bezpečnosť)
-- QR sa generuje **až po kliknutí** na „Vyzdvihnúť …“, nie je statický.
-- QR obsahuje **iba náhodný, podpísaný token** (nie meno dieťaťa ani ID používateľa v čitateľnej forme).
-- Platnosť **30 sekúnd** (konfigurovateľné), **jednorazový** – po naskenovaní alebo expirácii neplatí.
-- Po expirácii môže rodič jedným ťuknutím vygenerovať nový.
-- Token vytvára a overuje **výhradne Cloud Function** (nie klient).
-- QR sa dá vygenerovať len ak je používateľ prihlásený, účet je aktívny a nie je zablokovaný.
+- QR sa generuje **až po kliknutí**, nie je statický.
+- QR obsahuje **iba náhodný, podpísaný token** (žiadne meno ani ID v čitateľnej forme).
+- Platnosť **3 minúty** (konfigurovateľné v nastaveniach školy), **jednorazový**.
+- Token vytvára a overuje **výhradne Cloud Function**. QR sa vygeneruje len pre prihláseného, aktívneho, nezablokovaného používateľa schváleného v škole.
+- Rate-limit: max. 10 QR za minútu na používateľa.
 
 ### 6.3 Výber detí
-- Obrazovka rodiča: **„Vyzdvihnúť všetkých“**, potom tlačidlo pre každé dieťa (**„Vyzdvihnúť Lukáš“**, **„Vyzdvihnúť Ema“**…).
 - „Vyzdvihnúť všetkých“ = **jeden QR**, ktorý vytvorí žiadosť pre každé dieťa (spoločné `batchId`). Každé dieťa sa routuje podľa svojej triedy.
+- Tlačidlo pre každé dieťa zvlášť („Vyzdvihnúť Lukáš“).
 
 ### 6.4 Konflikty
-- Ak pre dieťa už existuje aktívna žiadosť (`created`, `scanned`, `sent_to_locker`) od iného člena rodiny, ďalší člen vidí: **„Lukáša práve vyzdvihuje Mama (od 14:32)“** a nemôže vytvoriť ďalšiu.
-- Zablokovanie účtu **okamžite zneplatní** všetky jeho aktívne QR a žiadosti.
+- Ak pre dieťa už existuje aktívna žiadosť od iného člena rodiny, ďalší člen uvidí „Lukáša práve vyzdvihuje Mama (od 14:32)“ a nemôže vytvoriť ďalšiu.
+- Zablokovanie účtu okamžite zneplatní jeho aktívne QR a žiadosti.
 
-### 6.5 Skenovanie
-Dve podporované cesty (obe volajú rovnakú Cloud Function `scanPickupToken`):
-1. **Tablet recepcie** – skenovanie kamerou priamo v PWA.
-2. **ESP32 čítačka** – naskenovaný reťazec pošle HTTPS POST na endpoint s **API kľúčom zariadenia** (zariadenie je registrované k inštitúcii riaditeľom; kľúč je možné zrušiť).
+### 6.5 Skenovanie (ESP32 čítačka, neskôr)
+- Čítačka s ESP32 pošle naskenovaný reťazec HTTPS POST na endpoint Cloud Function `scanPickupToken` s **API kľúčom zariadenia**.
+- Čítačky registruje vedenie školy alebo admin (názov, kľúč uložený ako hash, možnosť zrušiť kľúč).
+- Do dodania hardvéru: **testovací endpoint v emulátore**, ktorý sken nasimuluje.
 
-Po úspešnom skene sa na tablete recepcie hneď zobrazí: **fotka a meno osoby**, ktorá prišla, **meno dieťaťa, trieda**, čas.
+### 6.5a Dieťa odišlo bez potvrdenia učiteľa
+- Keď vrátnica pri prechode dieťaťa potvrdí „Dieťa opustilo školu“, žiadosť **zmizne z aktívnej fronty** (aj keď učiteľ „Poslané do šatne“ nepotvrdil).
+- V zázname ostane príznak **„opustenie triedy nepotvrdené“** (`teacherUnconfirmed: true`), aby bolo vidno, že učiteľ krok nepotvrdil. V reporte sa také riadky zvýraznia.
+- Vrátnica vidí **všetky** aktívne žiadosti (aj tie, pri ktorých učiteľ ešte nepotvrdil, označené „Učiteľ ešte nepotvrdil“) a každú potvrdí rovnakým tlačidlom.
 
----
-
-## 7. Obrazovky
-
-### 7.1 Rodič / člen rodiny
-1. **Registrácia / prihlásenie** (e-mail + SMS overenie).
-2. **Domov**: „Vyzdvihnúť všetkých“ + tlačidlo pre každé dieťa (meno, trieda, inštitúcia).
-3. **QR obrazovka**: veľký QR, odpočet 30 s, stav v reálnom čase („Čaká na sken“ → „Učiteľka posiela dieťa do šatne“ → „Odovzdané“), tlačidlo Zrušiť / Nový kód.
-4. **Rodina** (len `guardian` môže upravovať): zoznam členov so vzťahom, pozvať člena, odobrať člena (okrem druhého zákonného zástupcu).
-5. **História** (`guardian` vidí celú rodinu, `member` len svoje): kto vygeneroval kód, kedy, kedy odovzdané.
-6. **Profil**: fotka, telefón, odhlásenie, zmazanie účtu.
-
-### 7.2 Učiteľ / asistent
-1. **Notifikácie (hlavná obrazovka)**: zoznam aktívnych žiadostí – meno dieťaťa, trieda, kto prišiel (fotka + meno), čas skenu. Tlačidlo **„Poslané do šatne“**. Po „Poslané do šatne“ položka ostane sivá, **zmizne po „Odovzdané“**.
-2. **Prepínače** navrchu: Notifikácie zap/vyp, **SKD zap/vyp**.
-3. **Moje triedy**: založiť triedu, priradiť sa / odhlásiť sa z triedy, premenovať.
-4. **Detail triedy**: zoznam žiakov, pridať/odobrať žiaka, pri žiakovi pridať zákonného zástupcu (pozvánka), vidieť pripojenú rodinu (len na čítanie).
-
-### 7.3 Recepcia / vrátnica (tablet, landscape)
-1. **Skener** (kamera) vždy aktívny v jednej časti obrazovky.
-2. **Zoznam všetkých aktívnych žiadostí** v reálnom čase: dieťa, trieda, fotka a meno osoby, čas skenu, stav (čaká na učiteľku / v šatni), zvýraznenie „Nikto neprijal“ a eskalácie.
-3. Tlačidlo **„Odovzdané“** pri každej položke.
-4. Zvukový signál pri novom skene.
-
-### 7.4 Riaditeľ / zástupca
-1. **Žiadosti o pripojenie**: schváliť a priradiť rolu (`teacher`, `assistant`, `reception`, `deputy`), zamietnuť.
-2. **Používatelia**: zoznam, zmena roly, **blokovanie** (s poznámkou, napr. „rozhodnutie súdu“), odblokovanie.
-3. **Rodiny**: prehľad, odobratie / zablokovanie zákonného zástupcu.
-4. **Triedy**: prehľad, ručný posun školského roka / návrat.
-5. **Reporty**: stiahnutie mesačného Excelu, export za ľubovoľné obdobie.
-6. **Nastavenia**: názov, typ (MŠ/ZŠ), `maxGrade`, platnosť QR, čas eskalácie, doba uchovávania záznamov, registrácia ESP32 zariadení.
+### 6.6 Záznamy
+Pri každej žiadosti sa zapisuje: kto vyžiadal (QR) a kedy, čas skenu, **ktorý učiteľ** uvoľnil dieťa z triedy a kedy, **kto na vrátnici** potvrdil prechod a kedy. Ak učiteľ krok nepotvrdil, záznam to uvádza (`teacherUnconfirmed`).
 
 ---
 
-## 8. Dátový model (Firestore – návrh)
+## 7. Obrazovky a vzhľad
+
+### 7.1 Vzhľad
+- Moderný **čierno-sivý** dizajn: plynulý vertikálny prechod **zospodu hore od čiernej cez odtiene sivej**. **Zelená je len akcent** (tlačidlá, aktívna položka, prepínače). Tokeny sú v `docs/mockup.html`.
+- **Ľavé menu** (roletové) podľa roly, dole rozbaľovací profil. Na mobile sa menu zmení na horný pás.
+- Všetky texty cez i18n (SK + EN).
+
+### 7.2 Po roliach
+- **Neprihlásený:** úvodná stránka s prihlásením a vytvorením konta.
+- **Admin:** Školy (vytvoriť školu a pozvať riaditeľa), Používatelia (hľadať, meniť rolu, zmazať), Záznamy. Admin panel platí aj pre školy a triedy.
+- **Riaditeľ / zástupca / asistent:** Žiadosti o vyzdvihnutie, Schvaľovanie (zamestnanci s výberom roly, rodičia, deti), Triedy (vytvoriť, priradiť učiteľov), Používatelia, Záznamy, Nastavenia a čítačky.
+- **Učiteľ:** **Žiadosti o vyzdvihnutie sú v obrazovke Trieda** (pri svojej triede, záložky **„Čaká na vás“** a **„Dieťa opustilo triedu“**; po „Poslané do šatne“ položka zosivie a zmizne po odovzdaní vrátnicou). Triedy: všetky viditeľné, vlastné zvýraznené s prepínačom upozornení pre toto zariadenie. Profil (zmena mena a telefónu).
+- **Vrátnica (tablet):** **zoznam všetkých aktívnych žiadostí** (dieťa, trieda, kto vyzdvihuje, stav: čaká na učiteľa / v šatni) s tlačidlom **„Dieťa opustilo školu“**. Po potvrdení položka zmizne z fronty, v zázname ostane.
+- **Rodič:** Moje deti (pridať dieťa), Vyzdvihnúť (QR s odpočtom 3:00, stav v reálnom čase), História. Nový rodič vidí len „Pripojiť sa ku škole“.
+
+---
+
+## 8. Dátový model (Firestore, návrh)
 
 ```
 users/{uid}
   firstName, lastName, email, emailVerified, phone, phoneVerified,
-  photoUrl?, fcmTokens[], createdAt
+  photoUrl?, locale, schoolIds[], createdAt
+users/{uid}/devices/{deviceId}
+  fcmToken, notificationsEnabled, platform, updatedAt
 
-institutions/{instId}
-  name, type: 'MS' | 'ZS' | 'SKD', maxGrade?, status: 'pending'|'active'|'suspended',
-  settings: { qrTtlSeconds: 30, escalationMinutes: 3, retentionMonths: 12 },
-  joinCode, createdBy, createdAt
-
-institutions/{instId}/members/{uid}
-  role: 'director'|'deputy'|'teacher'|'assistant'|'reception',
-  status: 'pending'|'active'|'blocked',
-  classIds[], notificationsEnabled: bool, skdActive: bool,
-  blockedReason?, updatedAt
-
-institutions/{instId}/classes/{classId}
-  name, gradeNumber?, letter?, schoolYear ('2026/2027'),
-  staffIds[], archived: bool, createdAt
-
-institutions/{instId}/children/{childId}
-  firstName, lastName, photoUrl?, classId, familyId?, active: bool
-
-institutions/{instId}/families/{familyId}
+schools/{schoolId}
+  name, type?, status: 'active'|'suspended', joinCode,
+  settings: { qrTtlSeconds: 180, escalationMinutes: 3, retentionMonths: 12, photoRequiredForQr: false },
+  createdBy (admin), createdAt
+schools/{schoolId}/members/{uid}
+  role: 'director'|'deputy'|'assistant'|'teacher'|'gate'|'parent',
+  status: 'pending'|'active'|'blocked', requestedAt, approvedBy?, blockedReason?
+schools/{schoolId}/classes/{classId}
+  name (non-empty), teacherIds[], archived, createdBy, createdAt
+schools/{schoolId}/children/{childId}
+  firstName, lastName, classId, familyId?, status: 'pending'|'active', addedBy, approvedBy?
+schools/{schoolId}/families/{familyId}
   guardianIds[] (max 2), memberIds[], childIds[]
-institutions/{instId}/families/{familyId}/people/{uid}
-  role: 'guardian'|'member', relation?, addedBy, addedAt, status: 'active'|'blocked'
-
-institutions/{instId}/invites/{inviteId}
-  type: 'guardian'|'member'|'staff', email?, phone?, childId?, familyId?,
-  invitedBy, status: 'pending'|'accepted'|'revoked', expiresAt
-
-institutions/{instId}/pickupRequests/{requestId}
-  childId, classId, familyId, batchId,
-  requestedBy, requestedAt,
+schools/{schoolId}/families/{familyId}/people/{uid}
+  role: 'guardian'|'member', relation?, addedBy, addedAt, status
+schools/{schoolId}/invites/{inviteId}
+  type: 'staff'|'guardian'|'member', email?, phone?, familyId?, invitedBy, status, expiresAt
+schools/{schoolId}/pickupRequests/{requestId}
+  childId, classId, familyId, batchId, requestedBy, requestedAt,
   tokenHash, tokenExpiresAt,
   status: 'created'|'expired'|'cancelled'|'scanned'|'sent_to_locker'|'handed_over',
-  scannedAt?, scannedBy? (uid alebo deviceId),
-  notifiedUserIds[], routedVia: 'skd'|'class'|'none',
-  sentToLockerBy?, sentToLockerAt?,
-  handedOverBy?, handedOverAt?,
-  escalatedAt?
-
-institutions/{instId}/devices/{deviceId}
+  scannedAt?, readerId?, notifiedUserIds[], teacherUnconfirmed?: bool,
+  sentToLockerBy?, sentToLockerAt?, handedOverBy?, handedOverAt?
+schools/{schoolId}/readers/{readerId}
   name, apiKeyHash, active, createdBy
-
-institutions/{instId}/auditLog/{id}
+schools/{schoolId}/auditLog/{id}
   action, actorId, targetId, details, createdAt
 ```
 
-> Mená a stavy si Claude Code môže upraviť, ale **zachovaj logiku** (max. 2 guardians, server-side tokeny, audit).
+> Mená si môže Claude Code upraviť, ale **zachovaj logiku**: max. 2 guardians, tokeny len na serveri a len ako hash, audit, izolácia škôl.
 
 ---
 
 ## 9. Bezpečnosť
 
-- **Firestore Security Rules** pre každú kolekciu podľa rolí v sekcii 3. Rodič nikdy nevidí deti ani rodiny iných ľudí.
-- Všetky citlivé operácie (generovanie/validácia QR, zmena stavov, blokovanie, pridanie zákonného zástupcu, posun roka) **iba cez Cloud Functions**.
-- Tokeny v DB len ako **hash**; jednorazové; krátka platnosť.
-- Rate-limit generovania QR (napr. max. 10 za minútu na používateľa).
-- Všetky zmeny rolí, blokovania a odobratia sa zapisujú do `auditLog`.
-- Testy Security Rules v **Firebase Emulator Suite**.
+- **Firestore Security Rules** podľa rolí z kapitoly 3. Rodič nikdy nevidí deti, rodiny ani žiadosti iných ľudí. Člen jednej školy nič nevidí v inej škole.
+- Citlivé operácie (QR, zmeny stavov, schvaľovanie, blokovanie, vytvorenie školy) **iba cez Cloud Functions**. Rolu `admin` nastavuje server.
+- Tokeny v DB len ako **hash**, jednorazové, krátka platnosť. API kľúče čítačiek len ako hash.
+- Všetky zmeny rolí, schválenia, blokovania a odobratia sa zapisujú do `auditLog`.
+- Testy Security Rules a Functions v **Firebase Emulator Suite**.
 
 ---
 
-## 10. Report (Excel)
+## 10. Report (Excel), neskôr
 
-- **Jeden riadok = jedno vyzdvihnutie jedného dieťaťa.**
-- Generuje sa automaticky **1. deň v mesiaci** za predchádzajúci mesiac, uloží sa do Storage a riaditeľ ho stiahne v appke. Riaditeľ môže kedykoľvek exportovať aj vlastné obdobie.
-
-| Dátum | Dieťa | Trieda | Kto vyžiadal (QR) | Vzťah | Čas skenu | Učiteľka (šatňa) | Čas | Recepcia (odovzdané) | Čas odovzdania | Stav |
-|---|---|---|---|---|---|---|---|---|---|---|
-
-- Zvýrazniť riadky, kde je **sken bez odovzdania** alebo **odovzdanie bez potvrdenia učiteľky**.
-- Voliteľne druhý hárok: súhrn za dieťa (počet vyzdvihnutí, kto najčastejšie).
-
----
+Jeden riadok = jedno vyzdvihnutie jedného dieťaťa: dátum, dieťa, trieda, kto vyžiadal, čas skenu, učiteľ a čas, vrátnica a čas, stav. Mesačne automaticky a export za ľubovoľné obdobie. Zvýrazniť riadky bez potvrdenia učiteľa alebo vrátnice.
 
 ## 11. GDPR
 
-- Dáta v regióne EÚ.
-- Minimalizácia: o dieťati len meno, priezvisko, trieda, voliteľne fotka.
+- Dáta v regióne EÚ. Minimalizácia: o dieťati meno, priezvisko, trieda, voliteľne fotka.
 - Súhlas pri registrácii, dostupné zásady ochrany osobných údajov.
-- Používateľ môže zmazať svoj účet (záznamy o vyzdvihnutí ostávajú anonymizované do konca doby uchovávania).
-- Záznamy o vyzdvihnutí sa mažú po `retentionMonths` (default 12, nastaviteľné riaditeľom).
+- Používateľ môže zmazať účet (záznamy ostávajú anonymizované do konca doby uchovávania). Záznamy sa mažú po `retentionMonths` (default 12).
 
 ---
 
 ## 12. Fázy vývoja
 
 ### Fáza 1 – MVP
-- [ ] Projekt: Next.js PWA + Firebase (Auth, Firestore, Functions, FCM), deploy Vercel
+- [x] Základ projektu: Next.js PWA + Firebase konfigurácia, Vercel
 - [ ] Registrácia (e-mail + SMS), profil
-- [ ] Inštitúcia, schválenie superadminom, pripájanie zamestnancov, priradenie rolí
-- [ ] Triedy, žiaci, pozvánka zákonného zástupcu
-- [ ] Rodina: 2. zákonný zástupca, členovia, odoberanie podľa pravidiel
-- [ ] Generovanie QR (30 s, jednorazový), „Vyzdvihnúť všetkých“
-- [ ] Skenovanie na tablete recepcie (kamera)
-- [ ] Routovanie notifikácií (trieda + SKD + recepcia), „Poslané do šatne“, „Odovzdané“
-- [ ] Blokovanie účtov riaditeľom
-- [ ] História pre rodiča
-- [ ] Security Rules + testy v emulátore
+- [ ] Admin vytvorí školu a riaditeľa, kód školy, pripojenie používateľov, schvaľovanie a priraďovanie rolí
+- [ ] Triedy a priradenie učiteľov
+- [ ] Rodič: pridanie detí, schválenie detí, rodina (2. zákonný zástupca, členovia)
+- [ ] QR (3 min, jednorazový), „Vyzdvihnúť všetkých“, testovací sken v emulátore
+- [ ] Upozornenia per zariadenie, „Poslané do šatne“, vrátnica „Dieťa opustilo školu“
+- [ ] Blokovanie účtov, História, záznamy
+- [ ] Security Rules + testy v emulátore, vzhľad podľa náhľadu
 
 ### Fáza 2
-- [ ] Mesačný Excel report + export obdobia
-- [ ] Eskalácia nepotvrdených žiadostí
-- [ ] Automatický posun školského roka + ručné spustenie/návrat
 - [ ] ESP32 čítačka (registrácia zariadení, endpoint)
+- [ ] Mesačný Excel report + export
+- [ ] Eskalácia nepotvrdených žiadostí
+- [ ] Posun školského roka
 - [ ] Audit log v administrácii
 
 ### Fáza 3
-- [ ] Stripe predplatné pre inštitúcie
-- [ ] Viac SKD skupín
-- [ ] Rodina s deťmi vo viacerých inštitúciách (MŠ + ZŠ)
-- [ ] Prípadne natívna appka (spoľahlivejšie notifikácie na iOS)
+- [ ] Stripe predplatné pre školy
+- [ ] SKD skupiny a prepínač služby
+- [ ] UI na prepínanie škôl pre rodiča
+- [ ] Prípadne natívna appka
 
 ---
 
-## 13. Otvorené otázky (Claude Code: opýtaj sa pred začatím)
+## 13. Otvorené otázky
 
-1. **PWA alebo natívna appka** pre učiteľov (spoľahlivosť push na iOS)?
-2. Je **fotka používateľa povinná** pre rodičov a členov rodiny?
-3. Kto platí (škola / zriaďovateľ / rodičia) – ovplyvní Stripe model.
-4. Má sa evidovať aj **ranný príchod** (dochádzka), alebo len vyzdvihnutie?
-5. Majú mať rodičia **jeden účet pre viac inštitúcií** (dieťa v MŠ, súrodenec v ZŠ)?
-6. Názov aplikácie a doména.
+1. Fotka používateľa: zatiaľ voliteľná (viď 14.2).
+2. Kto platí (škola / zriaďovateľ / rodičia), až pri Stripe.
+3. Eskalácia: ak žiadosť nikto nepotvrdí, kedy a komu sa pripomenie (Fáza 2, čas nastaviteľný v škole).
 
 ---
 
-## 14. Pokyny pre Claude Code
+## 14. Rozhodnutia majiteľa (majú prednosť)
 
-- Najprv si prečítaj celý dokument, potom navrhni **architektúru a plán Fázy 1** a počkaj na schválenie.
-- Píš v **TypeScripte**, UI texty **po slovensky** (cez i18n súbory).
-- Každú Cloud Function a Security Rules pokry testami (Emulator Suite).
-- Pri nejasnostiach sa pýtaj, nevymýšľaj obchodné pravidlá.
-- Udržuj `CLAUDE.md` s príkazmi na build/test/deploy a odkazom na tento `SPEC.md`.
+1. **PWA**, nie natívna appka (Expo až pri problémoch s push na iOS).
+2. **Fotka** je zatiaľ voliteľná. Prepínač „fotka povinná pre vygenerovanie QR“ v nastaveniach školy (default vypnuté), meniteľný bez zmeny kódu.
+3. **Platby / Stripe** až Fáza 3. Nič z platieb teraz neimplementovať.
+4. **Dochádzka (ranný príchod): nie**, len vyzdvihnutie.
+5. **Jeden účet pre viac škôl** (rodič): dátový model to umožňuje, UI neskôr. **Učiteľ len v jednej škole.**
+6. **Názov:** BodyGuard, zatiaľ Vercel doména zadarmo.
+7. **Jazyky:** slovenčina + angličtina od začiatku, `next-intl`, jazyk volí používateľ (default podľa prehliadača).
+8. **Admin** je jediný, kto vytvára školy. **Asistent** má práva zástupcu. **Vrátnica** je samostatná obmedzená rola.
+9. **QR platí 3 minúty.** Skenuje ho **externá ESP32 čítačka** (neskôr).
+10. **Upozornenia sú per zariadenie.**
+11. **Pripojenie kódom školy**, schválenie vedením; deti pridáva rodič a **schvaľuje ich učiteľ/vedenie**.
+12. **Vzhľad:** čierno-sivý prechod, zelený akcent, ľavé menu (`docs/mockup.html`).
+13. Neschválená žiadosť o pripojenie ostáva `pending` a používateľ môže škole poslať e-mailovú pripomienku o čakajúcich žiadostiach.
+14. Excel report a mazanie záznamov po 12 mesiacoch: neskôr.
+15. Žiadosti o vyzdvihnutie sú v obrazovke Trieda a vrátnica má zoznam všetkých žiadostí. Ak vrátnica potvrdí odchod dieťaťa bez potvrdenia učiteľa, položka zmizne z aktívnej fronty a v zázname ostane „opustenie triedy nepotvrdené“.
+16. Ďalších členov rodiny schvaľuje učiteľ (nemusí riaditeľ).
+17. Kontakt na obrazovke „Pripojiť sa ku škole“: hlavne škola, e-mail vývojára ako záloha menším písmom (z konfigurácie).
 
----
-
-## 15. Rozhodnutia majiteľa (majú prednosť pred zvyškom dokumentu)
-
-Odpovede na otvorené otázky z kapitoly 13:
-
-1. **PWA**, nie natívna appka. Natívnu (Expo) riešime až ak budú problémy s push na iOS.
-2. **Fotka používateľa je zatiaľ voliteľná.** V nastaveniach inštitúcie bude prepínač „fotka povinná pre vygenerovanie QR“ (default: vypnuté). Keď je zapnutý a používateľ nemá fotku, QR sa nevygeneruje a appka ho vyzve na nahratie fotky. Pravidlo sa musí dať zmeniť bez zmeny kódu.
-3. **Platby / Stripe:** odložené, až po otestovaní appky (Fáza 3). Nič z platieb teraz neimplementovať.
-4. **Dochádzka (ranný príchod):** nie, len vyzdvihnutie.
-5. **Jeden účet pre viac inštitúcií:** áno. Používateľ (rodič) má jeden účet a môže byť v rodinách vo viacerých inštitúciách. Dátový model to musí umožniť od začiatku (väzba používateľa na inštitúcie, nie 1:1). UI na prepínanie inštitúcií až vo Fáze 3.
-6. **Názov:** BodyGuard. Doména zatiaľ nie je, dopíše sa neskôr. Zatiaľ stačí Vercel doména zadarmo.
-
-**Jazyky:** aplikácia je od začiatku **dvojjazyčná (slovenčina + angličtina)** a musí byť pripravená na pridanie ďalšieho jazyka bez zmeny kódu (len nový prekladový súbor). Všetky texty UI, notifikácií, e-mailov/SMS a Excel reportov idú cez i18n. Odporúčaná knižnica: `next-intl`. Jazyk si volí používateľ v profile; default podľa prehliadača.
-
-## 16. Infraštruktúra
+## 15. Infraštruktúra
 
 - **GitHub:** https://github.com/TifexLab/bodyguard (vetva `main`)
-- **Vercel:** napojený na GitHub repozitár (frontend `apps/web`).
+- **Vercel:** napojený na repozitár, frontend `apps/web` (Root Directory `apps/web`).
 - **Firebase / Google Cloud projekt ID:** `bodyguard-5a327` (región EÚ, Firestore `eur3`).
-- Vývoj najprv **lokálne s Firebase Emulator Suite** (Auth, Firestore, Functions, Storage). Ostré nasadenie až keď to majiteľ povie.
+- Vývoj najprv **lokálne s Firebase Emulator Suite**. Ostré nasadenie až keď to majiteľ povie.
 - Prístupy (service account JSON) sú v premennej prostredia `GOOGLE_APPLICATION_CREDENTIALS_JSON`. **Nikdy ich neukladaj do repozitára ani do výstupov.** Do `.gitignore` patria `.env*`, kľúče a `serviceAccount*.json`.
-- Navrhovaná štruktúra: `apps/web` (Next.js PWA), `functions` (Cloud Functions), `firestore.rules`, `firestore.indexes.json`, `firebase.json`, `CLAUDE.md`, `SPEC.md`.
+- Štruktúra: `apps/web`, `functions`, `firestore.rules`, `firestore.indexes.json`, `firebase.json`, `docs/`, `CLAUDE.md`, `SPEC.md`.
 
-## 17. Ako začať (pre Claude Code)
+## 16. Pokyny pre Claude Code
 
-1. Prečítaj celý tento dokument vrátane kapitol 15 a 16.
-2. Kapitolu 13 už netreba rozoberať, je zodpovedaná v kapitole 15. Navrhni stručný plán Fázy 1 a pokračuj podľa neho krok po kroku (základ projektu → inštitúcie a roly → triedy, žiaci, rodiny → QR a skenovanie → notifikácie a obrazovky → Security Rules a testy).
-3. Vytvor `CLAUDE.md` s príkazmi na build, test a deploy a odkazom na tento súbor.
-4. Komunikuj s majiteľom po slovensky. Kód a komentáre v angličtine.
+- Komunikácia s majiteľom po slovensky, kód a komentáre v angličtine, UI texty cez i18n (SK + EN).
+- Pri nejasnostiach sa pýtaj, nevymýšľaj obchodné pravidlá.
+- Každú Cloud Function a Security Rules pokry testami (Emulator Suite).
+- Pred každým commitom a pushom ukáž majiteľovi, čo ideš spraviť, a počkaj na potvrdenie.
+- Udržuj `CLAUDE.md` s príkazmi a odkazom na tento súbor.
