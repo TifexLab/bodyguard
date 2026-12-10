@@ -91,7 +91,13 @@ export const removeMember = onCall({ timeoutSeconds: 120 }, async (req) => {
   if (!m) throw new HttpsError("not-found", "Member not found.");
   if (m.role === "director" && req.auth.token.admin !== true) throw new HttpsError("permission-denied", "Only the admin can remove a director.");
   const r = await purgeUserFromSchool(db, schoolId, uid);
-  await db.doc(`users/${uid}`).set({ schoolIds: FieldValue.arrayRemove(schoolId) }, { merge: true });
+  if (m.role === "classroom") {
+    // A class device exists only for this school: delete its sign-in and profile too.
+    await db.doc(`users/${uid}`).delete();
+    await getAuth().deleteUser(uid).catch(() => undefined);
+  } else {
+    await db.doc(`users/${uid}`).set({ schoolIds: FieldValue.arrayRemove(schoolId) }, { merge: true });
+  }
   await db.collection(`schools/${schoolId}/auditLog`).add({ action: "member.removed", actorId: req.auth.uid, targetId: uid, details: { role: m.role ?? null, ...r }, createdAt: FieldValue.serverTimestamp() });
   return { removed: true, ...r };
 });

@@ -137,6 +137,7 @@ export const changeMemberRole = onCall(async (req) => {
   const m = (await ref.get()).data();
   if (!m || m.status !== "active") throw new HttpsError("failed-precondition", "Not an active member.");
   if (m.role === "director" && !isAdmin) throw new HttpsError("permission-denied", "Only the admin can change a director.");
+  if (m.role === "classroom") throw new HttpsError("failed-precondition", "A class device has no other role.");
   if (m.role === role) return { role };
   if (role !== "parent") await assertNotStaffElsewhere(db, schoolId, uid);
 

@@ -152,7 +152,7 @@ export const markSentToLocker = onCall(async (req) => {
   const { schoolId, requestId, ref, data } = await loadRequest(db, req);
   if (req.auth.token.admin !== true) {
     const m = await activeMember(db, schoolId, req.auth.uid);
-    const ok = m && (STAFF_ADMIN_ROLES.includes(m.role) || (m.role === "teacher" && Array.isArray(m.classIds) && m.classIds.includes(data.classId)));
+    const ok = m && (STAFF_ADMIN_ROLES.includes(m.role) || (["teacher", "classroom"].includes(m.role) && Array.isArray(m.classIds) && m.classIds.includes(data.classId)));
     if (!ok) throw new HttpsError("permission-denied", "Not allowed.");
   }
   if (data.status !== "scanned") throw new HttpsError("failed-precondition", "Request is not waiting for the teacher.");

@@ -67,3 +67,10 @@ export const removeMember = (data: { schoolId: string; uid: string }) =>
   httpsCallable<typeof data, { removed: boolean; children: number; families: number }>(functions, "removeMember")(data).then((r) => r.data);
 export const deleteAccount = () =>
   httpsCallable<undefined, { deleted: boolean }>(functions, "deleteAccount")().then((r) => r.data);
+
+export const createClassDevice = (data: { schoolId: string; name: string; classIds: string[] }) =>
+  httpsCallable<typeof data, { uid: string; email: string; password: string }>(functions, "createClassDevice")(data).then((r) => r.data);
+export const setClassDeviceClasses = (data: { schoolId: string; uid: string; classIds: string[] }) =>
+  httpsCallable<typeof data, { classIds: string[] }>(functions, "setClassDeviceClasses")(data).then((r) => r.data);
+export const resetClassDevicePassword = (data: { schoolId: string; uid: string }) =>
+  httpsCallable<typeof data, { email: string; password: string }>(functions, "resetClassDevicePassword")(data).then((r) => r.data);

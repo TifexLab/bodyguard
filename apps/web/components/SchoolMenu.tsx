@@ -25,13 +25,14 @@ export function SchoolMenu({ schoolId, role, admin = false }: { schoolId: string
   const leadership = admin || (role !== null && LEADERSHIP.includes(role));
   const base = `/school/${schoolId}`;
   const staffView = role !== "parent" && role !== "gate";
+  const device = role === "classroom"; // shared class tablet: only its class screen
   const main: Item[] = [
     ...(staffView && (leadership || role !== null) ? [{ href: `${base}/class`, label: t("classView"), hint: t("classViewHint") }] : []),
     ...(role === "gate" || leadership ? [{ href: `${base}/gate`, label: t("gate"), hint: t("gateHint") }] : []),
   ];
   const administration: Item[] = [
     ...(leadership ? [{ href: `${base}/members`, label: t("members"), hint: t("membersHint") }] : []),
-    ...(staffView && (leadership || role !== null) ? [{ href: `${base}/classes`, label: t("classes"), hint: t("classesHint") }] : []),
+    ...(staffView && !device && (leadership || role !== null) ? [{ href: `${base}/classes`, label: t("classes"), hint: t("classesHint") }] : []),
     ...(leadership || role === "teacher" ? [{ href: `${base}/children`, label: t("children"), hint: t("childrenHint") }] : []),
   ];
   return (

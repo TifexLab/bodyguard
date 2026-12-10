@@ -117,3 +117,10 @@ img { max-width: 100%; height: auto; }
 .btn.ghost.danger { background: transparent; color: #ff8a80; border-color: #b3261e; }
 .btn.danger:hover:not(:disabled) { filter: brightness(1.12); }
 .danger-zone { border-color: #b3261e; }
+
+/* Duty bar on the class tablet / gate screens */
+.duty { display: grid; gap: 10px; }
+.duty.on { grid-auto-flow: row; }
+.btn.big { min-height: 64px; font-size: 20px; }
+.cred { display: grid; gap: 6px; border-color: var(--accent); }
+.cred code { font-size: 18px; word-break: break-all; user-select: all; }

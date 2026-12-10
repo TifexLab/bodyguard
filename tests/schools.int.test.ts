@@ -3,7 +3,7 @@ import { initializeApp as initAdmin, getApps as adminApps } from "firebase-admin
 import { getAuth as adminAuth } from "firebase-admin/auth";
 import { getFirestore as adminDb, FieldValue } from "firebase-admin/firestore";
 import { initializeApp } from "firebase/app";
-import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, signOut } from "firebase/auth";
+import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -811,5 +811,67 @@ describe("removing members and deleting accounts", () => {
     expect(await code(call("deleteAccount"))).toBe("functions/failed-precondition");
     await signOut(auth);
     expect(await code(call("deleteAccount"))).toBe("functions/unauthenticated");
+  });
+});
+
+describe("class devices (shared classroom tablet)", () => {
+  let schoolId = "", classA = "", classB = "", dev = { uid: "", email: "", password: "" };
+  beforeAll(async () => {
+    await login("root@example.com");
+    const r = await call<{ schoolId: string; joinCode: string }>("createSchool", { name: "ZŠ Tablet", directorEmail: "cd.dir@example.com" });
+    schoolId = r.schoolId;
+    await signOut(auth);
+    await signUp("cd.dir@example.com", { verified: true });
+    await call("claimInvites");
+    classA = (await call<{ classId: string }>("createClass", { schoolId, name: "1A" })).classId;
+    classB = (await call<{ classId: string }>("createClass", { schoolId, name: "1B" })).classId;
+    const db = adminDb();
+    for (const [id, classId, className] of [["r1", classA, "1A"], ["r2", classB, "1B"]]) {
+      await db.doc(`schools/${schoolId}/pickupRequests/${id}`).set({ childId: "c" + id, childName: "Dieťa " + id, classId, className, status: "scanned", active: true, relation: "mother", requesterName: "X", viewerIds: [] });
+    }
+  });
+
+  it("only leadership creates a device; classes must exist", async () => {
+    await signOut(auth);
+    await signUp("cd.parent@example.com", { verified: true });
+    expect(await code(call("createClassDevice", { schoolId, name: "Tablet", classIds: [classA] }))).toBe("functions/permission-denied");
+    await login("cd.dir@example.com");
+    expect(await code(call("createClassDevice", { schoolId, name: "", classIds: [classA] }))).toBe("functions/invalid-argument");
+    expect(await code(call("createClassDevice", { schoolId, name: "Tablet", classIds: [] }))).toBe("functions/invalid-argument");
+    expect(await code(call("createClassDevice", { schoolId, name: "Tablet", classIds: ["nope"] }))).toBe("functions/not-found");
+    dev = await call("createClassDevice", { schoolId, name: "Tablet 1A", classIds: [classA] });
+    expect(dev.email).toMatch(/^device-.+@device\.bodyguard\.invalid$/);
+    expect(dev.password.length).toBe(12);
+  });
+
+  it("the device signs in, sees only its class and any user of it sends the child to the locker", async () => {
+    await signOut(auth);
+    await signInWithEmailAndPassword(auth, dev.email, dev.password);
+    expect(await code(call("markSentToLocker", { schoolId, requestId: "r2" }))).toBe("functions/permission-denied");
+    expect(await call("markSentToLocker", { schoolId, requestId: "r1" })).toEqual({ status: "sent_to_locker" });
+    expect(await code(call("createClassDevice", { schoolId, name: "x", classIds: [classA] }))).toBe("functions/permission-denied");
+    expect(await code(call("confirmHandover", { schoolId, requestId: "r1" }))).toBe("functions/permission-denied");
+    const r1 = (await adminDb().doc(`schools/${schoolId}/pickupRequests/r1`).get()).data()!;
+    expect(r1.sentToLockerBy).toBe(dev.uid);
+  });
+
+  it("classes can be changed, the password reset signs the device out, removal deletes the account", async () => {
+    await login("cd.dir@example.com");
+    expect(await code(call("setClassDeviceClasses", { schoolId, uid: dev.uid, classIds: [] }))).toBe("functions/invalid-argument");
+    await call("setClassDeviceClasses", { schoolId, uid: dev.uid, classIds: [classA, classB] });
+    expect((await adminDb().doc(`schools/${schoolId}/members/${dev.uid}`).get()).data()!.classIds).toEqual([classA, classB]);
+    expect(await code(call("changeMemberRole", { schoolId, uid: dev.uid, role: "teacher" }))).toBe("functions/failed-precondition");
+    const reset = await call<{ email: string; password: string }>("resetClassDevicePassword", { schoolId, uid: dev.uid });
+    expect(reset.email).toBe(dev.email);
+    expect(reset.password).not.toBe(dev.password);
+    await signOut(auth);
+    await expect(signInWithEmailAndPassword(auth, dev.email, dev.password)).rejects.toBeTruthy();
+    await signInWithEmailAndPassword(auth, dev.email, reset.password);
+    expect(await call("markSentToLocker", { schoolId, requestId: "r2" })).toEqual({ status: "sent_to_locker" });
+    await login("cd.dir@example.com");
+    await call("removeMember", { schoolId, uid: dev.uid });
+    await expect(adminAuth().getUser(dev.uid)).rejects.toBeTruthy();
+    expect((await adminDb().doc(`schools/${schoolId}/members/${dev.uid}`).get()).exists).toBe(false);
+    expect((await adminDb().doc(`users/${dev.uid}`).get()).exists).toBe(false);
   });
 });

@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import type { User } from "firebase/auth";
-import { Link } from "@/i18n/navigation";
+import { useEffect } from "react";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useMySchools } from "./useMySchools";
 import { PickupPanel } from "./PickupPanel";
 import { JoinSchool } from "./JoinSchool";
@@ -14,6 +15,12 @@ import { JoinSchool } from "./JoinSchool";
 export function MySchools({ user }: { user: User }) {
   const t = useTranslations("MySchools");
   const { rows, reload } = useMySchools(user);
+  const router = useRouter();
+  // A shared class tablet goes straight to its class screen.
+  const deviceSchool = rows?.find((r) => !r.pending && r.role === "classroom")?.id;
+  useEffect(() => {
+    if (deviceSchool) router.replace(`/school/${deviceSchool}/class`);
+  }, [deviceSchool, router]);
   if (rows === null) return null;
   const active = rows.filter((r) => !r.pending);
 

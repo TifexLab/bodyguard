@@ -20,6 +20,7 @@ beforeEach(async () => {
     await setDoc(doc(db, "schools/s1/members/teacher1"), { role: "teacher", status: "active", classIds: ["c1"] });
     await setDoc(doc(db, "schools/s1/members/pending1"), { status: "pending", firstName: "Pavol", lastName: "Čakajúci", email: "p@example.com" });
     await setDoc(doc(db, "schools/s1/members/director1"), { role: "director", status: "active" });
+    await setDoc(doc(db, "schools/s1/members/tablet1"), { role: "classroom", status: "active", classIds: ["c1"] });
     await setDoc(doc(db, "schools/s1/members/assistant1"), { role: "assistant", status: "active" });
     await setDoc(doc(db, "joinCodes/AAAA-2222"), { schoolId: "s1" });
     await setDoc(doc(db, "schools/s1/classes/c1"), { name: "2B", teachers: { teacher1: "Ivana" }, teacherIds: ["teacher1"] });
@@ -225,5 +226,22 @@ describe("family", () => {
     await assertFails(getDoc(doc(as("root", { admin: true }), "familyCodes/FAMA-2222")));
     await assertFails(setDoc(doc(as("parent1"), "familyCodes/NEWW-3333"), { createdBy: "parent1" }));
     await assertFails(deleteDoc(doc(as("parent1"), "familyCodes/FAMA-2222")));
+  });
+});
+
+describe("class device", () => {
+  const col = () => collection(env.authenticatedContext("tablet1").firestore(), "schools/s1/pickupRequests");
+  it("reads the requests of its own classes only and cannot write", async () => {
+    await assertSucceeds(getDocs(query(col(), where("active", "==", true), where("classId", "in", ["c1"]))));
+    await assertFails(getDocs(query(col(), where("active", "==", true))));
+    await assertSucceeds(getDoc(doc(env.authenticatedContext("tablet1").firestore(), "schools/s1/pickupRequests/r1")));
+    await assertFails(getDoc(doc(env.authenticatedContext("tablet1").firestore(), "schools/s1/pickupRequests/r2")));
+    await assertFails(setDoc(doc(env.authenticatedContext("tablet1").firestore(), "schools/s1/pickupRequests/r1"), { status: "handed_over" }));
+  });
+  it("sees no children, members or families", async () => {
+    const db = env.authenticatedContext("tablet1").firestore();
+    await assertFails(getDocs(collection(db, "schools/s1/children")));
+    await assertFails(getDocs(collection(db, "schools/s1/members")));
+    await assertFails(getDocs(collection(db, "schools/s1/families")));
   });
 });

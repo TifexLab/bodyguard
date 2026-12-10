@@ -10,6 +10,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useIsAdmin } from "@/components/useIsAdmin";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
+import { ClassDevices } from "@/components/ClassDevices";
 
 type Klass = { id: string; name: string; teachers: Record<string, string> };
 type Person = { uid: string; name: string };
@@ -115,6 +116,7 @@ export default function ClassesPage() {
           );
         })}
       </div>
+      {manage && classes.length > 0 && <ClassDevices schoolId={schoolId} classes={classes.map((c) => ({ id: c.id, name: c.name }))} />}
     </main>
   );
 }

@@ -72,7 +72,8 @@
       "assistant": "Asistent",
       "teacher": "Učiteľ",
       "gate": "Vrátnica",
-      "parent": "Rodič"
+      "parent": "Rodič",
+      "classroom": "Triedne zariadenie"
     },
     "pending": "Čaká na schválenie",
     "manageMembers": "Spravovať členov",
@@ -285,7 +286,8 @@
     "pickedBy": "Vyzdvihuje: {who} {name}",
     "sendToLocker": "Poslané do šatne",
     "sentToLocker": "Poslané do šatne, čaká na vrátnicu",
-    "error": "Akcia sa nepodarila."
+    "error": "Akcia sa nepodarila.",
+    "classes": "Triedy: {names}"
   },
   "Gate": {
     "back": "Späť",
@@ -417,5 +419,37 @@
       "network": "Chyba siete. Skúste to znova.",
       "generic": "Účet sa nepodarilo zmazať. Skúste to znova."
     }
+  },
+  "Duty": {
+    "start": "Spustiť službu",
+    "startHint": "Zapne zvuk upozornení a nenechá obrazovku zhasnúť. Pri novej žiadosti zazvoní zvon a kým čaká, každých 30 sekúnd zaznie ponorka.",
+    "on": "Služba beží: zvuk je zapnutý.",
+    "muted": "Zvuk je stlmený.",
+    "mute": "Stlmiť",
+    "unmute": "Zapnúť zvuk",
+    "testBell": "Vyskúšať zvon",
+    "testSonar": "Vyskúšať ponorku"
+  },
+  "Devices": {
+    "title": "Triedne zariadenia",
+    "hint": "Spoločný účet pre tablet v triede (alebo viacero tabletov). Ktokoľvek pri ňom môže poslať dieťa do šatne, učiteľ sa neoveruje. Zariadenie vidí len žiadosti svojich tried.",
+    "name": "Názov zariadenia",
+    "namePlaceholder": "napr. Tablet 1A",
+    "pickClasses": "Triedy zariadenia",
+    "create": "Vytvoriť zariadenie",
+    "changeClasses": "Zmeniť triedy",
+    "save": "Uložiť",
+    "cancel": "Zrušiť",
+    "newPassword": "Nové heslo",
+    "remove": "Odstrániť",
+    "confirmReset": "Vygenerovať nové heslo? Zariadenie sa odhlási a treba sa prihlásiť novým heslom.",
+    "confirmRemove": "Odstrániť zariadenie {name}? Jeho prihlásenie sa zmaže.",
+    "credentials": "Prihlasovacie údaje: {name}",
+    "credentialsHint": "Zobrazia sa len raz. Prihláste sa nimi na tablete cez bežné prihlásenie.",
+    "login": "Prihlasovací e-mail",
+    "password": "Heslo",
+    "copy": "Kopírovať",
+    "hide": "Skryť",
+    "error": "Akcia sa nepodarila. Skontrolujte názov a vyberte aspoň jednu triedu."
   }
 }

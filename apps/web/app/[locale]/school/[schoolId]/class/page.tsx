@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { collection, onSnapshot, query, where, type Timestamp } from "firebase/firestore";
+import { collection, doc, getDoc, onSnapshot, query, where, type Timestamp } from "firebase/firestore";
 import { db } from "@/firebase/client";
 import { markSentToLocker } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { NotificationToggle } from "@/components/NotificationToggle";
+import { DutyBar } from "@/components/DutyBar";
+import { useAlertSound } from "@/components/useAlertSound";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
 
@@ -24,6 +26,7 @@ export default function ClassPage() {
   const [reqs, setReqs] = useState<Req[] | null>(null);
   const [tab, setTab] = useState<"scanned" | "sent_to_locker">("scanned");
   const [error, setError] = useState(false);
+  const [classNames, setClassNames] = useState<string[]>([]);
 
   const leadership = me !== null && (me.admin || LEADERSHIP.includes(me.role));
   useEffect(() => {
@@ -36,11 +39,21 @@ export default function ClassPage() {
       })).sort((a, b) => a.scannedMs - b.scannedMs));
     const fail = () => setReqs([]);
     if (leadership) return onSnapshot(query(col, where("active", "==", true)), map, fail);
-    if (me.role === "teacher" && me.classIds.length > 0) return onSnapshot(query(col, where("active", "==", true), where("classId", "in", me.classIds.slice(0, 30))), map, fail);
+    if ((me.role === "teacher" || me.role === "classroom") && me.classIds.length > 0) return onSnapshot(query(col, where("active", "==", true), where("classId", "in", me.classIds.slice(0, 30))), map, fail);
     setReqs([]);
   }, [user, me, schoolId, leadership]);
 
-  if (denied || (me && !leadership && me.role !== "teacher")) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
+  // Names of the classes this teacher / tablet is responsible for ("Trieda 1A, 1B").
+  useEffect(() => {
+    if (!me || leadership || me.classIds.length === 0) return;
+    Promise.all(me.classIds.slice(0, 30).map((id) => getDoc(doc(db, "schools", schoolId, "classes", id)).then((d) => String(d.get("name") ?? ""))))
+      .then((n) => setClassNames(n.filter(Boolean).sort()), () => undefined);
+  }, [me, leadership, schoolId]);
+
+  const waitingIds = (reqs ?? []).filter((r) => r.status === "scanned").map((r) => r.id);
+  const sound = useAlertSound(waitingIds);
+
+  if (denied || (me && !leadership && me.role !== "teacher" && me.role !== "classroom")) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
   if (!me || !reqs) return null;
   const waiting = reqs.filter((r) => r.status === "scanned");
   const left = reqs.filter((r) => r.status === "sent_to_locker");
@@ -51,6 +64,8 @@ export default function ClassPage() {
     <main className="wide">
       <BackLink href={`/school/${schoolId}`} />
       <h1>{t("title")}</h1>
+      {classNames.length > 0 && <p className="muted">{t("classes", { names: classNames.join(", ") })}</p>}
+      <DutyBar sound={sound} />
       {me.role === "teacher" || me.role === "assistant" ? <NotificationToggle /> : null}
       <div className="actions">
         <button className={tab === "scanned" ? "btn" : "btn ghost"} onClick={() => setTab("scanned")}>{t("waiting")} ({waiting.length})</button>

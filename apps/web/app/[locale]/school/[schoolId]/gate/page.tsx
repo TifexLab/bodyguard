@@ -9,6 +9,8 @@ import { confirmHandover, scanPickup } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
+import { DutyBar } from "@/components/DutyBar";
+import { useAlertSound } from "@/components/useAlertSound";
 
 type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number };
 const ALLOWED = ["gate", "director", "deputy", "assistant"];
@@ -49,6 +51,9 @@ export default function GatePage() {
     input.current?.focus();
   }
 
+  // Sound for children that are already in the locker room and wait for the hand-over at the gate.
+  const sound = useAlertSound((reqs ?? []).filter((r) => r.status === "sent_to_locker").map((r) => r.id));
+
   if (denied || (me && !allowed)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
   if (!me || !reqs) return null;
   const time = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
@@ -57,6 +62,7 @@ export default function GatePage() {
     <main className="wide">
       <BackLink href={`/school/${schoolId}`} />
       <h1>{t("title")} <span className="muted">({reqs.length})</span></h1>
+      <DutyBar sound={sound} />
       <form className="card" onSubmit={onScan}>
         <label>{t("scanLabel")}<input ref={input} name="code" autoComplete="off" placeholder={t("scanPlaceholder")} /></label>
         {notice && <p role={notice.kind === "err" ? "alert" : "status"} className={notice.kind === "err" ? "err" : "ok"}>{notice.text}</p>}

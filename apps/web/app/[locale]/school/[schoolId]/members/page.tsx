@@ -122,7 +122,7 @@ export default function MembersPage() {
         {active.map((m) => (
           <div className="card" key={m.uid}>
             <div><strong>{name(m)}</strong><div className="muted">{m.email}</div></div>
-            {m.uid === user?.uid || (m.role === "director" && !admin) ? (
+            {m.uid === user?.uid || m.role === "classroom" || (m.role === "director" && !admin) ? (
               <span className="muted">{m.role ? tr(m.role) : ""}</span>
             ) : (
               <label>{t("role")}

@@ -72,7 +72,8 @@
       "assistant": "Assistant",
       "teacher": "Teacher",
       "gate": "Gate",
-      "parent": "Parent"
+      "parent": "Parent",
+      "classroom": "Class device"
     },
     "pending": "Awaiting approval",
     "manageMembers": "Manage members",
@@ -285,7 +286,8 @@
     "pickedBy": "Picked up by: {who} {name}",
     "sendToLocker": "Sent to the cloakroom",
     "sentToLocker": "Sent to the cloakroom, waiting for the gate",
-    "error": "The action failed."
+    "error": "The action failed.",
+    "classes": "Classes: {names}"
   },
   "Gate": {
     "back": "Back",
@@ -417,5 +419,37 @@
       "network": "Network error. Please try again.",
       "generic": "The account could not be deleted. Please try again."
     }
+  },
+  "Duty": {
+    "start": "Start duty",
+    "startHint": "Turns on alert sounds and keeps the screen awake. A bell rings on a new request, and while it waits a sonar ping sounds every 30 seconds.",
+    "on": "On duty: sound is on.",
+    "muted": "Sound is muted.",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "testBell": "Test bell",
+    "testSonar": "Test sonar"
+  },
+  "Devices": {
+    "title": "Class devices",
+    "hint": "A shared account for a tablet in the classroom (or several tablets). Anyone at it can send a child to the locker room, the teacher is not verified. The device sees only the requests of its classes.",
+    "name": "Device name",
+    "namePlaceholder": "e.g. Tablet 1A",
+    "pickClasses": "Classes of the device",
+    "create": "Create device",
+    "changeClasses": "Change classes",
+    "save": "Save",
+    "cancel": "Cancel",
+    "newPassword": "New password",
+    "remove": "Remove",
+    "confirmReset": "Generate a new password? The device will be signed out and must sign in with the new password.",
+    "confirmRemove": "Remove the device {name}? Its sign-in will be deleted.",
+    "credentials": "Sign-in details: {name}",
+    "credentialsHint": "Shown only once. Use them on the tablet with the normal sign-in.",
+    "login": "Sign-in e-mail",
+    "password": "Password",
+    "copy": "Copy",
+    "hide": "Hide",
+    "error": "The action failed. Check the name and choose at least one class."
   }
 }
