@@ -13,3 +13,4 @@ export { createClass, renameClass, assignTeacher } from "./classes";
 export { addChild, reviewChild } from "./children";
 export { createPickup, cancelPickup, scanPickup, markSentToLocker, confirmHandover, confirmReceived } from "./pickup";
 export { createFamilyCode, revokeFamilyCode, claimFamilyCode, reviewFamilyRequest, removeFamilyMember } from "./family";
+export { removeMember, deleteAccount } from "./account";

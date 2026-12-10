@@ -5,12 +5,13 @@ import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
 import { db } from "@/firebase/client";
-import { changeMemberRole, reviewMember } from "@/firebase/api";
+import { changeMemberRole, removeFamilyMember, removeMember, reviewMember } from "@/firebase/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useIsAdmin } from "@/components/useIsAdmin";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
 
+type Family = { id: string; guardianIds: string[]; memberIds: string[] };
 type Member = { uid: string; firstName: string; lastName: string; email: string; status: string; role?: string };
 const ROLES = ["parent", "teacher", "assistant", "deputy", "gate"] as const;
 // Only the platform admin can make someone a director.
@@ -27,6 +28,8 @@ export default function MembersPage() {
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [roles, setRoles] = useState<Record<string, string>>({});
+  const [families, setFamilies] = useState<Family[]>([]);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -35,6 +38,16 @@ export default function MembersPage() {
       q,
       (s) => setMembers(s.docs.map((d) => ({ uid: d.id, firstName: d.get("firstName") ?? "", lastName: d.get("lastName") ?? "", email: d.get("email") ?? "", status: d.get("status"), role: d.get("role") }))),
       () => setDenied(true),
+    );
+  }, [user, schoolId]);
+
+  // Leadership reads all families of the school (needed for "remove from family").
+  useEffect(() => {
+    if (!user) return;
+    return onSnapshot(
+      collection(db, "schools", schoolId, "families"),
+      (s) => setFamilies(s.docs.map((d) => ({ id: d.id, guardianIds: d.get("guardianIds") ?? [], memberIds: d.get("memberIds") ?? [] }))),
+      () => setFamilies([]),
     );
   }, [user, schoolId]);
 
@@ -57,11 +70,29 @@ export default function MembersPage() {
     }
   }
 
+  async function guarded(fn: () => Promise<unknown>) {
+    setError(null);
+    setBusy(true);
+    try {
+      await fn();
+    } catch (err) {
+      const c = (err as { code?: string }).code;
+      setError(c === "functions/failed-precondition" ? "lastGuardian" : c === "functions/permission-denied" ? "notAllowed" : "generic");
+    }
+    setBusy(false);
+  }
+
+  async function remove(m: Member) {
+    if (!window.confirm(t("confirmRemove", { name: name(m) }))) return;
+    await guarded(() => removeMember({ schoolId, uid: m.uid }));
+  }
+
   if (denied) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
   if (!members) return null;
   const pending = members.filter((m) => m.status === "pending");
   const active = members.filter((m) => m.status === "active");
   const name = (m: Member) => `${m.firstName} ${m.lastName}`.trim() || m.email;
+  const nameOf = (uid: string) => { const m = members.find((x) => x.uid === uid); return m ? name(m) : "?"; };
 
   return (
     <main className="wide narrow">
@@ -99,6 +130,16 @@ export default function MembersPage() {
                   {roleList.map((r) => <option key={r} value={r}>{tr(r)}</option>)}
                 </select>
               </label>
+            )}
+            {m.uid !== user?.uid && (m.role !== "director" || admin) && (
+              <div className="actions">
+                {families.filter((f) => f.guardianIds.includes(m.uid) || f.memberIds.includes(m.uid)).map((f) => (
+                  <button key={f.id} className="btn ghost" disabled={busy} onClick={() => guarded(() => removeFamilyMember({ schoolId, familyId: f.id, uid: m.uid }))}>
+                    {t("removeFromFamily", { family: nameOf(f.guardianIds[0] ?? "") })}
+                  </button>
+                ))}
+                <button className="btn ghost danger" disabled={busy} onClick={() => remove(m)}>{t("removeFromSchool")}</button>
+              </div>
             )}
           </div>
         ))}

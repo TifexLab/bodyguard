@@ -32,7 +32,7 @@ export function AdminSchoolList() {
 
   const matches = useMemo(() => {
     const n = norm(q.trim());
-    const list = (schools ?? []).slice().sort((a, b) => a.name.localeCompare(b.name, "sk"));
+    const list = (schools ?? []).slice().sort((a, b) => a.name.localeCompare(b.name));
     return n ? list.filter((s) => norm(s.name).includes(n)) : list;
   }, [schools, q]);
   const suggestions = q.trim() ? matches.slice(0, 6) : [];

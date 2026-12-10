@@ -7,6 +7,7 @@ import { updateProfile } from "firebase/auth";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { db } from "@/firebase/client";
 import { ChangePassword } from "@/components/ChangePassword";
+import { DeleteAccount } from "@/components/DeleteAccount";
 import { useAuth } from "@/components/AuthProvider";
 import { Link, useRouter } from "@/i18n/navigation";
 
@@ -70,6 +71,7 @@ export default function ProfilePage() {
         <button className="btn">{t("save")}</button>
       </form>
       <ChangePassword user={user} />
+      <DeleteAccount user={user} />
     </main>
   );
 }

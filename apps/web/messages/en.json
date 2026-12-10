@@ -109,9 +109,13 @@
     "errors": {
       "oneSchool": "Staff can belong to one school only.",
       "generic": "The action failed.",
-      "notAllowed": "You are not allowed to make this change."
+      "notAllowed": "You are not allowed to make this change.",
+      "lastGuardian": "The last guardian cannot be removed from a family."
     },
-    "role": "Role"
+    "role": "Role",
+    "removeFromSchool": "Remove from school",
+    "removeFromFamily": "Remove from family: {family}",
+    "confirmRemove": "Really remove {name} from the school? Their membership and data that belongs only to them will be deleted."
   },
   "Classes": {
     "title": "Classes",
@@ -398,5 +402,20 @@
     "ownRequest": "Someone else must approve your own request.",
     "approve": "Approve",
     "reject": "Reject"
+  },
+  "DeleteAccount": {
+    "title": "Delete account",
+    "warning": "Your account, profile, memberships, children, families and requests that belong only to you will be deleted. This is permanent and cannot be undone. The pickup history of other families stays without your name.",
+    "password": "Password",
+    "sure": "I understand that the account will be permanently deleted.",
+    "delete": "Delete account permanently",
+    "errors": {
+      "confirm": "Please confirm that you understand the consequences.",
+      "wrong": "The password is incorrect.",
+      "tooMany": "Too many attempts. Please try again shortly.",
+      "admin": "The platform admin account cannot be deleted in the app.",
+      "network": "Network error. Please try again.",
+      "generic": "The account could not be deleted. Please try again."
+    }
   }
 }

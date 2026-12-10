@@ -14,6 +14,11 @@ const TEXT: Record<string, { title: string; body: (i: Item, who: string) => stri
     body: (i, who) => `${i.childName} (${i.className}) – picked up by: ${who} ${i.requesterName}`.trim(),
     relations: { mother: "Mother", father: "Father", grandmother: "Grandmother", grandfather: "Grandfather", aunt: "Aunt", uncle: "Uncle", sibling: "Sibling", other: "Other person" },
   },
+  uk: {
+    title: "Забирання дитини",
+    body: (i, who) => `${i.childName} (${i.className}) – забирає: ${who} ${i.requesterName}`.trim(),
+    relations: { mother: "Мати", father: "Батько", grandmother: "Бабуся", grandfather: "Дідусь", aunt: "Тітка", uncle: "Дядько", sibling: "Брат/сестра", other: "Інша особа" },
+  },
 };
 
 /**

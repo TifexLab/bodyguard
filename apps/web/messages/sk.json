@@ -109,9 +109,13 @@
     "errors": {
       "oneSchool": "Zamestnanec môže byť len v jednej škole.",
       "generic": "Akcia sa nepodarila.",
-      "notAllowed": "Túto zmenu nemáte oprávnenie urobiť."
+      "notAllowed": "Túto zmenu nemáte oprávnenie urobiť.",
+      "lastGuardian": "Posledného zákonného zástupcu nemožno odobrať z rodiny."
     },
-    "role": "Rola"
+    "role": "Rola",
+    "removeFromSchool": "Odstrániť zo školy",
+    "removeFromFamily": "Odobrať z rodiny: {family}",
+    "confirmRemove": "Naozaj odstrániť {name} zo školy? Zmaže sa jeho členstvo a údaje, ktoré patria len jemu."
   },
   "Classes": {
     "title": "Triedy",
@@ -398,5 +402,20 @@
     "ownRequest": "Vlastnú žiadosť schváli niekto iný.",
     "approve": "Schváliť",
     "reject": "Zamietnuť"
+  },
+  "DeleteAccount": {
+    "title": "Zmazať účet",
+    "warning": "Zmaže sa váš účet, profil, členstvá, deti, rodiny a žiadosti, ktoré patria len vám. Odstránenie je trvalé a nedá sa vrátiť. História vyzdvihnutí detí iných rodín ostane bez vášho mena.",
+    "password": "Heslo",
+    "sure": "Rozumiem, že účet sa trvalo zmaže.",
+    "delete": "Zmazať účet natrvalo",
+    "errors": {
+      "confirm": "Potvrďte, že rozumiete dôsledkom.",
+      "wrong": "Heslo nie je správne.",
+      "tooMany": "Príliš veľa pokusov. Skúste to o chvíľu.",
+      "admin": "Účet správcu platformy sa nedá zmazať v aplikácii.",
+      "network": "Chyba siete. Skúste to znova.",
+      "generic": "Účet sa nepodarilo zmazať. Skúste to znova."
+    }
   }
 }

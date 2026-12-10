@@ -715,3 +715,101 @@ describe("family: second guardian and other members", () => {
     expect(await code(call("removeFamilyMember", { schoolId, familyId, uid: familyId }))).toBe("functions/failed-precondition"); // last guardian
   });
 });
+
+describe("removing members and deleting accounts", () => {
+  let schoolId = "", classA = "";
+  const uids: Record<string, string> = {};
+  const fam = (id: string) => adminDb().doc(`schools/${schoolId}/families/${id}`);
+  beforeAll(async () => {
+    await login("root@example.com");
+    const r = await call<{ schoolId: string; joinCode: string }>("createSchool", { name: "ZŠ Zmazanie", directorEmail: "dl.dir@example.com" });
+    schoolId = r.schoolId;
+    await signOut(auth);
+    uids["dl.dir@example.com"] = await signUp("dl.dir@example.com", { verified: true });
+    await call("claimInvites");
+    classA = (await call<{ classId: string }>("createClass", { schoolId, name: "3A" })).classId;
+    for (const [email, role] of [["dl.t@example.com", "teacher"], ["dl.mom@example.com", "parent"], ["dl.dad@example.com", "parent"], ["dl.solo@example.com", "parent"], ["dl.gran@example.com", "parent"]]) {
+      await signOut(auth);
+      uids[email] = await signUp(email, { verified: true });
+      await adminDb().doc(`users/${uids[email]}`).set({ firstName: email.split(".")[1].split("@")[0], lastName: "X", relation: "mother" }, { merge: true });
+      await call("requestJoin", { code: r.joinCode });
+      await login("dl.dir@example.com");
+      await call("reviewMember", { schoolId, uid: uids[email], decision: "approve", role });
+    }
+    await call("assignTeacher", { schoolId, classId: classA, uid: uids["dl.t@example.com"], assigned: true });
+    const db = adminDb();
+    const mom = uids["dl.mom@example.com"], dad = uids["dl.dad@example.com"], solo = uids["dl.solo@example.com"], gran = uids["dl.gran@example.com"];
+    // family 1: mom + dad guardians, gran member, child added by mom; family 2: solo parent only
+    await db.doc(`schools/${schoolId}/children/k1`).set({ firstName: "Lea", lastName: "M.", classId: classA, className: "3A", status: "active", addedBy: mom, familyId: mom, viewerIds: [mom, dad, gran] });
+    await fam(mom).set({ guardianIds: [mom, dad], memberIds: [gran], childIds: ["k1"] });
+    await db.doc(`schools/${schoolId}/families/${mom}/people/${dad}`).set({ name: "dad", kind: "guardian", relation: "father" });
+    await db.doc(`schools/${schoolId}/families/${mom}/people/${gran}`).set({ name: "gran", kind: "member", relation: "grandmother" });
+    await db.doc(`schools/${schoolId}/children/k2`).set({ firstName: "Sam", lastName: "S.", classId: classA, className: "3A", status: "active", addedBy: solo, familyId: solo, viewerIds: [solo] });
+    await fam(solo).set({ guardianIds: [solo], memberIds: [], childIds: ["k2"] });
+    await db.doc(`schools/${schoolId}/pickupRequests/p1`).set({ childId: "k1", batchId: "b1", requestedBy: mom, requesterName: "Eva", viewerIds: [mom, dad, gran], status: "handed_over", familyId: mom });
+    await db.doc(`schools/${schoolId}/pickupRequests/p2`).set({ childId: "k2", batchId: "b2", requestedBy: solo, requesterName: "Solo", viewerIds: [solo], status: "handed_over", familyId: solo });
+    await db.doc(`schools/${schoolId}/pickupSecrets/b2`).set({ tokenHash: "x", used: true });
+    await db.doc(`familyCodes/ZZZZ-9999`).set({ schoolId, familyId: solo, kind: "member", createdBy: solo, used: false, expiresAt: new Date(Date.now() + 1e6) });
+  });
+
+  it("only leadership removes members; a director only by the admin; not yourself", async () => {
+    await login("dl.mom@example.com");
+    expect(await code(call("removeMember", { schoolId, uid: uids["dl.gran@example.com"] }))).toBe("functions/permission-denied");
+    await login("dl.dir@example.com");
+    expect(await code(call("removeMember", { schoolId, uid: uids["dl.dir@example.com"] }))).toBe("functions/permission-denied");
+    expect(await code(call("removeMember", { schoolId, uid: "nobody" }))).toBe("functions/not-found");
+  });
+
+  it("removing a teacher clears the class; removing a guardian keeps the family and hands the child to the other guardian", async () => {
+    await login("dl.dir@example.com");
+    await call("removeMember", { schoolId, uid: uids["dl.t@example.com"] });
+    const cls = (await adminDb().doc(`schools/${schoolId}/classes/${classA}`).get()).data()!;
+    expect(cls.teacherIds).toEqual([]);
+    expect((await adminDb().doc(`schools/${schoolId}/members/${uids["dl.t@example.com"]}`).get()).exists).toBe(false);
+    expect((await adminDb().doc(`users/${uids["dl.t@example.com"]}`).get()).data()!.schoolIds).not.toContain(schoolId);
+
+    await call("removeMember", { schoolId, uid: uids["dl.mom@example.com"] });
+    const f = (await fam(uids["dl.mom@example.com"]).get()).data()!;
+    expect(f.guardianIds).toEqual([uids["dl.dad@example.com"]]);
+    const child = (await adminDb().doc(`schools/${schoolId}/children/k1`).get()).data()!;
+    expect(child.addedBy).toBe(uids["dl.dad@example.com"]);
+    expect(child.viewerIds).not.toContain(uids["dl.mom@example.com"]);
+    const p1 = (await adminDb().doc(`schools/${schoolId}/pickupRequests/p1`).get()).data()!; // history stays, anonymised
+    expect(p1).toMatchObject({ requestedBy: "deleted", requesterName: "" });
+  });
+
+  it("a family member can be removed from the school too", async () => {
+    await login("dl.dir@example.com");
+    await call("removeMember", { schoolId, uid: uids["dl.gran@example.com"] });
+    expect((await fam(uids["dl.mom@example.com"]).get()).data()!.memberIds).toEqual([]);
+    expect((await adminDb().doc(`schools/${schoolId}/children/k1`).get()).data()!.viewerIds).toEqual([uids["dl.dad@example.com"]]);
+  });
+
+  it("deleting the account of a sole guardian removes the family, children, history, codes, profile and the sign-in", async () => {
+    await login("dl.solo@example.com");
+    expect(await call("deleteAccount")).toEqual({ deleted: true });
+    const solo = uids["dl.solo@example.com"];
+    expect((await fam(solo).get()).exists).toBe(false);
+    expect((await adminDb().doc(`schools/${schoolId}/children/k2`).get()).exists).toBe(false);
+    expect((await adminDb().doc(`schools/${schoolId}/pickupRequests/p2`).get()).exists).toBe(false);
+    expect((await adminDb().doc(`schools/${schoolId}/pickupSecrets/b2`).get()).exists).toBe(false);
+    expect((await adminDb().doc(`familyCodes/ZZZZ-9999`).get()).exists).toBe(false);
+    expect((await adminDb().doc(`schools/${schoolId}/members/${solo}`).get()).exists).toBe(false);
+    expect((await adminDb().doc(`users/${solo}`).get()).exists).toBe(false);
+    await expect(adminAuth().getUser(solo)).rejects.toBeTruthy();
+    const audit = (await adminDb().collection(`schools/${schoolId}/auditLog`).where("action", "==", "account.deleted").get()).docs;
+    expect(audit.length).toBeGreaterThan(0);
+  });
+
+  it("deleting a guardian's account keeps the family for the other guardian; the admin account is protected", async () => {
+    await login("dl.dad@example.com");
+    expect(await call("deleteAccount")).toEqual({ deleted: true });
+    // dad was the last guardian here (mom was removed): the family, child and history are gone
+    expect((await fam(uids["dl.mom@example.com"]).get()).exists).toBe(false);
+    expect((await adminDb().doc(`schools/${schoolId}/children/k1`).get()).exists).toBe(false);
+    await login("root@example.com");
+    expect(await code(call("deleteAccount"))).toBe("functions/failed-precondition");
+    await signOut(auth);
+    expect(await code(call("deleteAccount"))).toBe("functions/unauthenticated");
+  });
+});

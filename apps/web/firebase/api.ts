@@ -62,3 +62,8 @@ export const reviewFamilyRequest = (data: { schoolId: string; requestId: string;
   httpsCallable<typeof data, { status: string }>(functions, "reviewFamilyRequest")(data).then((r) => r.data);
 export const removeFamilyMember = (data: { schoolId: string; familyId: string; uid: string }) =>
   httpsCallable<typeof data, { removed: boolean }>(functions, "removeFamilyMember")(data).then((r) => r.data);
+
+export const removeMember = (data: { schoolId: string; uid: string }) =>
+  httpsCallable<typeof data, { removed: boolean; children: number; families: number }>(functions, "removeMember")(data).then((r) => r.data);
+export const deleteAccount = () =>
+  httpsCallable<undefined, { deleted: boolean }>(functions, "deleteAccount")().then((r) => r.data);
