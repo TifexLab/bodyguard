@@ -282,14 +282,16 @@
     "noAccess": "You do not have access to this page.",
     "title": "Class – pickup requests",
     "waiting": "Waiting for you",
-    "left": "Child left the class",
+    "left": "Child left the class (today)",
     "emptyWaiting": "No child is waiting to be picked up.",
-    "emptyLeft": "No child is in the cloakroom.",
+    "emptyLeft": "No child has left the class today yet.",
     "pickedBy": "Picked up by: {who} {name}",
     "sendToLocker": "Sent to the cloakroom",
     "sentToLocker": "Sent to the cloakroom, waiting for the gate",
     "error": "The action failed.",
-    "classes": "Classes: {names}"
+    "classes": "Classes: {names}",
+    "passedGate": "Passed the gate at {time}",
+    "sentAt": "Sent to the locker room at {time}"
   },
   "Gate": {
     "back": "Back",

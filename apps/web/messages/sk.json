@@ -282,14 +282,16 @@
     "noAccess": "Nemáte oprávnenie na túto stránku.",
     "title": "Trieda – vyzdvihnutie detí",
     "waiting": "Čaká na vás",
-    "left": "Dieťa opustilo triedu",
+    "left": "Dieťa opustilo triedu (dnes)",
     "emptyWaiting": "Žiadne dieťa nečaká na vyzdvihnutie.",
-    "emptyLeft": "Žiadne dieťa nie je v šatni.",
+    "emptyLeft": "Dnes zatiaľ žiadne dieťa neopustilo triedu.",
     "pickedBy": "Vyzdvihuje: {who} {name}",
     "sendToLocker": "Poslané do šatne",
     "sentToLocker": "Poslané do šatne, čaká na vrátnicu",
     "error": "Akcia sa nepodarila.",
-    "classes": "Triedy: {names}"
+    "classes": "Triedy: {names}",
+    "passedGate": "Prešlo vrátnicou o {time}",
+    "sentAt": "Poslané do šatne o {time}"
   },
   "Gate": {
     "back": "Späť",

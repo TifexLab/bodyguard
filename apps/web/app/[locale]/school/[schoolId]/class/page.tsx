@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { collection, doc, getDoc, onSnapshot, query, where, type Timestamp } from "firebase/firestore";
+import { Timestamp, collection, doc, getDoc, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/firebase/client";
 import { markSentToLocker } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
@@ -13,7 +13,7 @@ import { useAlertSound } from "@/components/useAlertSound";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
 
-type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number };
+type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number; sentMs: number; handedMs: number };
 const LEADERSHIP = ["director", "deputy", "assistant"];
 
 /** Class view: pickup requests for the teacher's classes (leadership sees every class). */
@@ -24,6 +24,7 @@ export default function ClassPage() {
   const { schoolId } = useParams<{ schoolId: string }>();
   const { user, me, denied } = useMember(schoolId);
   const [reqs, setReqs] = useState<Req[] | null>(null);
+  const [today, setToday] = useState<Req[]>([]);
   const [tab, setTab] = useState<"scanned" | "sent_to_locker">("scanned");
   const [error, setError] = useState(false);
   const [classNames, setClassNames] = useState<string[]>([]);
@@ -32,15 +33,31 @@ export default function ClassPage() {
   useEffect(() => {
     if (!user || !me) return;
     const col = collection(db, "schools", schoolId, "pickupRequests");
-    const map = (s: { docs: { id: string; get: (f: string) => unknown }[] }) =>
-      setReqs(s.docs.map((d) => ({
+    const toReqs = (s: { docs: { id: string; get: (f: string) => unknown }[] }): Req[] =>
+      s.docs.map((d) => ({
         id: d.id, childName: String(d.get("childName")), className: String(d.get("className")), relation: String(d.get("relation")),
         requesterName: String(d.get("requesterName") ?? ""), status: String(d.get("status")), scannedMs: (d.get("scannedAt") as Timestamp | null)?.toMillis() ?? Date.now(),
-      })).sort((a, b) => a.scannedMs - b.scannedMs));
+        sentMs: (d.get("sentToLockerAt") as Timestamp | null)?.toMillis() ?? 0, handedMs: (d.get("handedOverAt") as Timestamp | null)?.toMillis() ?? 0,
+      })).sort((a, b) => a.scannedMs - b.scannedMs);
+    const map = (s: { docs: { id: string; get: (f: string) => unknown }[] }) => setReqs(toReqs(s));
+    const mapToday = (s: { docs: { id: string; get: (f: string) => unknown }[] }) => setToday(toReqs(s));
+    const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+    const since = Timestamp.fromDate(midnight);
     const fail = () => setReqs([]);
-    if (leadership) return onSnapshot(query(col, where("active", "==", true)), map, fail);
-    if ((me.role === "teacher" || me.role === "classroom") && me.classIds.length > 0) return onSnapshot(query(col, where("active", "==", true), where("classId", "in", me.classIds.slice(0, 30))), map, fail);
+    // Waiting requests and children in the locker room (active), plus everything of today for the "left the class" record.
+    if (leadership) {
+      const u1 = onSnapshot(query(col, where("active", "==", true)), map, fail);
+      const u2 = onSnapshot(query(col, where("scannedAt", ">=", since)), mapToday, () => setToday([]));
+      return () => { u1(); u2(); };
+    }
+    if ((me.role === "teacher" || me.role === "classroom") && me.classIds.length > 0) {
+      const ids = me.classIds.slice(0, 30);
+      const u1 = onSnapshot(query(col, where("active", "==", true), where("classId", "in", ids)), map, fail);
+      const u2 = onSnapshot(query(col, where("classId", "in", ids), where("scannedAt", ">=", since)), mapToday, () => setToday([]));
+      return () => { u1(); u2(); };
+    }
     setReqs([]);
+    setToday([]);
   }, [user, me, schoolId, leadership]);
 
   // Names of the classes this teacher / tablet is responsible for ("Trieda 1A, 1B").
@@ -56,7 +73,8 @@ export default function ClassPage() {
   if (denied || (me && !leadership && me.role !== "teacher" && me.role !== "classroom")) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
   if (!me || !reqs) return null;
   const waiting = reqs.filter((r) => r.status === "scanned");
-  const left = reqs.filter((r) => r.status === "sent_to_locker");
+  // Everything that left the class today stays listed (also after the gate handed the child over).
+  const left = today.filter((r) => r.status === "sent_to_locker" || r.status === "handed_over").sort((a, b) => (a.sentMs || a.scannedMs) - (b.sentMs || b.scannedMs));
   const shown = tab === "scanned" ? waiting : left;
   const time = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
@@ -81,9 +99,9 @@ export default function ClassPage() {
             {tab === "scanned" ? (
               <button className="btn" onClick={() => { setError(false); markSentToLocker({ schoolId, requestId: r.id }).catch(() => setError(true)); }}>{t("sendToLocker")}</button>
             ) : (
-              <span className="muted">{t("sentToLocker")}</span>
+              <span className={r.status === "handed_over" ? "ok" : "muted"}>{r.status === "handed_over" ? t("passedGate", { time: time(r.handedMs || r.scannedMs) }) : t("sentToLocker")}</span>
             )}
-            <span className="meta">{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)}</span>
+            <span className="meta">{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {tab === "scanned" ? time(r.scannedMs) : t("sentAt", { time: time(r.sentMs || r.scannedMs) })}</span>
           </div>
         ))}
       </div>
