@@ -312,7 +312,11 @@
     "handover": "Child handed over",
     "error": "The action failed.",
     "inLockerTitle": "In the locker room – ready to hand over",
-    "requestedTitle": "Requested – teacher has not sent the child yet"
+    "requestedTitle": "Requested – teacher has not sent the child yet",
+    "tabActive": "To hand over",
+    "tabPassed": "Passed the gate (today)",
+    "emptyPassed": "No child has passed the gate today yet.",
+    "passedAt": "Passed the gate at {time}"
   },
   "Reader": {
     "back": "Back",

@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { collection, onSnapshot, query, where, type Timestamp } from "firebase/firestore";
+import { Timestamp, collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/firebase/client";
 import { confirmHandover, scanPickup } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
 
-type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number };
+type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number; handedMs: number };
 const ALLOWED = ["gate", "director", "deputy", "assistant"];
 
 /** Gate view: every active request with its state; the gatekeeper confirms the hand-over. Also takes a scanner's input. */
@@ -21,17 +21,24 @@ export default function GatePage() {
   const { schoolId } = useParams<{ schoolId: string }>();
   const { user, me, denied } = useMember(schoolId);
   const [reqs, setReqs] = useState<Req[] | null>(null);
+  const [today, setToday] = useState<Req[]>([]);
+  const [tab, setTab] = useState<"active" | "passed">("active");
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   const allowed = me !== null && (me.admin || ALLOWED.includes(me.role));
   useEffect(() => {
     if (!user || !allowed) return;
-    return onSnapshot(query(collection(db, "schools", schoolId, "pickupRequests"), where("active", "==", true)), (s) =>
-      setReqs(s.docs.map((d) => ({
-        id: d.id, childName: d.get("childName"), className: d.get("className"), relation: d.get("relation"), requesterName: d.get("requesterName") ?? "",
-        status: d.get("status"), scannedMs: (d.get("scannedAt") as Timestamp | null)?.toMillis() ?? Date.now(),
-      })).sort((a, b) => a.scannedMs - b.scannedMs)), () => setReqs([]));
+    const col = collection(db, "schools", schoolId, "pickupRequests");
+    const toReqs = (s: { docs: { id: string; get: (f: string) => unknown }[] }): Req[] => s.docs.map((d) => ({
+      id: d.id, childName: String(d.get("childName")), className: String(d.get("className")), relation: String(d.get("relation")), requesterName: String(d.get("requesterName") ?? ""),
+      status: String(d.get("status")), scannedMs: (d.get("scannedAt") as Timestamp | null)?.toMillis() ?? Date.now(), handedMs: (d.get("handedOverAt") as Timestamp | null)?.toMillis() ?? 0,
+    }));
+    const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+    const u1 = onSnapshot(query(col, where("active", "==", true)), (s) => setReqs(toReqs(s).sort((a, b) => a.scannedMs - b.scannedMs)), () => setReqs([]));
+    // Everything handed over today stays listed as the day's record.
+    const u2 = onSnapshot(query(col, where("scannedAt", ">=", Timestamp.fromDate(midnight))), (s) => setToday(toReqs(s)), () => setToday([]));
+    return () => { u1(); u2(); };
   }, [user, allowed, schoolId]);
 
   async function onScan(e: FormEvent<HTMLFormElement>) {
@@ -53,6 +60,7 @@ export default function GatePage() {
   if (!me || !reqs) return null;
   const inLocker = reqs.filter((r) => r.status === "sent_to_locker");
   const requested = reqs.filter((r) => r.status !== "sent_to_locker");
+  const passed = today.filter((r) => r.status === "handed_over").sort((a, b) => (b.handedMs || b.scannedMs) - (a.handedMs || a.scannedMs));
   const hand = (id: string) => confirmHandover({ schoolId, requestId: id }).catch(() => setNotice({ kind: "err", text: t("error") }));
   const time = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
@@ -64,6 +72,26 @@ export default function GatePage() {
         <label>{t("scanLabel")}<input ref={input} name="code" autoComplete="off" placeholder={t("scanPlaceholder")} /></label>
         {notice && <p role={notice.kind === "err" ? "alert" : "status"} className={notice.kind === "err" ? "err" : "ok"}>{notice.text}</p>}
       </form>
+      <div className="actions">
+        <button className={tab === "active" ? "btn" : "btn ghost"} onClick={() => setTab("active")}>{t("tabActive")} ({reqs.length})</button>
+        <button className={tab === "passed" ? "btn" : "btn ghost"} onClick={() => setTab("passed")}>{t("tabPassed")} ({passed.length})</button>
+      </div>
+      {tab === "passed" ? (
+        <>
+          {passed.length === 0 && <p className="muted">{t("emptyPassed")}</p>}
+          <div className="rows">
+            {passed.map((r) => (
+              <div className="row" key={r.id}>
+                <span className="name">{r.childName}</span>
+                <span className="cls">{r.className}</span>
+                <span className="ok">{t("passedAt", { time: time(r.handedMs || r.scannedMs) })}</span>
+                <span className="meta">{t("pickedBy", { who: tr(r.relation), name: r.requesterName })}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : (
+      <>
       {reqs.length === 0 && <p className="muted">{t("empty")}</p>}
       {inLocker.length > 0 && <h2 className="rows-head">{t("inLockerTitle")} ({inLocker.length})</h2>}
       <div className="rows">
@@ -87,6 +115,8 @@ export default function GatePage() {
           </div>
         ))}
       </div>
+      </>
+      )}
     </main>
   );
 }

@@ -312,7 +312,11 @@
     "handover": "Dieťa odovzdané",
     "error": "Akcia sa nepodarila.",
     "inLockerTitle": "V šatni – pripravené na odovzdanie",
-    "requestedTitle": "Vyžiadané – učiteľ ešte neposlal do šatne"
+    "requestedTitle": "Vyžiadané – učiteľ ešte neposlal do šatne",
+    "tabActive": "Na odovzdanie",
+    "tabPassed": "Prešli vrátnicou (dnes)",
+    "emptyPassed": "Dnes zatiaľ žiadne dieťa neprešlo vrátnicou.",
+    "passedAt": "Prešlo vrátnicou o {time}"
   },
   "Reader": {
     "back": "Späť",
