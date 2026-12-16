@@ -1,0 +1,71 @@
+# BodyGuard čítačka QR kódov (ESP32 + GM65)
+
+Zariadenie pri vchode načíta QR kód rodiča, pošle ho na server BodyGuard s kľúčom čítačky a zasvieti zelenú alebo červenú LED.
+Server rozhodne, či je kód platný (jednorazový, 3 minúty). Čítačka sama nič nerozhoduje a nemá iný prístup do systému.
+
+**Stav:** firmvér je napísaný, ale v prostredí, kde vznikol, sa nedal preložiť ani vyskúšať na doske. Prvé nahratie a test urobte doma.
+
+## Čo potrebujete
+- ESP32 DevKit (38 pinov, USB), skener GM65, 2 LED (zelená, červená), 2 rezistory 220 Ω, aktívny bzučiak 3–5 V
+- 5 V napájanie s aspoň 2 A, kondenzátor 470–1000 µF cez 5 V pri skeneri, nepájivé pole a prepojky
+- USB kábel s prenosom dát
+
+## Zapojenie
+
+| Z | Na |
+|---|---|
+| GM65 **VCC** | **5V / VIN** na ESP32 (rovnaký 5 V zdroj) |
+| GM65 **GND** | **GND** (spoločná zem) |
+| GM65 **TX** | **GPIO16** (RX2) |
+| GM65 **RX** | **GPIO17** (TX2) |
+| zelená LED + 220 Ω | **GPIO25** → GND |
+| červená LED + 220 Ω | **GPIO26** → GND |
+| bzučiak (+) | **GPIO27**, (−) na GND |
+
+Poznámky:
+- Piny na module GM65 si skontrolujte podľa potlače a dátového listu, rozloženie sa môže líšiť. TX skenera ide na RX ESP32 a naopak.
+- GM65 nenapájajte z 3,3 V pinu ESP32. Berie až 150–200 mA, preto 5 V a spoločná zem.
+- GPIO 6–11 sú vnútorná pamäť a GPIO 0, 2, 12, 15 sú pri štarte citlivé, preto sa nepoužívajú.
+
+## Nastavenie a nahratie
+1. V aplikácii: škola → Administrácia → **Čítačky QR kódov** → pridajte čítačku a skopírujte **kľúč** (zobrazí sa len raz).
+2. Skopírujte `src/secrets.h.example` na `src/secrets.h` a doplňte názov a heslo Wi-Fi a kľúč. Tento súbor nikdy nedávajte do gitu (je v `.gitignore`).
+3. Nainštalujte PlatformIO (rozšírenie vo VS Code alebo `pip install platformio`), potom v tomto priečinku:
+   ```
+   pio run -t upload
+   pio device monitor
+   ```
+   (Arduino IDE: vyberte dosku „ESP32 Dev Module“, vložte obsah `src/main.cpp` do projektu a pridajte súbory `root_ca.h` a `secrets.h` do priečinka projektu.)
+4. V monitore uvidíte „BodyGuard reader ready“. Za minútu sa čítačka v aplikácii zobrazí ako **V prevádzke**.
+
+## Nastavenie skenera GM65
+- Predvolená rýchlosť je 9600 baudov a skener posiela kód ukončený znakom CR. Firmvér s tým počíta.
+- Skener musí skenovať **sám a opakovane** (súvislý režim). Ak po priblížení kódu nepípne, nastavte súvislý režim naskenovaním „Continuous mode“ z návodu k modulu.
+- Čítačka ignoruje rovnaký kód počas 4 sekúnd, aby sa jeden kód neposlal dvakrát.
+
+## Signalizácia
+- **Zelená LED a dlhé pípnutie:** kód prijatý.
+- **Červená LED a tri krátke pípnutia:** zamietnuté (kód už použitý, vypršaný, neznámy) alebo chyba spojenia.
+- **Červená bliká pri štarte:** pripája sa k Wi-Fi.
+- Keď sa čítačka 10 minút nedostane k serveru, sama sa reštartuje a pripojí znova.
+
+## Overenie bez čítačky
+Server môžete vyskúšať aj z počítača (kľúč a kód nahraďte vlastnými):
+```
+curl -X POST https://europe-west1-bodyguard-5a327.cloudfunctions.net/scanPickupToken \
+  -H "Authorization: Bearer bgr1.…" -H "Content-Type: application/json" \
+  -d '{"ping":true}'
+```
+Odpoveď `{"result":"pong"}` znamená, že kľúč platí. Na sken pošlite `{"code":"bg1.…"}`.
+
+## Keď to nejde
+- **Vždy červená, v monitore `server: -1`:** chyba spojenia alebo overenia certifikátu. Skontrolujte Wi-Fi a čas (čítačka si ho berie z internetu). Na prvé skúšky môžete v `main.cpp` dočasne nastaviť `ALLOW_INSECURE_TLS 1`, vo vašej škole to nenechávajte zapnuté.
+- **`server: 401`:** nesprávny alebo vymenený kľúč. Vygenerujte nový v aplikácii.
+- **`server: 429`:** príliš veľa požiadaviek (limit 60 za minútu).
+- **Nič sa nedeje po naskenovaní:** skontrolujte TX a RX (sú prehodené?), rýchlosť skenera a súvislý režim.
+- **Certifikát:** korenové certifikáty sú v `src/root_ca.h`. Ak Google zmení reťaz, aktuálny stav ukáže `openssl s_client -showcerts -connect europe-west1-bodyguard-5a327.cloudfunctions.net:443`.
+
+## Bezpečnosť
+- Kľúč je uložený v pamäti zariadenia. Ak sa zariadenie stratí, kľúč v aplikácii vymeňte alebo čítačku zrušte, starý kľúč prestane platiť okamžite.
+- Čítačka môže iba nahlásiť sken. Kód z inej školy odmietne a nikdy nevypisuje kód ani kľúč do sériového výpisu.
+- Používajte samostatnú Wi-Fi sieť pre zariadenia (nie hosťovskú sieť s prihlásením cez portál).

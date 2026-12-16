@@ -8,3 +8,6 @@ serviceAccount*.json
 dist/
 /functions/lib/
 *.tsbuildinfo
+
+# ESP32 reader secrets (Wi-Fi password, reader key)
+firmware/reader-esp32/src/secrets.h
