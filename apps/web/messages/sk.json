@@ -337,7 +337,9 @@
     "unsupported": "Tento prehliadač upozornenia nepodporuje. Na iPhone pridajte appku na plochu.",
     "unconfigured": "Upozornenia nie sú nastavené (chýba kľúč).",
     "blocked": "Upozornenia sú v prehliadači zablokované. Povoľte ich v nastaveniach stránky.",
-    "failed": "Upozornenia sa nepodarilo zapnúť. Skúste to znova."
+    "failed": "Upozornenia sa nepodarilo zapnúť. Skúste to znova.",
+    "onParent": "Zapnuté: dostanete oznam, keď dieťa prejde vrátnicou.",
+    "offParent": "Zapnite upozornenia a dostanete oznam, keď dieťa prejde vrátnicou (aj pri zamknutom telefóne)."
   },
   "Common": {
     "back": "Späť"

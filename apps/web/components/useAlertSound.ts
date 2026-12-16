@@ -9,7 +9,7 @@ const MUTE_KEY = "bg.alertMuted";
 type Ctx = AudioContext;
 
 /** Church-bell style strike: a few inharmonic partials with different decays, struck twice. Synthesised, no audio files. */
-function playBell(ctx: Ctx) {
+export function playBell(ctx: Ctx) {
   const now = ctx.currentTime;
   for (const offset of [0, 0.9]) {
     [1, 2, 2.76, 5.4, 8.93].forEach((ratio, i) => {

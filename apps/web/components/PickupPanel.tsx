@@ -9,6 +9,8 @@ import { doc, getDoc } from "firebase/firestore";
 import { cancelPickup, confirmReceived, createPickup } from "@/firebase/api";
 import { useMember } from "./useMember";
 import { useMyChildren } from "./useMyChildren";
+import { useHandoverBell } from "./useHandoverBell";
+import { NotificationToggle } from "./NotificationToggle";
 import { Link } from "@/i18n/navigation";
 
 type Child = { id: string; name: string; className: string };
@@ -36,6 +38,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
   const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
 
+  useHandoverBell(reqs, user?.uid);
   useEffect(() => { const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, []);
   useEffect(() => {
     if (!user) return;
@@ -148,6 +151,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
           {chosen.length > 1 && <p className="muted">{t("oneQr")}</p>}
         </>
       )}
+      {children.length > 0 && <NotificationToggle parent />}
       {batches.map((b) => {
         const rs = reqs.filter((r) => r.batchId === b);
         const q = qrs[b];

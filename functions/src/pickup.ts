@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { FieldValue, Timestamp, getFirestore, type Firestore } from "firebase-admin/firestore";
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
 import { STAFF_ADMIN_ROLES, str } from "./common";
-import { notifyClassTeachers } from "./notify";
+import { notifyClassTeachers, notifyRequester } from "./notify";
 
 const RELATIONS = ["mother", "father", "grandmother", "grandfather", "aunt", "uncle", "sibling", "other"];
 const DEFAULT_QR_TTL_SECONDS = 180;
@@ -196,6 +196,8 @@ export const confirmHandover = onCall(async (req) => {
     action: "pickup.handedOver", actorId: req.auth.uid, targetId: requestId, details: { teacherUnconfirmed: data.status === "scanned" }, createdAt: FieldValue.serverTimestamp(),
   });
   await batch.commit();
+  // Tell the person who asked for the pickup that the child is outside (best effort, never fails the handover).
+  if (typeof data.requestedBy === "string") await notifyRequester(db, schoolId, data.requestedBy, String(data.childName ?? ""));
   return { status: "handed_over" };
 });
 

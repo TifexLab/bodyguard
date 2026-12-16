@@ -337,7 +337,9 @@
     "unsupported": "This browser does not support notifications. On iPhone add the app to the home screen.",
     "unconfigured": "Notifications are not configured (key missing).",
     "blocked": "Notifications are blocked in the browser. Allow them in the site settings.",
-    "failed": "Could not turn notifications on. Try again."
+    "failed": "Could not turn notifications on. Try again.",
+    "onParent": "On: you will get a notice when the child passes the gate.",
+    "offParent": "Turn on to get a notice when the child passes the gate (also with the phone locked)."
   },
   "Common": {
     "back": "Back"

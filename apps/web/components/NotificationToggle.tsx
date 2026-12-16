@@ -19,7 +19,7 @@ function deviceId() {
 }
 
 /** Switch for pickup notifications on THIS device. Each device decides for itself; the token lives in users/{uid}/devices. */
-export function NotificationToggle() {
+export function NotificationToggle({ parent = false }: { parent?: boolean }) {
   const t = useTranslations("Notifications");
   const locale = useLocale();
   const { user } = useAuth();
@@ -85,7 +85,7 @@ export function NotificationToggle() {
       <div className="actions" style={{ justifyContent: "space-between" }}>
         <div>
           <strong>{t("title")}</strong>
-          <div className="muted">{t(state === "on" ? "on" : state === "unsupported" ? "unsupported" : state === "unconfigured" ? "unconfigured" : state === "blocked" ? "blocked" : "off")}</div>
+          <div className="muted">{t(state === "on" ? (parent ? "onParent" : "on") : state === "off" && parent ? "offParent" : state === "unsupported" ? "unsupported" : state === "unconfigured" ? "unconfigured" : state === "blocked" ? "blocked" : "off")}</div>
         </div>
         {(state === "on" || state === "off") && (
           <button className={state === "on" ? "btn ghost" : "btn"} disabled={busy} onClick={state === "on" ? turnOff : turnOn} aria-pressed={state === "on"}>
