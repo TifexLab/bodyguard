@@ -198,7 +198,9 @@
     "administration": "Administrácia",
     "administrationHint": "Členovia, triedy a schvaľovanie rodičov a detí",
     "readers": "Čítačky QR kódov",
-    "readersHint": "Zariadenia pri vchode (ESP32) a ich kľúče"
+    "readersHint": "Zariadenia pri vchode (ESP32) a ich kľúče",
+    "pickupSettings": "Nastavenia vyzdvihnutia",
+    "pickupSettingsHint": "Príprava vyzdvihnutia vopred a overenie rodiča"
   },
   "Header": {
     "signedIn": "Prihlásený",
@@ -262,7 +264,11 @@
       "scanned": "Naskenované, učiteľ vybavuje",
       "sent_to_locker": "Dieťa odišlo do šatne",
       "handed_over": "Dieťa prešlo vrátnicou",
-      "received": "Dieťa prevzaté ✓"
+      "received": "Dieťa prevzaté ✓",
+      "advScanned": "Príprava odoslaná, učiteľ pripravuje dieťa",
+      "advLocker": "Dieťa je pripravené v šatni, príďte k bráne",
+      "arrived": "Ste pri bráne, čaká sa na vrátnika",
+      "advExpired": "Príprava vypršala"
     },
     "needRelation": "Najprv si v profile zvoľte rodinný status.",
     "openProfile": "Otvoriť profil",
@@ -275,7 +281,12 @@
     "alreadyRequested": "už vyžiadané",
     "confirmReceived": "Prevzal(a) som dieťa",
     "confirmReceivedAll": "Prevzal(a) som všetky deti",
-    "alreadyRequestedBy": "už vyžiadané ({who})"
+    "alreadyRequestedBy": "už vyžiadané ({who})",
+    "prepare": "Pripraviť vyzdvihnutie (ešte idem)",
+    "prepareHintGate": "Dieťa sa pripraví na vrátnici. Pri bráne vás overí vrátnik.",
+    "prepareHintQr": "Dieťa sa pripraví na vrátnici. Pri bráne klepnete na „Som pri bráne“ a ukážete QR kód.",
+    "atGate": "Som pri bráne",
+    "advHint": "Príprava platí ešte {left}. Ak nepríde, zruší sa."
   },
   "Class": {
     "back": "Späť",
@@ -291,7 +302,9 @@
     "error": "Akcia sa nepodarila.",
     "classes": "Triedy: {names}",
     "passedGate": "Prešlo vrátnicou o {time}",
-    "sentAt": "Poslané do šatne o {time}"
+    "sentAt": "Poslané do šatne o {time}",
+    "advComing": "Rodič ešte prichádza",
+    "advAtGate": "Rodič je pri bráne"
   },
   "Gate": {
     "back": "Späť",
@@ -316,7 +329,10 @@
     "tabActive": "Na odovzdanie",
     "tabPassed": "Prešli vrátnicou (dnes)",
     "emptyPassed": "Dnes zatiaľ žiadne dieťa neprešlo vrátnicou.",
-    "passedAt": "Prešlo vrátnicou o {time}"
+    "passedAt": "Prešlo vrátnicou o {time}",
+    "advComing": "Rodič ešte prichádza",
+    "advAtGate": "RODIČ JE PRI BRÁNE",
+    "advWaitQr": "Čaká na QR kód rodiča"
   },
   "Reader": {
     "back": "Späť",
@@ -493,5 +509,21 @@
     "confirmRotate": "Vygenerovať nový kľúč? Starý prestane platiť a zariadenie treba nastaviť znova.",
     "confirmDelete": "Odstrániť čítačku {name}? Jej kľúč prestane platiť.",
     "error": "Akcia sa nepodarila. Skúste to znova."
+  },
+  "PickupSettings": {
+    "back": "Späť",
+    "noAccess": "Nemáte oprávnenie na túto stránku.",
+    "title": "Nastavenia vyzdvihnutia",
+    "intro": "Rodič môže vyžiadať dieťa ešte pred príchodom k škole, aby čakalo na vrátnici. Vyberte, či to škola povolí a ako sa rodič overí.",
+    "off": "Vypnuté",
+    "offHint": "Rodič vyzdvihuje dieťa len pri bráne cez QR kód.",
+    "gate": "Povolené, jeden krok",
+    "gateHint": "Rodič vopred pripraví vyzdvihnutie. Pri bráne ho osobne overí vrátnik a odovzdá dieťa.",
+    "qr": "Povolené, dva kroky",
+    "qrHint": "Rodič vopred pripraví vyzdvihnutie. Pri bráne klepne „Som pri bráne“ a naskenuje sa jeho QR kód, až potom vrátnik odovzdá dieťa.",
+    "minutes": "Platnosť prípravy",
+    "minutesValue": "{n} minút",
+    "saved": "Uložené.",
+    "error": "Nastavenie sa nepodarilo uložiť."
   }
 }

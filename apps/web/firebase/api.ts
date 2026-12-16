@@ -37,6 +37,12 @@ export const changeMemberRole = (data: { schoolId: string; uid: string; role: st
 export const createPickup = (data: { schoolId: string; childIds: string[] }) =>
   httpsCallable<typeof data, { batchId: string; code: string; expiresAtMs: number }>(functions, "createPickup")(data).then((r) => r.data);
 
+export const announcePickup = (data: { schoolId: string; childIds: string[] }) =>
+  httpsCallable<typeof data, { batchId: string; mode: string; expiresAtMs: number }>(functions, "announcePickup")(data).then((r) => r.data);
+export const arrivePickup = (data: { schoolId: string; batchId: string }) =>
+  httpsCallable<typeof data, { mode: "gate" | "qr"; batchId?: string; code?: string; expiresAtMs?: number }>(functions, "arrivePickup")(data).then((r) => r.data);
+export const updatePickupSettings = (data: { schoolId: string; advancePickup: "off" | "gate" | "qr"; advanceMinutes: number }) =>
+  httpsCallable<typeof data, { advancePickup: string; advanceMinutes: number }>(functions, "updatePickupSettings")(data).then((r) => r.data);
 export const cancelPickup = (data: { schoolId: string; batchId: string }) =>
   httpsCallable<typeof data, { cancelled: number }>(functions, "cancelPickup")(data).then((r) => r.data);
 

@@ -1,0 +1,83 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/firebase/client";
+import { updatePickupSettings } from "@/firebase/api";
+import { useMember } from "@/components/useMember";
+import { Link } from "@/i18n/navigation";
+import { BackLink } from "@/components/BackLink";
+
+type Mode = "off" | "gate" | "qr";
+const LEADERSHIP = ["director", "deputy", "assistant"];
+const MINUTES = [15, 30, 45, 60];
+
+/** Leadership decides whether parents may prepare a pickup in advance, and with one step or two. */
+export default function PickupSettingsPage() {
+  const t = useTranslations("PickupSettings");
+  const { schoolId } = useParams<{ schoolId: string }>();
+  const { user, me, denied } = useMember(schoolId);
+  const [mode, setMode] = useState<Mode>("off");
+  const [minutes, setMinutes] = useState(30);
+  const [loaded, setLoaded] = useState(false);
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+
+  const allowed = me !== null && (me.admin || LEADERSHIP.includes(me.role));
+  useEffect(() => {
+    if (!user || !allowed) return;
+    getDoc(doc(db, "schools", schoolId)).then((s) => {
+      const m = s.get("settings.advancePickup");
+      setMode(m === "gate" || m === "qr" ? m : "off");
+      setMinutes(Number(s.get("settings.advanceMinutes")) || 30);
+      setLoaded(true);
+    }, () => setLoaded(true));
+  }, [user, allowed, schoolId]);
+
+  async function save(next: Mode, mins: number) {
+    setState("saving");
+    try {
+      await updatePickupSettings({ schoolId, advancePickup: next, advanceMinutes: mins });
+      setState("saved");
+    } catch {
+      setState("error");
+    }
+  }
+  const pick = (m: Mode) => { setMode(m); void save(m, minutes); };
+  const pickMinutes = (n: number) => { setMinutes(n); void save(mode, n); };
+
+  if (denied || (me && !allowed)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
+  if (!me || !loaded) return null;
+  const options: { id: Mode; label: string; hint: string }[] = [
+    { id: "off", label: t("off"), hint: t("offHint") },
+    { id: "gate", label: t("gate"), hint: t("gateHint") },
+    { id: "qr", label: t("qr"), hint: t("qrHint") },
+  ];
+  return (
+    <main className="wide">
+      <BackLink href={`/school/${schoolId}`} />
+      <h1>{t("title")}</h1>
+      <p className="muted">{t("intro")}</p>
+      <div className="list" role="radiogroup" aria-label={t("title")}>
+        {options.map((o) => (
+          <label key={o.id} className={`pick${mode === o.id ? " on" : ""}`} style={{ alignItems: "flex-start" }}>
+            <input type="radio" name="mode" checked={mode === o.id} onChange={() => pick(o.id)} />
+            <span><strong>{o.label}</strong><br /><span className="muted">{o.hint}</span></span>
+          </label>
+        ))}
+      </div>
+      {mode !== "off" && (
+        <div className="card">
+          <label>{t("minutes")}
+            <select value={minutes} onChange={(e) => pickMinutes(Number(e.target.value))}>
+              {MINUTES.map((n) => <option key={n} value={n}>{t("minutesValue", { n })}</option>)}
+            </select>
+          </label>
+        </div>
+      )}
+      {state === "saved" && <p role="status" className="ok">{t("saved")}</p>}
+      {state === "error" && <p role="alert" className="err">{t("error")}</p>}
+    </main>
+  );
+}

@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Timestamp, collection, onSnapshot, query, where } from "firebase/firestore";
+import { Timestamp, collection, doc, getDoc, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/firebase/client";
 import { confirmHandover, scanPickup } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
 
-type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number; handedMs: number };
+type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number; advance: boolean; arrived: boolean; advExpMs: number; handedMs: number };
 const ALLOWED = ["gate", "director", "deputy", "assistant"];
 
 /** Gate view: every active request with its state; the gatekeeper confirms the hand-over. Also takes a scanner's input. */
@@ -21,6 +21,7 @@ export default function GatePage() {
   const { schoolId } = useParams<{ schoolId: string }>();
   const { user, me, denied } = useMember(schoolId);
   const [reqs, setReqs] = useState<Req[] | null>(null);
+  const [mode, setMode] = useState<string>("off");
   const [today, setToday] = useState<Req[]>([]);
   const [tab, setTab] = useState<"active" | "passed">("active");
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -29,10 +30,12 @@ export default function GatePage() {
   const allowed = me !== null && (me.admin || ALLOWED.includes(me.role));
   useEffect(() => {
     if (!user || !allowed) return;
+    getDoc(doc(db, "schools", schoolId)).then((sn) => setMode(String(sn.get("settings.advancePickup") ?? "off")), () => undefined);
     const col = collection(db, "schools", schoolId, "pickupRequests");
     const toReqs = (s: { docs: { id: string; get: (f: string) => unknown }[] }): Req[] => s.docs.map((d) => ({
       id: d.id, childName: String(d.get("childName")), className: String(d.get("className")), relation: String(d.get("relation")), requesterName: String(d.get("requesterName") ?? ""),
-      status: String(d.get("status")), scannedMs: (d.get("scannedAt") as Timestamp | null)?.toMillis() ?? Date.now(), handedMs: (d.get("handedOverAt") as Timestamp | null)?.toMillis() ?? 0,
+      status: String(d.get("status")), scannedMs: (d.get("scannedAt") as Timestamp | null)?.toMillis() ?? Date.now(),
+      advance: d.get("advance") === true, arrived: d.get("arrived") === true, advExpMs: (d.get("advanceExpiresAt") as Timestamp | null)?.toMillis() ?? 0, handedMs: (d.get("handedOverAt") as Timestamp | null)?.toMillis() ?? 0,
     }));
     const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
     const u1 = onSnapshot(query(col, where("active", "==", true)), (s) => setReqs(toReqs(s).sort((a, b) => a.scannedMs - b.scannedMs)), () => setReqs([]));
@@ -58,8 +61,12 @@ export default function GatePage() {
 
   if (denied || (me && !allowed)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
   if (!me || !reqs) return null;
-  const inLocker = reqs.filter((r) => r.status === "sent_to_locker");
-  const requested = reqs.filter((r) => r.status !== "sent_to_locker");
+  const stale = (r: Req) => r.advance && !r.arrived && r.advExpMs > 0 && r.advExpMs < Date.now(); // the parent did not arrive in time
+  const live = reqs.filter((r) => !stale(r));
+  // Children at the gate whose parent has arrived come first.
+  const inLocker = live.filter((r) => r.status === "sent_to_locker").sort((a, b) => Number(b.arrived) - Number(a.arrived) || a.scannedMs - b.scannedMs);
+  const requested = live.filter((r) => r.status !== "sent_to_locker");
+  const needsQr = (r: Req) => mode === "qr" && r.advance && !r.arrived; // two steps: wait for the parent's QR
   const passed = today.filter((r) => r.status === "handed_over").sort((a, b) => (b.handedMs || b.scannedMs) - (a.handedMs || a.scannedMs));
   const hand = (id: string) => confirmHandover({ schoolId, requestId: id }).catch(() => setNotice({ kind: "err", text: t("error") }));
   const time = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
@@ -99,8 +106,8 @@ export default function GatePage() {
           <div className="row" key={r.id}>
             <span className="name">{r.childName}</span>
             <span className="cls">{r.className}</span>
-            <button className="btn" onClick={() => hand(r.id)}>{t("handover")}</button>
-            <span className="meta">{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)}</span>
+            <button className="btn" disabled={needsQr(r)} onClick={() => hand(r.id)}>{t("handover")}</button>
+            <span className="meta">{r.advance ? (r.arrived ? <strong className="ok">{t("advAtGate")} · </strong> : <strong className="adv">{t(needsQr(r) ? "advWaitQr" : "advComing")} · </strong>) : null}{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)}</span>
           </div>
         ))}
       </div>
@@ -110,8 +117,8 @@ export default function GatePage() {
           <div className="row dim" key={r.id}>
             <span className="name">{r.childName}</span>
             <span className="cls">{r.className}</span>
-            <button className="btn ghost" onClick={() => hand(r.id)}>{t("handover")}</button>
-            <span className="meta">{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)} · {t("st.scanned")}</span>
+            <button className="btn ghost" disabled={needsQr(r)} onClick={() => hand(r.id)}>{t("handover")}</button>
+            <span className="meta">{r.advance ? <strong className="adv">{r.arrived ? t("advAtGate") : t("advComing")} · </strong> : null}{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)} · {t("st.scanned")}</span>
           </div>
         ))}
       </div>

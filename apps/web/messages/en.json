@@ -198,7 +198,9 @@
     "administration": "Administration",
     "administrationHint": "Members, classes and approval of parents and children",
     "readers": "QR readers",
-    "readersHint": "Entrance devices (ESP32) and their keys"
+    "readersHint": "Entrance devices (ESP32) and their keys",
+    "pickupSettings": "Pickup settings",
+    "pickupSettingsHint": "Prepare a pickup in advance and parent verification"
   },
   "Header": {
     "signedIn": "Signed in",
@@ -262,7 +264,11 @@
       "scanned": "Scanned, the teacher is handling it",
       "sent_to_locker": "Child went to the cloakroom",
       "handed_over": "Child passed the gate",
-      "received": "Child received ✓"
+      "received": "Child received ✓",
+      "advScanned": "Preparation sent, the teacher is getting the child ready",
+      "advLocker": "The child is ready in the locker room, come to the gate",
+      "arrived": "You are at the gate, waiting for the gatekeeper",
+      "advExpired": "Preparation expired"
     },
     "needRelation": "First choose your family status in the profile.",
     "openProfile": "Open profile",
@@ -275,7 +281,12 @@
     "alreadyRequested": "already requested",
     "confirmReceived": "I have the child",
     "confirmReceivedAll": "I have all the children",
-    "alreadyRequestedBy": "already requested ({who})"
+    "alreadyRequestedBy": "already requested ({who})",
+    "prepare": "Prepare pickup (on my way)",
+    "prepareHintGate": "The child is made ready at the gate. The gatekeeper checks you at the gate.",
+    "prepareHintQr": "The child is made ready at the gate. At the gate tap “I am at the gate” and show the QR code.",
+    "atGate": "I am at the gate",
+    "advHint": "The preparation is valid for {left} more. If you do not arrive it is cancelled."
   },
   "Class": {
     "back": "Back",
@@ -291,7 +302,9 @@
     "error": "The action failed.",
     "classes": "Classes: {names}",
     "passedGate": "Passed the gate at {time}",
-    "sentAt": "Sent to the locker room at {time}"
+    "sentAt": "Sent to the locker room at {time}",
+    "advComing": "Parent is on the way",
+    "advAtGate": "Parent is at the gate"
   },
   "Gate": {
     "back": "Back",
@@ -316,7 +329,10 @@
     "tabActive": "To hand over",
     "tabPassed": "Passed the gate (today)",
     "emptyPassed": "No child has passed the gate today yet.",
-    "passedAt": "Passed the gate at {time}"
+    "passedAt": "Passed the gate at {time}",
+    "advComing": "Parent is on the way",
+    "advAtGate": "PARENT IS AT THE GATE",
+    "advWaitQr": "Waiting for the parent's QR code"
   },
   "Reader": {
     "back": "Back",
@@ -493,5 +509,21 @@
     "confirmRotate": "Generate a new key? The old one stops working and the device must be set up again.",
     "confirmDelete": "Remove the reader {name}? Its key stops working.",
     "error": "The action failed. Please try again."
+  },
+  "PickupSettings": {
+    "back": "Back",
+    "noAccess": "You are not allowed to open this page.",
+    "title": "Pickup settings",
+    "intro": "A parent can request the child before arriving at school, so the child is already waiting at the gate. Choose whether the school allows it and how the parent is verified.",
+    "off": "Off",
+    "offHint": "The parent picks up the child at the gate with a QR code only.",
+    "gate": "Allowed, one step",
+    "gateHint": "The parent prepares the pickup in advance. At the gate the gatekeeper checks the parent in person and hands over the child.",
+    "qr": "Allowed, two steps",
+    "qrHint": "The parent prepares the pickup in advance. At the gate they tap “I am at the gate” and the QR code is scanned, only then the gatekeeper hands over the child.",
+    "minutes": "Preparation valid for",
+    "minutesValue": "{n} minutes",
+    "saved": "Saved.",
+    "error": "The setting could not be saved."
   }
 }

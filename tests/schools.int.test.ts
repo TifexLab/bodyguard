@@ -1,7 +1,7 @@
 // Integration test against the Auth, Firestore and Functions emulators (npm run test:functions).
 import { initializeApp as initAdmin, getApps as adminApps } from "firebase-admin/app";
 import { getAuth as adminAuth } from "firebase-admin/auth";
-import { getFirestore as adminDb, FieldValue } from "firebase-admin/firestore";
+import { getFirestore as adminDb, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { initializeApp } from "firebase/app";
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
@@ -582,6 +582,75 @@ describe("pickup flow", () => {
     expect(await code(call("reviewChild", { schoolId, childId: own.childId, decision: "approve" }))).toBe("functions/permission-denied");
     await login("pk.dir@example.com");
     await call("reviewChild", { schoolId, childId: own.childId, decision: "approve" });
+  });
+
+  describe("advance pickup", () => {
+    let kidId = "";
+    const requestsOf = async (id: string) => (await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", id).get()).docs;
+    it("only leadership changes the setting, and the default is off", async () => {
+      await login("pk.parent@example.com");
+      expect(await code(call("updatePickupSettings", { schoolId, advancePickup: "qr", advanceMinutes: 30 }))).toBe("functions/permission-denied");
+      kidId = (await call<{ childId: string }>("addChild", { schoolId, firstName: "Mia", lastName: "G.", classId: classA })).childId;
+      await login("pk.dir@example.com");
+      await call("reviewChild", { schoolId, childId: kidId, decision: "approve" });
+      await login("pk.parent@example.com");
+      expect(await code(call("announcePickup", { schoolId, childIds: [kidId] }))).toBe("functions/failed-precondition");
+      await login("pk.dir@example.com");
+      expect(await code(call("updatePickupSettings", { schoolId, advancePickup: "sometimes", advanceMinutes: 30 }))).toBe("functions/invalid-argument");
+      expect(await code(call("updatePickupSettings", { schoolId, advancePickup: "qr", advanceMinutes: 500 }))).toBe("functions/invalid-argument");
+      expect(await call("updatePickupSettings", { schoolId, advancePickup: "qr", advanceMinutes: 30 })).toMatchObject({ advancePickup: "qr" });
+    });
+    it("two steps: the teacher gets it at once, the gate needs the QR before the hand-over", async () => {
+      await login("pk.other@example.com");
+      expect(await code(call("announcePickup", { schoolId, childIds: [kidId] }))).toBe("functions/permission-denied");
+      await login("pk.parent@example.com");
+      const a = await call<{ batchId: string; mode: string }>("announcePickup", { schoolId, childIds: [kidId] });
+      expect(a.mode).toBe("qr");
+      expect(await code(call("announcePickup", { schoolId, childIds: [kidId] }))).toBe("functions/already-exists");
+      const [r] = await requestsOf(kidId);
+      expect(r.data()).toMatchObject({ status: "scanned", active: true, advance: true, arrived: false, relation: "father" });
+      await login("pk.ta@example.com");
+      await call("markSentToLocker", { schoolId, requestId: r.id });
+      await login("pk.gate@example.com");
+      expect(await code(call("confirmHandover", { schoolId, requestId: r.id }))).toBe("functions/failed-precondition"); // not verified yet
+      await login("pk.other@example.com");
+      expect(await code(call("arrivePickup", { schoolId, batchId: a.batchId }))).toBe("functions/failed-precondition");
+      await login("pk.parent@example.com");
+      const q = await call<{ mode: string; code: string }>("arrivePickup", { schoolId, batchId: a.batchId });
+      expect(q.mode).toBe("qr");
+      await login("pk.gate@example.com");
+      expect(await call("scanPickup", { code: q.code })).toMatchObject({ children: ["Mia G."] });
+      expect(await code(call("scanPickup", { code: q.code }))).toBe("functions/failed-precondition"); // single use
+      expect((await requestsOf(kidId))[0].data()).toMatchObject({ arrived: true, status: "sent_to_locker" });
+      await call("confirmHandover", { schoolId, requestId: r.id });
+      expect((await requestsOf(kidId))[0].data()).toMatchObject({ status: "handed_over", active: false });
+    });
+    it("one step: the gatekeeper checks the parent in person", async () => {
+      await login("pk.dir@example.com");
+      await call("updatePickupSettings", { schoolId, advancePickup: "gate", advanceMinutes: 30 });
+      await login("pk.parent@example.com");
+      const a = await call<{ batchId: string }>("announcePickup", { schoolId, childIds: [kidId] });
+      expect(await call("arrivePickup", { schoolId, batchId: a.batchId })).toMatchObject({ mode: "gate" });
+      const docs = await requestsOf(kidId);
+      const open = docs.find((d) => d.data().active === true)!;
+      expect(open.data()).toMatchObject({ arrived: true });
+      await login("pk.gate@example.com");
+      await call("confirmHandover", { schoolId, requestId: open.id }); // no QR in this mode
+      expect((await adminDb().doc(open.ref.path).get()).data()).toMatchObject({ status: "handed_over" });
+    });
+    it("the parent can withdraw the announcement, and an announcement that was not followed expires", async () => {
+      await login("pk.parent@example.com");
+      const a = await call<{ batchId: string }>("announcePickup", { schoolId, childIds: [kidId] });
+      expect(await call("cancelPickup", { schoolId, batchId: a.batchId })).toMatchObject({ cancelled: 1 });
+      const b = await call<{ batchId: string }>("announcePickup", { schoolId, childIds: [kidId] });
+      const live = (await requestsOf(kidId)).find((d) => d.data().active === true)!;
+      await live.ref.update({ advanceExpiresAt: Timestamp.fromMillis(Date.now() - 1000) });
+      // the next call sweeps the stale request, so a new announcement is possible
+      const c = await call<{ batchId: string }>("announcePickup", { schoolId, childIds: [kidId] });
+      expect(c.batchId).not.toBe(b.batchId);
+      expect((await adminDb().doc(live.ref.path).get()).data()).toMatchObject({ status: "cancelled", active: false, expired: true });
+      await call("cancelPickup", { schoolId, batchId: c.batchId });
+    });
   });
 });
 

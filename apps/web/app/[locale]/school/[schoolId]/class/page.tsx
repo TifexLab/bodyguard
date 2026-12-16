@@ -13,7 +13,7 @@ import { useAlertSound } from "@/components/useAlertSound";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
 
-type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number; sentMs: number; handedMs: number };
+type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number; advance: boolean; arrived: boolean; advExpMs: number; sentMs: number; handedMs: number };
 const LEADERSHIP = ["director", "deputy", "assistant"];
 
 /** Class view: pickup requests for the teacher's classes (leadership sees every class). */
@@ -37,6 +37,7 @@ export default function ClassPage() {
       s.docs.map((d) => ({
         id: d.id, childName: String(d.get("childName")), className: String(d.get("className")), relation: String(d.get("relation")),
         requesterName: String(d.get("requesterName") ?? ""), status: String(d.get("status")), scannedMs: (d.get("scannedAt") as Timestamp | null)?.toMillis() ?? Date.now(),
+        advance: d.get("advance") === true, arrived: d.get("arrived") === true, advExpMs: (d.get("advanceExpiresAt") as Timestamp | null)?.toMillis() ?? 0,
         sentMs: (d.get("sentToLockerAt") as Timestamp | null)?.toMillis() ?? 0, handedMs: (d.get("handedOverAt") as Timestamp | null)?.toMillis() ?? 0,
       })).sort((a, b) => a.scannedMs - b.scannedMs);
     const map = (s: { docs: { id: string; get: (f: string) => unknown }[] }) => setReqs(toReqs(s));
@@ -67,12 +68,13 @@ export default function ClassPage() {
       .then((n) => setClassNames(n.filter(Boolean).sort()), () => undefined);
   }, [me, leadership, schoolId]);
 
-  const waitingIds = (reqs ?? []).filter((r) => r.status === "scanned").map((r) => r.id);
+  const stale = (r: Req) => r.advance && !r.arrived && r.advExpMs > 0 && r.advExpMs < Date.now(); // the parent did not arrive in time
+  const waitingIds = (reqs ?? []).filter((r) => r.status === "scanned" && !stale(r)).map((r) => r.id);
   const sound = useAlertSound(waitingIds);
 
   if (denied || (me && !leadership && me.role !== "teacher" && me.role !== "classroom")) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
   if (!me || !reqs) return null;
-  const waiting = reqs.filter((r) => r.status === "scanned");
+  const waiting = reqs.filter((r) => r.status === "scanned" && !stale(r));
   // Everything that left the class today stays listed (also after the gate handed the child over).
   const left = today.filter((r) => r.status === "sent_to_locker" || r.status === "handed_over").sort((a, b) => (a.sentMs || a.scannedMs) - (b.sentMs || b.scannedMs));
   const shown = tab === "scanned" ? waiting : left;
@@ -101,7 +103,7 @@ export default function ClassPage() {
             ) : (
               <span className={r.status === "handed_over" ? "ok" : "muted"}>{r.status === "handed_over" ? t("passedGate", { time: time(r.handedMs || r.scannedMs) }) : t("sentToLocker")}</span>
             )}
-            <span className="meta">{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {tab === "scanned" ? time(r.scannedMs) : t("sentAt", { time: time(r.sentMs || r.scannedMs) })}</span>
+            <span className="meta">{r.advance && !r.arrived ? <strong className="adv">{t("advComing")} · </strong> : r.advance ? <strong className="ok">{t("advAtGate")} · </strong> : null}{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {tab === "scanned" ? time(r.scannedMs) : t("sentAt", { time: time(r.sentMs || r.scannedMs) })}</span>
           </div>
         ))}
       </div>

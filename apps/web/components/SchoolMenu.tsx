@@ -33,6 +33,7 @@ export function SchoolMenu({ schoolId, role, admin = false }: { schoolId: string
   const administration: Item[] = [
     ...(leadership ? [{ href: `${base}/members`, label: t("members"), hint: t("membersHint") }] : []),
     ...(staffView && !device && (leadership || role !== null) ? [{ href: `${base}/classes`, label: t("classes"), hint: t("classesHint") }] : []),
+    ...(leadership ? [{ href: `${base}/pickup-settings`, label: t("pickupSettings"), hint: t("pickupSettingsHint") }] : []),
     ...(leadership ? [{ href: `${base}/readers`, label: t("readers"), hint: t("readersHint") }] : []),
     ...(leadership || role === "teacher" ? [{ href: `${base}/children`, label: t("children"), hint: t("childrenHint") }] : []),
   ];

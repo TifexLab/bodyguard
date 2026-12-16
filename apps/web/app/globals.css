@@ -136,3 +136,5 @@ img { max-width: 100%; height: auto; }
 .row .meta { grid-column: 1 / -1; font-size: 18px; color: var(--fg-dim); }
 .row .btn { font-size: 18px; min-height: 52px; padding: 10px 20px; }
 @media (max-width: 560px) { .row { grid-template-columns: minmax(0, 1fr) auto; } .row .btn { grid-column: 1 / -1; width: 100%; } }
+.row .adv { color: var(--accent-2); }
+.row .ok { color: var(--accent); font-weight: 700; }

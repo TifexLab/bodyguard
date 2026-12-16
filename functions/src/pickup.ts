@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { FieldValue, Timestamp, getFirestore, type Firestore } from "firebase-admin/firestore";
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
-import { STAFF_ADMIN_ROLES, str } from "./common";
+import { STAFF_ADMIN_ROLES, assertSchoolStaff, str } from "./common";
 import { notifyClassTeachers, notifyRequester } from "./notify";
 
 const RELATIONS = ["mother", "father", "grandmother", "grandfather", "aunt", "uncle", "sibling", "other"];
@@ -85,11 +85,14 @@ export const cancelPickup = onCall(async (req) => {
   const schoolId = str(req.data?.schoolId, "schoolId", 1, 128);
   const batchId = str(req.data?.batchId, "batchId", 1, 128);
   const reqs = await db.collection(`schools/${schoolId}/pickupRequests`).where("batchId", "==", batchId).get();
-  const mine = reqs.docs.filter((d) => d.data().requestedBy === req.auth!.uid && d.data().status === "created");
+  // A QR that was not scanned yet, or an advance pickup whose parent has not arrived at the gate.
+  const mine = reqs.docs.filter((d) => d.data().requestedBy === req.auth!.uid
+    && (d.data().status === "created" || (d.data().advance === true && d.data().arrived !== true && ["scanned", "sent_to_locker"].includes(d.data().status))));
   if (mine.length === 0) throw new HttpsError("failed-precondition", "Nothing to cancel.");
   const batch = db.batch();
-  for (const d of mine) batch.update(d.ref, { status: "cancelled" });
-  batch.update(db.doc(`schools/${schoolId}/pickupSecrets/${batchId}`), { used: true });
+  for (const d of mine) batch.update(d.ref, { status: "cancelled", active: false });
+  const secretRef = db.doc(`schools/${schoolId}/pickupSecrets/${batchId}`);
+  if ((await secretRef.get()).exists) batch.update(secretRef, { used: true });
   await batch.commit();
   return { cancelled: mine.length };
 });
@@ -110,6 +113,7 @@ export function parseScanCode(raw: string) {
  * Shared by the signed-in scan and the reader devices; `actorId` is the user or `reader:<id>`.
  */
 export async function scanCore(db: Firestore, schoolId: string, batchId: string, secret: string, actorId: string) {
+  await sweepExpiredAdvance(db, schoolId);
   const secretRef = db.doc(`schools/${schoolId}/pickupSecrets/${batchId}`);
   const scanned = await db.runTransaction(async (tx) => {
     const sec = (await tx.get(secretRef)).data();
@@ -118,22 +122,25 @@ export async function scanCore(db: Firestore, schoolId: string, batchId: string,
     if (sec.expiresAt.toMillis() < Date.now()) throw new HttpsError("deadline-exceeded", "This code has expired.");
     const reqs = await tx.get(db.collection(`schools/${schoolId}/pickupRequests`).where("batchId", "==", batchId));
     const open = reqs.docs.filter((d) => d.data().status === "created");
-    if (open.length === 0) throw new HttpsError("failed-precondition", "This code was already used.");
+    // Advance pickup: the request is already with the teacher; the scan only confirms that the parent is at the gate.
+    const arriving = reqs.docs.filter((d) => d.data().advance === true && d.data().active === true && d.data().arrived !== true && ["scanned", "sent_to_locker"].includes(d.data().status));
+    if (open.length === 0 && arriving.length === 0) throw new HttpsError("failed-precondition", "This code was already used.");
     for (const d of open) {
       tx.update(d.ref, { status: "scanned", active: true, scannedAt: FieldValue.serverTimestamp(), scannedBy: actorId });
     }
+    for (const d of arriving) tx.update(d.ref, { arrived: true, arrivedAt: FieldValue.serverTimestamp(), arrivedBy: actorId });
     tx.update(secretRef, { used: true });
     tx.set(db.collection(`schools/${schoolId}/auditLog`).doc(), {
-      action: "pickup.scanned", actorId: actorId, targetId: batchId, details: { children: open.length }, createdAt: FieldValue.serverTimestamp(),
+      action: arriving.length > 0 && open.length === 0 ? "pickup.arrived" : "pickup.scanned", actorId: actorId, targetId: batchId, details: { children: open.length + arriving.length }, createdAt: FieldValue.serverTimestamp(),
     });
     return {
-      children: open.map((d) => d.data().childName as string),
-      classes: [...new Set(open.map((d) => d.data().className as string))],
+      children: [...open, ...arriving].map((d) => d.data().childName as string),
+      classes: [...new Set([...open, ...arriving].map((d) => d.data().className as string))],
       items: open.map((d) => ({ childName: d.data().childName as string, className: d.data().className as string, classId: d.data().classId as string, relation: d.data().relation as string, requesterName: (d.data().requesterName as string) ?? "" })),
     };
   });
   // Push to the class teachers' devices; a failure here never affects the scan itself.
-  const notified = await notifyClassTeachers(db, schoolId, scanned.items).catch(() => ({ users: 0, devices: 0 }));
+  const notified = scanned.items.length > 0 ? await notifyClassTeachers(db, schoolId, scanned.items).catch(() => ({ users: 0, devices: 0 })) : { users: 0, devices: 0 };
   await db.collection(`schools/${schoolId}/auditLog`).add({ action: "pickup.notified", actorId: actorId, targetId: batchId, details: notified, createdAt: FieldValue.serverTimestamp() });
   return { children: scanned.children, classes: scanned.classes };
 }
@@ -187,6 +194,11 @@ export const confirmHandover = onCall(async (req) => {
     if (!m || !["gate", ...STAFF_ADMIN_ROLES].includes(m.role)) throw new HttpsError("permission-denied", "Not allowed.");
   }
   if (data.status !== "scanned" && data.status !== "sent_to_locker") throw new HttpsError("failed-precondition", "Request is not active.");
+  // Two-step advance pickup: the parent's QR must have been scanned at the gate first.
+  if (data.advance === true && data.arrived !== true) {
+    const mode = (await db.doc(`schools/${schoolId}`).get()).data()?.settings?.advancePickup;
+    if (mode === "qr") throw new HttpsError("failed-precondition", "The parent has not been verified at the gate yet.");
+  }
   const batch = db.batch();
   batch.update(ref, {
     status: "handed_over", active: false, teacherUnconfirmed: data.status === "scanned",
@@ -216,4 +228,125 @@ export const confirmReceived = onCall(async (req) => {
   });
   await batch.commit();
   return { status: "confirmed" };
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Advance pickup: the parent announces the pickup while still on the way. The request goes to the teacher at once;
+// at the gate the parent either shows a QR ("qr", two steps) or the gatekeeper checks the parent in person ("gate").
+// ---------------------------------------------------------------------------------------------------------------
+const ADVANCE_MODES = ["off", "gate", "qr"];
+const DEFAULT_ADVANCE_MINUTES = 30;
+
+async function advanceSettings(db: Firestore, schoolId: string) {
+  const st = (await db.doc(`schools/${schoolId}`).get()).data()?.settings ?? {};
+  const mode = ADVANCE_MODES.includes(st.advancePickup) ? (st.advancePickup as string) : "off";
+  return { mode, minutes: Number(st.advanceMinutes) || DEFAULT_ADVANCE_MINUTES };
+}
+
+/** Cancels advance requests whose parent did not arrive in time (there is no scheduler; every pickup call sweeps). */
+export async function sweepExpiredAdvance(db: Firestore, schoolId: string) {
+  try {
+    const now = Date.now();
+    const snap = await db.collection(`schools/${schoolId}/pickupRequests`).where("advance", "==", true).where("active", "==", true).get();
+    const stale = snap.docs.filter((d) => d.data().arrived !== true && d.data().advanceExpiresAt && d.data().advanceExpiresAt.toMillis() < now);
+    if (stale.length === 0) return;
+    const batch = db.batch();
+    for (const d of stale) batch.update(d.ref, { status: "cancelled", active: false, expired: true });
+    await batch.commit();
+  } catch (err) {
+    console.error("advance sweep failed", err);
+  }
+}
+
+/** Leadership switches the advance pickup off, to one step (gatekeeper checks the parent) or to two steps (QR at the gate). */
+export const updatePickupSettings = onCall(async (req) => {
+  const db = getFirestore();
+  const schoolId = str(req.data?.schoolId, "schoolId", 1, 128);
+  await assertSchoolStaff(db, req, schoolId);
+  const mode = req.data?.advancePickup;
+  const minutes = Number(req.data?.advanceMinutes);
+  if (!ADVANCE_MODES.includes(mode) || !Number.isInteger(minutes) || minutes < 5 || minutes > 120) throw new HttpsError("invalid-argument", "Invalid settings.");
+  await db.doc(`schools/${schoolId}`).update({ "settings.advancePickup": mode, "settings.advanceMinutes": minutes });
+  await db.collection(`schools/${schoolId}/auditLog`).add({
+    action: "school.pickupSettings", actorId: req.auth!.uid, targetId: schoolId, details: { advancePickup: mode, advanceMinutes: minutes }, createdAt: FieldValue.serverTimestamp(),
+  });
+  return { advancePickup: mode, advanceMinutes: minutes };
+});
+
+/** A guardian announces the pickup of own children before arriving. The teacher sees it immediately. */
+export const announcePickup = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const db = getFirestore();
+  const uid = req.auth.uid;
+  const schoolId = str(req.data?.schoolId, "schoolId", 1, 128);
+  const childIds: unknown = req.data?.childIds;
+  if (!Array.isArray(childIds) || childIds.length < 1 || childIds.length > MAX_CHILDREN_PER_QR || childIds.some((c) => typeof c !== "string" || !c)) throw new HttpsError("invalid-argument", "Invalid children.");
+  if (!(await activeMember(db, schoolId, uid))) throw new HttpsError("permission-denied", "Not allowed.");
+  const { mode, minutes } = await advanceSettings(db, schoolId);
+  if (mode === "off") throw new HttpsError("failed-precondition", "Advance pickup is not enabled in this school.");
+  await sweepExpiredAdvance(db, schoolId);
+  const requester = (await db.doc(`users/${uid}`).get()).data() ?? {};
+  const relation = requester.relation;
+  const requesterName = `${requester.firstName ?? ""} ${requester.lastName ?? ""}`.trim() || (req.auth.token.email as string) || uid;
+
+  const now = Date.now();
+  const children = [];
+  for (const id of new Set(childIds as string[])) {
+    const child = (await db.doc(`schools/${schoolId}/children/${id}`).get()).data();
+    if (!child || child.status !== "active" || !(await isGuardian(db, schoolId, child, uid))) throw new HttpsError("permission-denied", "Not allowed.");
+    const open = await db.collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", id).where("status", "in", ["created", "scanned", "sent_to_locker"]).get();
+    if (open.docs.some((d) => d.data().status !== "created" || d.data().tokenExpiresAt.toMillis() > now)) throw new HttpsError("already-exists", "This child already has an active pickup request.");
+    children.push({ id, child });
+  }
+
+  if (typeof relation !== "string" || !RELATIONS.includes(relation)) throw new HttpsError("failed-precondition", "Set your family status in the profile first.");
+
+  const batchId = db.collection("_").doc().id;
+  const expiresAt = Timestamp.fromMillis(now + minutes * 60_000);
+  const batch = db.batch();
+  for (const { id, child } of children) {
+    batch.set(db.collection(`schools/${schoolId}/pickupRequests`).doc(), {
+      childId: id, childName: `${child.firstName} ${child.lastName}`.trim(), classId: child.classId, className: child.className ?? "",
+      familyId: child.familyId ?? null, viewerIds: [...new Set<string>([uid, ...(child.viewerIds ?? [])])], batchId, requestedBy: uid, requesterName, relation,
+      status: "scanned", active: true, advance: true, arrived: false, advanceExpiresAt: expiresAt,
+      requestedAt: FieldValue.serverTimestamp(), scannedAt: FieldValue.serverTimestamp(), scannedBy: uid,
+    });
+  }
+  batch.set(db.collection(`schools/${schoolId}/auditLog`).doc(), {
+    action: "pickup.announced", actorId: uid, targetId: batchId, details: { children: children.length, relation, mode }, createdAt: FieldValue.serverTimestamp(),
+  });
+  await batch.commit();
+  const items = children.map(({ child }) => ({ childName: `${child.firstName} ${child.lastName}`.trim(), className: (child.className as string) ?? "", classId: child.classId as string, relation, requesterName }));
+  await notifyClassTeachers(db, schoolId, items).catch(() => undefined);
+  return { batchId, mode, expiresAtMs: expiresAt.toMillis() };
+});
+
+/**
+ * "I am at the gate": one step marks the parent as arrived (the gatekeeper then checks the parent in person);
+ * two steps return a short-lived single-use QR code that the gate reader scans.
+ */
+export const arrivePickup = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const db = getFirestore();
+  const uid = req.auth.uid;
+  const schoolId = str(req.data?.schoolId, "schoolId", 1, 128);
+  const batchId = str(req.data?.batchId, "batchId", 1, 128);
+  await sweepExpiredAdvance(db, schoolId);
+  const reqs = await db.collection(`schools/${schoolId}/pickupRequests`).where("batchId", "==", batchId).get();
+  const mine = reqs.docs.filter((d) => d.data().requestedBy === uid && d.data().advance === true && d.data().arrived !== true && d.data().active === true);
+  if (mine.length === 0) throw new HttpsError("failed-precondition", "Nothing to confirm.");
+  const { mode } = await advanceSettings(db, schoolId);
+  if (mode === "gate") {
+    const batch = db.batch();
+    for (const d of mine) batch.update(d.ref, { arrived: true, arrivedAt: FieldValue.serverTimestamp(), arrivedBy: uid });
+    batch.set(db.collection(`schools/${schoolId}/auditLog`).doc(), { action: "pickup.arrived", actorId: uid, targetId: batchId, details: { children: mine.length, mode }, createdAt: FieldValue.serverTimestamp() });
+    await batch.commit();
+    return { mode: "gate" as const };
+  }
+  if (mode !== "qr") throw new HttpsError("failed-precondition", "Advance pickup is not enabled in this school.");
+  const ttl = Number((await db.doc(`schools/${schoolId}`).get()).data()?.settings?.qrTtlSeconds) || DEFAULT_QR_TTL_SECONDS;
+  const secret = randomBytes(24).toString("base64url");
+  const expiresAt = Timestamp.fromMillis(Date.now() + ttl * 1000);
+  await db.doc(`schools/${schoolId}/pickupSecrets/${batchId}`).set({ tokenHash: sha256(secret), expiresAt, used: false, advance: true });
+  return { mode: "qr" as const, batchId, code: `bg1.${schoolId}.${batchId}.${secret}`, expiresAtMs: expiresAt.toMillis() };
 });
