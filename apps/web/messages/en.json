@@ -196,7 +196,9 @@
     "pickup": "Pick up a child",
     "pickupHint": "QR code and pickup status",
     "administration": "Administration",
-    "administrationHint": "Members, classes and approval of parents and children"
+    "administrationHint": "Members, classes and approval of parents and children",
+    "readers": "QR readers",
+    "readersHint": "Entrance devices (ESP32) and their keys"
   },
   "Header": {
     "signedIn": "Signed in",
@@ -451,5 +453,35 @@
     "copy": "Copy",
     "hide": "Hide",
     "error": "The action failed. Check the name and choose at least one class."
+  },
+  "Readers": {
+    "title": "QR readers",
+    "back": "Back",
+    "noAccess": "You do not have access to this page.",
+    "hint": "The device at the entrance (an ESP32 with a scanner) sends the scanned code to the server with its device key. The key is shown only once and can be replaced or revoked at any time.",
+    "endpoint": "Address for the device",
+    "name": "Reader name",
+    "namePlaceholder": "e.g. Main entrance",
+    "create": "Add reader",
+    "empty": "No readers yet.",
+    "keyFor": "Device key: {name}",
+    "keyHint": "Shown only once. Enter it in the device settings.",
+    "copy": "Copy",
+    "hide": "Hide",
+    "online": "Online",
+    "offline": "Offline",
+    "lastSeen": "Last seen: {time}",
+    "neverSeen": "Has not connected yet",
+    "results": {
+      "ok": "last scan accepted",
+      "used": "last code already used",
+      "expired": "last code expired",
+      "unknown": "last code unknown"
+    },
+    "newKey": "New key",
+    "delete": "Remove",
+    "confirmRotate": "Generate a new key? The old one stops working and the device must be set up again.",
+    "confirmDelete": "Remove the reader {name}? Its key stops working.",
+    "error": "The action failed. Please try again."
   }
 }

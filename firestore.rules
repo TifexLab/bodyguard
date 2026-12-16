@@ -67,6 +67,12 @@ service cloud.firestore {
       }
 
       // Pickup requests: the requester, the gate and leadership, and the teachers of the child's class.
+      // QR reader devices: leadership sees their status; the key hashes (readerSecrets) are never readable from a client.
+      match /readers/{readerId} {
+        allow read: if isAdmin() || isStaffAdmin(schoolId);
+        allow write: if false;
+      }
+
       // Secrets (hashed QR tokens) live in pickupSecrets and are never readable from a client.
       match /pickupRequests/{requestId} {
         allow read: if isAdmin()

@@ -74,3 +74,10 @@ export const setClassDeviceClasses = (data: { schoolId: string; uid: string; cla
   httpsCallable<typeof data, { classIds: string[] }>(functions, "setClassDeviceClasses")(data).then((r) => r.data);
 export const resetClassDevicePassword = (data: { schoolId: string; uid: string }) =>
   httpsCallable<typeof data, { email: string; password: string }>(functions, "resetClassDevicePassword")(data).then((r) => r.data);
+
+export const createReader = (data: { schoolId: string; name: string }) =>
+  httpsCallable<typeof data, { readerId: string; key: string }>(functions, "createReader")(data).then((r) => r.data);
+export const rotateReaderKey = (data: { schoolId: string; readerId: string }) =>
+  httpsCallable<typeof data, { key: string }>(functions, "rotateReaderKey")(data).then((r) => r.data);
+export const deleteReader = (data: { schoolId: string; readerId: string }) =>
+  httpsCallable<typeof data, { deleted: boolean }>(functions, "deleteReader")(data).then((r) => r.data);

@@ -245,3 +245,16 @@ describe("class device", () => {
     await assertFails(getDocs(collection(db, "schools/s1/families")));
   });
 });
+
+describe("readers", () => {
+  it("leadership reads them, nobody else; the key hashes are never readable", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), "schools/s1/readers/rd1"), { name: "Vchod", active: true });
+      await setDoc(doc(c.firestore(), "schools/s1/readerSecrets/rd1"), { keyHash: "x" });
+    });
+    await assertSucceeds(getDoc(doc(env.authenticatedContext("director1").firestore(), "schools/s1/readers/rd1")));
+    for (const uid of ["teacher1", "tablet1", "parent1", "eve"]) await assertFails(getDoc(doc(env.authenticatedContext(uid).firestore(), "schools/s1/readers/rd1")));
+    for (const uid of ["director1", "teacher1"]) await assertFails(getDoc(doc(env.authenticatedContext(uid).firestore(), "schools/s1/readerSecrets/rd1")));
+    await assertFails(setDoc(doc(env.authenticatedContext("director1").firestore(), "schools/s1/readers/rd2"), { name: "x" }));
+  });
+});

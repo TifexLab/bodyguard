@@ -875,3 +875,107 @@ describe("class devices (shared classroom tablet)", () => {
     expect((await adminDb().doc(`users/${dev.uid}`).get()).exists).toBe(false);
   });
 });
+
+describe("QR reader devices (ESP32)", () => {
+  const URL_ = `http://127.0.0.1:5001/${PROJECT}/europe-west1/scanPickupToken`;
+  const post = (key: string | null, body: unknown, raw = false) =>
+    fetch(URL_, { method: "POST", headers: { "Content-Type": raw ? "text/plain" : "application/json", ...(key ? { Authorization: `Bearer ${key}` } : {}) }, body: raw ? String(body) : JSON.stringify(body) })
+      .then(async (r) => ({ status: r.status, body: (await r.json()) as any }));
+  let schoolId = "", classA = "", childId = "", reader = { readerId: "", key: "" };
+  const pickup = async () => {
+    await login("rd.parent@example.com");
+    return call<{ code: string; batchId: string }>("createPickup", { schoolId, childIds: [childId] });
+  };
+  beforeAll(async () => {
+    await login("root@example.com");
+    const r = await call<{ schoolId: string; joinCode: string }>("createSchool", { name: "ZŠ Čítačka", directorEmail: "rd.dir@example.com" });
+    schoolId = r.schoolId;
+    await signOut(auth);
+    await signUp("rd.dir@example.com", { verified: true });
+    await call("claimInvites");
+    classA = (await call<{ classId: string }>("createClass", { schoolId, name: "4A" })).classId;
+    await signOut(auth);
+    const pUid = await signUp("rd.parent@example.com", { verified: true });
+    await adminDb().doc(`users/${pUid}`).set({ relation: "mother" }, { merge: true });
+    await call("requestJoin", { code: r.joinCode });
+    await login("rd.dir@example.com");
+    await call("reviewMember", { schoolId, uid: pUid, decision: "approve", role: "parent" });
+    await login("rd.parent@example.com");
+    childId = (await call<{ childId: string }>("addChild", { schoolId, firstName: "Mia", lastName: "R.", classId: classA })).childId;
+    await login("rd.dir@example.com");
+    await call("reviewChild", { schoolId, childId, decision: "approve" });
+  });
+
+  it("only leadership manages readers", async () => {
+    await login("rd.parent@example.com");
+    expect(await code(call("createReader", { schoolId, name: "Brána" }))).toBe("functions/permission-denied");
+    await login("rd.dir@example.com");
+    expect(await code(call("createReader", { schoolId, name: "" }))).toBe("functions/invalid-argument");
+    reader = await call("createReader", { schoolId, name: "Hlavný vchod" });
+    expect(reader.key).toMatch(/^bgr1\./);
+    const secrets = await adminDb().doc(`schools/${schoolId}/readerSecrets/${reader.readerId}`).get();
+    expect(JSON.stringify(secrets.data())).not.toContain(reader.key.split(".")[3]); // only the hash is stored
+  });
+
+  it("rejects a missing, malformed or wrong key and other methods", async () => {
+    expect((await post(null, { code: "x" })).status).toBe(401);
+    expect((await post("bgr1.a.b.c", { code: "x" })).status).toBe(401);
+    expect((await post(reader.key.slice(0, -2) + "xx", { code: "x" })).status).toBe(401);
+    const get = await fetch(URL_, { method: "GET", headers: { Authorization: `Bearer ${reader.key}` } });
+    expect(get.status).toBe(405);
+  });
+
+  it("heartbeat, then a scan opens the request once; used, unknown and expired codes are told apart", async () => {
+    expect(await post(reader.key, { ping: true })).toMatchObject({ status: 200, body: { result: "pong" } });
+    expect((await adminDb().doc(`schools/${schoolId}/readers/${reader.readerId}`).get()).data()!.lastSeenAt).toBeTruthy();
+
+    const q = await pickup();
+    const ok = await post(reader.key, { code: q.code });
+    expect(ok).toMatchObject({ status: 200, body: { result: "ok", led: "green", children: ["Mia R."], classes: ["4A"] } });
+    const reqs = await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("batchId", "==", q.batchId).get();
+    expect(reqs.docs[0].data()).toMatchObject({ status: "scanned", scannedBy: `reader:${reader.readerId}` });
+    expect(await post(reader.key, { code: q.code })).toMatchObject({ status: 200, body: { result: "used", led: "red" } });
+    expect((await post(reader.key, { code: "bg1.nope.nope.nope" })).body.result).toBe("unknown");
+    expect((await post(reader.key, "zzzzzzzzzzzzzzzzzzzz", true)).body.result).toBe("unknown");
+    expect((await post(reader.key, {})).body.result).toBe("unknown");
+
+    // plain-text body works too (simple devices) and an expired code is reported as expired
+    await login("rd.dir@example.com");
+    await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("batchId", "==", q.batchId).get().then((s) => Promise.all(s.docs.map((d) => d.ref.update({ status: "handed_over", active: false }))));
+    const q2 = await pickup();
+    await adminDb().doc(`schools/${schoolId}/pickupSecrets/${q2.batchId}`).update({ expiresAt: new Date(Date.now() - 1000) });
+    expect((await post(reader.key, q2.code, true)).body.result).toBe("expired");
+  });
+
+  it("a reader serves its own school only", async () => {
+    await login("root@example.com");
+    const other = await call<{ schoolId: string }>("createSchool", { name: "ZŠ Iná", directorEmail: "rd.other@example.com" });
+    await signOut(auth);
+    await signUp("rd.other@example.com", { verified: true });
+    await call("claimInvites");
+    const foreign = await call<{ key: string }>("createReader", { schoolId: other.schoolId, name: "Cudzia" });
+    const q = await (async () => { await login("rd.parent@example.com"); await adminDb().collection(`schools/${schoolId}/pickupRequests`).get().then((s) => Promise.all(s.docs.map((d) => d.ref.update({ status: "handed_over", active: false })))); return call<{ code: string }>("createPickup", { schoolId, childIds: [childId] }); })();
+    expect((await post(foreign.key, { code: q.code })).body.result).toBe("unknown");
+    expect((await post(reader.key, { code: q.code })).body.result).toBe("ok");
+  });
+
+  it("rotating the key invalidates the old one; deleting the reader blocks it; leadership of another school cannot touch it", async () => {
+    await login("rd.dir@example.com");
+    const { key } = await call<{ key: string }>("rotateReaderKey", { schoolId, readerId: reader.readerId });
+    expect((await post(reader.key, { ping: true })).status).toBe(401);
+    expect((await post(key, { ping: true })).status).toBe(200);
+    await login("rd.other@example.com");
+    expect(await code(call("deleteReader", { schoolId, readerId: reader.readerId }))).toBe("functions/permission-denied");
+    await login("rd.dir@example.com");
+    await call("deleteReader", { schoolId, readerId: reader.readerId });
+    expect((await post(key, { ping: true })).status).toBe(401);
+  });
+
+  it("rate-limits a reader", async () => {
+    await login("rd.dir@example.com");
+    const r = await call<{ key: string }>("createReader", { schoolId, name: "Rýchla" });
+    let last = 200;
+    for (let i = 0; i < 62; i++) last = (await post(r.key, { ping: true })).status;
+    expect(last).toBe(429);
+  });
+});

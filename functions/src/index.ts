@@ -15,3 +15,4 @@ export { createPickup, cancelPickup, scanPickup, markSentToLocker, confirmHandov
 export { createFamilyCode, revokeFamilyCode, claimFamilyCode, reviewFamilyRequest, removeFamilyMember } from "./family";
 export { removeMember, deleteAccount } from "./account";
 export { createClassDevice, setClassDeviceClasses, resetClassDevicePassword } from "./devices";
+export { createReader, rotateReaderKey, deleteReader, scanPickupToken } from "./readers";

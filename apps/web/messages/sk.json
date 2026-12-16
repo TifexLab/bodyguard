@@ -196,7 +196,9 @@
     "pickup": "Vyzdvihnúť dieťa",
     "pickupHint": "QR kód a stav vyzdvihnutia",
     "administration": "Administrácia",
-    "administrationHint": "Členovia, triedy a schvaľovanie rodičov a detí"
+    "administrationHint": "Členovia, triedy a schvaľovanie rodičov a detí",
+    "readers": "Čítačky QR kódov",
+    "readersHint": "Zariadenia pri vchode (ESP32) a ich kľúče"
   },
   "Header": {
     "signedIn": "Prihlásený",
@@ -451,5 +453,35 @@
     "copy": "Kopírovať",
     "hide": "Skryť",
     "error": "Akcia sa nepodarila. Skontrolujte názov a vyberte aspoň jednu triedu."
+  },
+  "Readers": {
+    "title": "Čítačky QR kódov",
+    "back": "Späť",
+    "noAccess": "Nemáte oprávnenie na túto stránku.",
+    "hint": "Zariadenie pri vchode (ESP32 s čítačkou) pošle naskenovaný kód na server s kľúčom zariadenia. Kľúč sa zobrazí len raz a dá sa kedykoľvek vymeniť alebo zrušiť.",
+    "endpoint": "Adresa pre zariadenie",
+    "name": "Názov čítačky",
+    "namePlaceholder": "napr. Hlavný vchod",
+    "create": "Pridať čítačku",
+    "empty": "Zatiaľ žiadna čítačka.",
+    "keyFor": "Kľúč zariadenia: {name}",
+    "keyHint": "Zobrazí sa len raz. Vložte ho do nastavení zariadenia.",
+    "copy": "Kopírovať",
+    "hide": "Skryť",
+    "online": "V prevádzke",
+    "offline": "Bez spojenia",
+    "lastSeen": "Naposledy videné: {time}",
+    "neverSeen": "Zatiaľ sa neozvala",
+    "results": {
+      "ok": "posledný sken prijatý",
+      "used": "posledný kód už použitý",
+      "expired": "posledný kód vypršal",
+      "unknown": "posledný kód neznámy"
+    },
+    "newKey": "Nový kľúč",
+    "delete": "Odstrániť",
+    "confirmRotate": "Vygenerovať nový kľúč? Starý prestane platiť a zariadenie treba nastaviť znova.",
+    "confirmDelete": "Odstrániť čítačku {name}? Jej kľúč prestane platiť.",
+    "error": "Akcia sa nepodarila. Skúste to znova."
   }
 }

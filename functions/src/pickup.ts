@@ -98,16 +98,18 @@ export const cancelPickup = onCall(async (req) => {
  * Scan of a parent's QR (a reader, a keyboard-wedge scanner or a tablet): every request of the batch becomes
  * "scanned" and visible to the class teachers and the gate. Allowed for the gate, the leadership and teachers.
  */
-export const scanPickup = onCall(async (req) => {
-  if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
-  const db = getFirestore();
-  const parts = str(req.data?.code, "code", 10, 400).split(".");
-  if (parts.length !== 4 || parts[0] !== "bg1") throw new HttpsError("invalid-argument", "Unknown code.");
-  const [, schoolId, batchId, secret] = parts;
-  const m = await activeMember(db, schoolId, req.auth.uid);
-  const isAdmin = req.auth.token.admin === true;
-  if (!isAdmin && !(m && ["gate", "teacher", ...STAFF_ADMIN_ROLES].includes(m.role))) throw new HttpsError("permission-denied", "Not allowed.");
+/** Splits a scanned code `bg1.<schoolId>.<batchId>.<secret>`; anything else is an unknown code. */
+export function parseScanCode(raw: string) {
+  const parts = raw.trim().split(".");
+  if (parts.length !== 4 || parts[0] !== "bg1" || parts.some((p) => !p)) throw new HttpsError("invalid-argument", "Unknown code.");
+  return { schoolId: parts[1], batchId: parts[2], secret: parts[3] };
+}
 
+/**
+ * Opens the pickup request(s) behind a scanned code (single use, must not be expired) and notifies the class teachers.
+ * Shared by the signed-in scan and the reader devices; `actorId` is the user or `reader:<id>`.
+ */
+export async function scanCore(db: Firestore, schoolId: string, batchId: string, secret: string, actorId: string) {
   const secretRef = db.doc(`schools/${schoolId}/pickupSecrets/${batchId}`);
   const scanned = await db.runTransaction(async (tx) => {
     const sec = (await tx.get(secretRef)).data();
@@ -118,11 +120,11 @@ export const scanPickup = onCall(async (req) => {
     const open = reqs.docs.filter((d) => d.data().status === "created");
     if (open.length === 0) throw new HttpsError("failed-precondition", "This code was already used.");
     for (const d of open) {
-      tx.update(d.ref, { status: "scanned", active: true, scannedAt: FieldValue.serverTimestamp(), scannedBy: req.auth!.uid });
+      tx.update(d.ref, { status: "scanned", active: true, scannedAt: FieldValue.serverTimestamp(), scannedBy: actorId });
     }
     tx.update(secretRef, { used: true });
     tx.set(db.collection(`schools/${schoolId}/auditLog`).doc(), {
-      action: "pickup.scanned", actorId: req.auth!.uid, targetId: batchId, details: { children: open.length }, createdAt: FieldValue.serverTimestamp(),
+      action: "pickup.scanned", actorId: actorId, targetId: batchId, details: { children: open.length }, createdAt: FieldValue.serverTimestamp(),
     });
     return {
       children: open.map((d) => d.data().childName as string),
@@ -132,8 +134,18 @@ export const scanPickup = onCall(async (req) => {
   });
   // Push to the class teachers' devices; a failure here never affects the scan itself.
   const notified = await notifyClassTeachers(db, schoolId, scanned.items).catch(() => ({ users: 0, devices: 0 }));
-  await db.collection(`schools/${schoolId}/auditLog`).add({ action: "pickup.notified", actorId: req.auth.uid, targetId: batchId, details: notified, createdAt: FieldValue.serverTimestamp() });
+  await db.collection(`schools/${schoolId}/auditLog`).add({ action: "pickup.notified", actorId: actorId, targetId: batchId, details: notified, createdAt: FieldValue.serverTimestamp() });
   return { children: scanned.children, classes: scanned.classes };
+}
+
+export const scanPickup = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const db = getFirestore();
+  const { schoolId, batchId, secret } = parseScanCode(str(req.data?.code, "code", 10, 400));
+  const m = await activeMember(db, schoolId, req.auth.uid);
+  const isAdmin = req.auth.token.admin === true;
+  if (!isAdmin && !(m && ["gate", "teacher", ...STAFF_ADMIN_ROLES].includes(m.role))) throw new HttpsError("permission-denied", "Not allowed.");
+  return scanCore(db, schoolId, batchId, secret, req.auth.uid);
 });
 
 async function loadRequest(db: Firestore, req: CallableRequest) {
