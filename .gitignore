@@ -10,4 +10,4 @@ dist/
 *.tsbuildinfo
 
 # ESP32 reader secrets (Wi-Fi password, reader key)
-firmware/reader-esp32/src/secrets.h
+firmware/bodyguard_reader/secrets.h

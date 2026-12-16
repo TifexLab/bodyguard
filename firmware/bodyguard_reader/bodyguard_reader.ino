@@ -1,4 +1,4 @@
-// BodyGuard QR reader: ESP32 + GM65 scanner. Sends every scanned code to the BodyGuard server and signals the result
+// BodyGuard QR reader (Arduino IDE sketch): ESP32 + GM65 scanner. Sends every scanned code to the BodyGuard server and signals the result
 // with two LEDs and a buzzer. The server only ever receives the code and the reader key; the device holds no other data.
 //
 // Wiring (38-pin ESP32 DevKit):
@@ -36,7 +36,7 @@ static String lastCode;
 
 static void beep(int ms) { digitalWrite(BUZZER, HIGH); delay(ms); digitalWrite(BUZZER, LOW); }
 
-static void signal(bool ok) {
+static void indicate(bool ok) {
   digitalWrite(ok ? LED_GREEN : LED_RED, HIGH);
   if (ok) {
     beep(400);
@@ -97,20 +97,20 @@ static bool plausible(const String &code) {
 
 static void handleCode(String code) {
   code.trim();
-  if (code.isEmpty()) return;
+  if (code.length() == 0) return;
   uint32_t now = millis();
   if (code == lastCode && now - lastCodeAt < SAME_CODE_MS) return;
   lastCode = code;
   lastCodeAt = now;
   Serial.printf("scan (%u chars)\n", (unsigned)code.length());  // never print the code or the key
-  if (!plausible(code)) { signal(false); return; }
-  if (!connectWifi()) { signal(false); return; }
+  if (!plausible(code)) { indicate(false); return; }
+  if (!connectWifi()) { indicate(false); return; }
   String response;
   int status = post(String("{\"code\":\"") + code + "\"}", response);
   bool ok = status == 200 && response.indexOf("\"result\":\"ok\"") >= 0;
   Serial.printf("server: %d %s\n", status, ok ? "ok" : response.c_str());
   if (status > 0) lastOnline = millis();
-  signal(ok);
+  indicate(ok);
 }
 
 void setup() {
@@ -118,8 +118,8 @@ void setup() {
   pinMode(LED_GREEN, OUTPUT);
   pinMode(LED_RED, OUTPUT);
   pinMode(BUZZER, OUTPUT);
+  Serial2.setRxBufferSize(1024);  // must be set before begin()
   Serial2.begin(SCANNER_BAUD, SERIAL_8N1, SCANNER_RX, SCANNER_TX);
-  Serial2.setRxBufferSize(1024);
   if (connectWifi()) syncClock();
   lastOnline = millis();
   digitalWrite(LED_GREEN, HIGH);  // short start-up signal

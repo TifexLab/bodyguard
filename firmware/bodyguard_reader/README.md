@@ -6,7 +6,7 @@ Server rozhodne, či je kód platný (jednorazový, 3 minúty). Čítačka sama 
 **Stav:** firmvér je napísaný, ale v prostredí, kde vznikol, sa nedal preložiť ani vyskúšať na doske. Prvé nahratie a test urobte doma.
 
 ## Čo potrebujete
-- ESP32 DevKit (38 pinov, USB), skener GM65, 2 LED (zelená, červená), 2 rezistory 220 Ω, aktívny bzučiak 3–5 V
+- ESP32 DevKit (38 pinov, USB; doska „ESP32 Dev Module“), skener GM65, 2 LED (zelená, červená), 2 rezistory 220 Ω, aktívny bzučiak 3–5 V
 - 5 V napájanie s aspoň 2 A, kondenzátor 470–1000 µF cez 5 V pri skeneri, nepájivé pole a prepojky
 - USB kábel s prenosom dát
 
@@ -27,16 +27,19 @@ Poznámky:
 - GM65 nenapájajte z 3,3 V pinu ESP32. Berie až 150–200 mA, preto 5 V a spoločná zem.
 - GPIO 6–11 sú vnútorná pamäť a GPIO 0, 2, 12, 15 sú pri štarte citlivé, preto sa nepoužívajú.
 
-## Nastavenie a nahratie
-1. V aplikácii: škola → Administrácia → **Čítačky QR kódov** → pridajte čítačku a skopírujte **kľúč** (zobrazí sa len raz).
-2. Skopírujte `src/secrets.h.example` na `src/secrets.h` a doplňte názov a heslo Wi-Fi a kľúč. Tento súbor nikdy nedávajte do gitu (je v `.gitignore`).
-3. Nainštalujte PlatformIO (rozšírenie vo VS Code alebo `pip install platformio`), potom v tomto priečinku:
-   ```
-   pio run -t upload
-   pio device monitor
-   ```
-   (Arduino IDE: vyberte dosku „ESP32 Dev Module“, vložte obsah `src/main.cpp` do projektu a pridajte súbory `root_ca.h` a `secrets.h` do priečinka projektu.)
-4. V monitore uvidíte „BodyGuard reader ready“. Za minútu sa čítačka v aplikácii zobrazí ako **V prevádzke**.
+## Nastavenie a nahratie (Arduino IDE)
+1. **Dosky ESP32 v Arduino IDE:** *Nástroje → Doska → Správca dosiek*, vyhľadajte „esp32“ (od Espressif) a nainštalujte. Ďalšie knižnice netreba, Wi-Fi a HTTP sú súčasťou.
+2. V aplikácii: škola → Administrácia → **Čítačky QR kódov** → pridajte čítačku a skopírujte **kľúč** (zobrazí sa len raz).
+3. Otvorte súbor `bodyguard_reader.ino` (priečinok `bodyguard_reader` musí obsahovať aj `root_ca.h`). Súbory sa otvoria ako karty.
+4. Vytvorte súbor `secrets.h`: skopírujte `secrets.h.example` pod názvom `secrets.h` do toho istého priečinka (v Arduino IDE: *šípka vpravo hore → Nová karta → secrets.h* a vložte obsah šablóny). Doplňte názov a heslo Wi-Fi a kľúč. Tieto údaje píšte len tam, nie do chatu ani do gitu (`secrets.h` je v `.gitignore`).
+5. *Nástroje → Doska:* **ESP32 Dev Module**, vyberte správny port a nahrajte (šípka →). Ak nahrávanie zasekne na „Connecting…“, držte na doske tlačidlo **BOOT**, kým sa nezačne zapisovať.
+6. Otvorte *Sériový monitor* (115200). Uvidíte „BodyGuard reader ready“. Za minútu sa čítačka v aplikácii zobrazí ako **V prevádzke**.
+
+## Wi-Fi z mobilu (hotspot)
+- ESP32 vie len **2,4 GHz**. Na Androide nastavte v hotspote pásmo 2,4 GHz, na iPhone zapnite „Maximalizovať kompatibilitu“.
+- Hotspot musí byť zapnutý a telefón odomknutý alebo na nabíjačke. Telefón môže hotspot po čase vypnúť, čítačka sa po jeho zapnutí pripojí sama.
+- Spotreba dát je malá (pár stoviek bajtov na sken a minútu na ping).
+- Pre nasadenie v škole radšej použite stabilnú sieť školy alebo malý 4G router.
 
 ## Nastavenie skenera GM65
 - Predvolená rýchlosť je 9600 baudov a skener posiela kód ukončený znakom CR. Firmvér s tým počíta.
@@ -59,11 +62,11 @@ curl -X POST https://europe-west1-bodyguard-5a327.cloudfunctions.net/scanPickupT
 Odpoveď `{"result":"pong"}` znamená, že kľúč platí. Na sken pošlite `{"code":"bg1.…"}`.
 
 ## Keď to nejde
-- **Vždy červená, v monitore `server: -1`:** chyba spojenia alebo overenia certifikátu. Skontrolujte Wi-Fi a čas (čítačka si ho berie z internetu). Na prvé skúšky môžete v `main.cpp` dočasne nastaviť `ALLOW_INSECURE_TLS 1`, vo vašej škole to nenechávajte zapnuté.
+- **Vždy červená, v monitore `server: -1`:** chyba spojenia alebo overenia certifikátu. Skontrolujte Wi-Fi a čas (čítačka si ho berie z internetu). Na prvé skúšky môžete v `bodyguard_reader.ino` dočasne nastaviť `ALLOW_INSECURE_TLS 1`, vo vašej škole to nenechávajte zapnuté.
 - **`server: 401`:** nesprávny alebo vymenený kľúč. Vygenerujte nový v aplikácii.
 - **`server: 429`:** príliš veľa požiadaviek (limit 60 za minútu).
 - **Nič sa nedeje po naskenovaní:** skontrolujte TX a RX (sú prehodené?), rýchlosť skenera a súvislý režim.
-- **Certifikát:** korenové certifikáty sú v `src/root_ca.h`. Ak Google zmení reťaz, aktuálny stav ukáže `openssl s_client -showcerts -connect europe-west1-bodyguard-5a327.cloudfunctions.net:443`.
+- **Certifikát:** korenové certifikáty sú v `root_ca.h`. Ak Google zmení reťaz, aktuálny stav ukáže `openssl s_client -showcerts -connect europe-west1-bodyguard-5a327.cloudfunctions.net:443`.
 
 ## Bezpečnosť
 - Kľúč je uložený v pamäti zariadenia. Ak sa zariadenie stratí, kľúč v aplikácii vymeňte alebo čítačku zrušte, starý kľúč prestane platiť okamžite.
