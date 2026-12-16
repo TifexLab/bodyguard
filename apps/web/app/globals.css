@@ -124,3 +124,15 @@ img { max-width: 100%; height: auto; }
 .btn.big { min-height: 64px; font-size: 20px; }
 .cred { display: grid; gap: 6px; border-color: var(--accent); }
 .cred code { font-size: 18px; word-break: break-all; user-select: all; }
+
+/* Pickup rows (class + gate): one child per line, large uppercase names, easy to read at a distance. */
+.rows { display: grid; gap: 8px; }
+.rows-head { position: sticky; top: 0; z-index: 2; margin: 14px 0 0; padding: 8px 4px; font-size: 18px; font-weight: 700; letter-spacing: .02em; background: var(--bg-mid); border-bottom: 2px solid var(--accent); }
+.rows-head.dim { border-bottom-color: var(--line); color: var(--fg-dim); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px 16px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--accent); border-radius: 12px; }
+.row.dim { opacity: .55; border-left-color: var(--line); }
+.row .name { font-size: clamp(22px, 3.2vw, 30px); font-weight: 800; text-transform: uppercase; line-height: 1.15; overflow-wrap: anywhere; }
+.row .cls { font-size: clamp(20px, 2.6vw, 26px); font-weight: 700; padding: 4px 14px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+.row .meta { grid-column: 1 / -1; font-size: 18px; color: var(--fg-dim); }
+.row .btn { font-size: 18px; min-height: 52px; padding: 10px 20px; }
+@media (max-width: 560px) { .row { grid-template-columns: minmax(0, 1fr) auto; } .row .btn { grid-column: 1 / -1; width: 100%; } }

@@ -308,7 +308,9 @@
       "sent_to_locker": "Dieťa je v šatni"
     },
     "handover": "Dieťa odovzdané",
-    "error": "Akcia sa nepodarila."
+    "error": "Akcia sa nepodarila.",
+    "inLockerTitle": "V šatni – pripravené na odovzdanie",
+    "requestedTitle": "Vyžiadané – učiteľ ešte neposlal do šatne"
   },
   "Reader": {
     "back": "Späť",

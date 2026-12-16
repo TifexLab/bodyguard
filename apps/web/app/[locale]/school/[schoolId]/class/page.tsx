@@ -73,19 +73,17 @@ export default function ClassPage() {
       </div>
       {error && <p role="alert" className="err">{t("error")}</p>}
       {shown.length === 0 && <p className="muted">{tab === "scanned" ? t("emptyWaiting") : t("emptyLeft")}</p>}
-      <div className="list">
+      <div className="rows">
         {shown.map((r) => (
-          <div className="card" key={r.id}>
-            <div className="actions" style={{ justifyContent: "space-between" }}>
-              <strong style={{ fontSize: 20 }}>{r.childName}</strong>
-              <span className="chip">{r.className}</span>
-            </div>
-            <span className="muted">{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)}</span>
+          <div className="row" key={r.id}>
+            <span className="name">{r.childName}</span>
+            <span className="cls">{r.className}</span>
             {tab === "scanned" ? (
               <button className="btn" onClick={() => { setError(false); markSentToLocker({ schoolId, requestId: r.id }).catch(() => setError(true)); }}>{t("sendToLocker")}</button>
             ) : (
               <span className="muted">{t("sentToLocker")}</span>
             )}
+            <span className="meta">{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)}</span>
           </div>
         ))}
       </div>

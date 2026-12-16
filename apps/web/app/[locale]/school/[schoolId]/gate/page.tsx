@@ -49,10 +49,11 @@ export default function GatePage() {
     input.current?.focus();
   }
 
-  // Sound for children that are already in the locker room and wait for the hand-over at the gate.
-
   if (denied || (me && !allowed)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
   if (!me || !reqs) return null;
+  const inLocker = reqs.filter((r) => r.status === "sent_to_locker");
+  const requested = reqs.filter((r) => r.status !== "sent_to_locker");
+  const hand = (id: string) => confirmHandover({ schoolId, requestId: id }).catch(() => setNotice({ kind: "err", text: t("error") }));
   const time = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
   return (
@@ -64,16 +65,25 @@ export default function GatePage() {
         {notice && <p role={notice.kind === "err" ? "alert" : "status"} className={notice.kind === "err" ? "err" : "ok"}>{notice.text}</p>}
       </form>
       {reqs.length === 0 && <p className="muted">{t("empty")}</p>}
-      <div className="list">
-        {reqs.map((r) => (
-          <div className="card" key={r.id} style={r.status === "sent_to_locker" ? { borderColor: "var(--accent)" } : undefined}>
-            <div className="actions" style={{ justifyContent: "space-between" }}>
-              <strong style={{ fontSize: 20 }}>{r.childName}</strong>
-              <span className="chip">{r.className}</span>
-            </div>
-            <span className="muted">{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)}</span>
-            <span className={r.status === "sent_to_locker" ? "ok" : "muted"}>{t(`st.${r.status}`)}</span>
-            <button className="btn" onClick={() => confirmHandover({ schoolId, requestId: r.id }).catch(() => setNotice({ kind: "err", text: t("error") }))}>{t("handover")}</button>
+      {inLocker.length > 0 && <h2 className="rows-head">{t("inLockerTitle")} ({inLocker.length})</h2>}
+      <div className="rows">
+        {inLocker.map((r) => (
+          <div className="row" key={r.id}>
+            <span className="name">{r.childName}</span>
+            <span className="cls">{r.className}</span>
+            <button className="btn" onClick={() => hand(r.id)}>{t("handover")}</button>
+            <span className="meta">{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)}</span>
+          </div>
+        ))}
+      </div>
+      {requested.length > 0 && <h2 className="rows-head dim">{t("requestedTitle")} ({requested.length})</h2>}
+      <div className="rows">
+        {requested.map((r) => (
+          <div className="row dim" key={r.id}>
+            <span className="name">{r.childName}</span>
+            <span className="cls">{r.className}</span>
+            <button className="btn ghost" onClick={() => hand(r.id)}>{t("handover")}</button>
+            <span className="meta">{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)} · {t("st.scanned")}</span>
           </div>
         ))}
       </div>

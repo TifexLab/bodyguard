@@ -308,7 +308,9 @@
       "sent_to_locker": "Child is in the cloakroom"
     },
     "handover": "Child handed over",
-    "error": "The action failed."
+    "error": "The action failed.",
+    "inLockerTitle": "In the locker room – ready to hand over",
+    "requestedTitle": "Requested – teacher has not sent the child yet"
   },
   "Reader": {
     "back": "Back",
