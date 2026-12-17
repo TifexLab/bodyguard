@@ -56,6 +56,7 @@ export function AppHeader() {
         for (const id of ids) {
           const m = await getDoc(doc(db, "schools", id, "members", user.uid));
           if (m.get("status") !== "active") continue;
+          if (m.get("role") === "parent") continue; // a parent has no school view: pickup and children are on the home page
           out.push({ id, name: (await getDoc(doc(db, "schools", id))).get("name") ?? "" });
         }
         setSchools(out);
@@ -110,9 +111,8 @@ export function AppHeader() {
                   </>
                 ) : (
                   <>
-                    <div className="group">{t("chooseSchool")}</div>
+                    {schools?.length !== 0 && <div className="group">{t("chooseSchool")}</div>}
                     {schools === null && <span className="muted pad">…</span>}
-                    {schools?.length === 0 && <span className="muted pad">{t("noSchools")}</span>}
                     {schools?.map((s) => <Link key={s.id} role="menuitem" href={`/school/${s.id}`} onClick={close}>{s.name}</Link>)}
                   </>
                 )}

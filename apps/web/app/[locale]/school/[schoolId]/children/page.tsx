@@ -49,7 +49,7 @@ export default function ChildrenReviewPage() {
     }
   }
 
-  if (denied || noMember) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
+  if (denied || noMember || (me && !isStaff && !isTeacher)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
   if (!me || !children) return null;
 
   return (

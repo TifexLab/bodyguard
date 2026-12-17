@@ -65,7 +65,8 @@ export default function ClassesPage() {
     form.reset();
   }
 
-  if (denied) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
+  const allowed = admin || (role !== null && [...STAFF_ADMIN, "teacher"].includes(role));
+  if (denied || (role !== null && !allowed)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
   if (!classes || !user) return null;
 
   return (

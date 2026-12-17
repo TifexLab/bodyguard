@@ -20,7 +20,7 @@ export default function SchoolPage() {
   const { user } = useAuth();
   const { admin, ready } = useIsAdmin();
   const [school, setSchool] = useState<{ name: string; joinCode?: string } | null>(null);
-  const [role, setRole] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null | undefined>(undefined); // undefined = still loading
   const [denied, setDenied] = useState(false);
 
   useEffect(() => {
@@ -29,11 +29,13 @@ export default function SchoolPage() {
       (s) => (s.exists() ? setSchool({ name: s.get("name"), joinCode: s.get("joinCode") }) : setDenied(true)),
       () => setDenied(true),
     );
-    getDoc(doc(db, "schools", schoolId, "members", user.uid)).then((m) => setRole(m.get("role") ?? null), () => undefined);
+    getDoc(doc(db, "schools", schoolId, "members", user.uid)).then((m) => setRole(m.get("status") === "active" ? (m.get("role") ?? null) : null), () => setRole(null));
   }, [user, ready, schoolId]);
 
   if (denied) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
-  if (!school) return null;
+  if (!school || role === undefined) return null;
+  // The school view is for staff only; a parent (or a non-member) has just the pickup home page.
+  if (!admin && (role === null || role === "parent")) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
 
   const leadership = admin || (role !== null && STAFF_ADMIN.includes(role));
 
