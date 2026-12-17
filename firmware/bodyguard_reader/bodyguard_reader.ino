@@ -103,6 +103,13 @@ static int post(const String &body, String &response) {
   http.addHeader("Authorization", String("Bearer ") + READER_KEY);
   int status = http.POST(body);
   response = status > 0 ? http.getString() : String();
+  if (status <= 0) {
+    // Diagnostics for a failed request (no secrets): reason, Wi-Fi state, signal and free memory.
+    Serial.printf("post failed: %s, wifi=%d rssi=%d heap=%u\n", HTTPClient::errorToString(status).c_str(), (int)WiFi.status(), WiFi.RSSI(), (unsigned)ESP.getFreeHeap());
+    http.end();
+    WiFi.disconnect(true);  // drop a half-dead connection, the next request reconnects from scratch
+    return status;
+  }
   http.end();
   return status;
 }
