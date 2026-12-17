@@ -217,7 +217,8 @@
     "reader": "Čítačka QR kódov",
     "myChildren": "Moje deti",
     "familyStatus": "Rodinný status: {who}",
-    "familyStatusSet": "Nastaviť rodinný status"
+    "familyStatusSet": "Nastaviť rodinný status",
+    "joinSchool": "Pripojiť sa ku škole kódom"
   },
   "Profile": {
     "back": "Späť",
@@ -291,7 +292,8 @@
     "prepareHintQr": "Dieťa sa pripraví na vrátnici. Pri bráne klepnete na „Som pri bráne“ a ukážete QR kód.",
     "atGate": "Som pri bráne",
     "advHint": "Príprava platí ešte {left}. Ak nepríde, zruší sa.",
-    "info": "Informácie"
+    "info": "Informácie",
+    "older": "Staršie udalosti ({count})"
   },
   "Class": {
     "back": "Späť",

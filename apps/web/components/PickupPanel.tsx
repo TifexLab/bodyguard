@@ -14,6 +14,8 @@ import { Link } from "@/i18n/navigation";
 
 // Finished requests disappear from the parent view after 48 hours.
 const H48 = 48 * 3600 * 1000;
+// Events older than this are folded into a collapsed "older" list.
+const H5 = 5 * 3600 * 1000;
 type Child = { id: string; name: string; className: string };
 type Req = { id: string; childId: string; childName: string; className: string; batchId: string; relation: string; status: string; expiresMs: number; requestedMs: number; received: boolean; by: string; advance: boolean; arrived: boolean; advExpMs: number; expired: boolean };
 type Qr = { batchId: string; code: string; expiresAtMs: number };
@@ -144,6 +146,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
   const batches = [...new Set(shown.map((r) => r.batchId))];
   const time = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
+  const isRecent = (b: string) => shown.some((r) => r.batchId === b && (now - r.requestedMs < H5 || live(r)));
   if (denied || !me) return null;
   const free = children.filter((c) => !busyChildren.has(c.id));
   const chosen = picked.filter((id) => free.some((c) => c.id === id));
@@ -192,7 +195,8 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
           )}
         </>
       )}
-      {batches.map((b) => {
+      {(() => {
+      const renderBatch = (b: string) => {
         const rs = shown.filter((r) => r.batchId === b);
         const q = qrs[b];
         const showQr = q && (rs.some((r) => r.status === "created") || rs.some(advWaiting)) && q.expiresAtMs > now;
@@ -232,7 +236,20 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
             )}
           </div>
         );
-      })}
+      };
+      const older = batches.filter((b) => !isRecent(b));
+      return (
+        <>
+          {batches.filter(isRecent).map(renderBatch)}
+          {older.length > 0 && (
+            <details className="older">
+              <summary>{t("older", { count: older.length })}</summary>
+              <div style={{ display: "grid", gap: 12, marginTop: 12 }}>{older.map(renderBatch)}</div>
+            </details>
+          )}
+        </>
+      );
+      })()}
     </section>
   );
 }

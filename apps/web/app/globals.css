@@ -159,3 +159,10 @@ details.tip[open] > summary { color: var(--accent); border-color: var(--accent);
 details.tip > p { margin: 0; font-size: 14px; }
 details.tip > p { position: absolute; right: 0; top: 50px; z-index: 4; width: min(300px, 80vw); padding: 10px 12px; background: #1b1f1d; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
 @media (max-width: 480px) { .who .muted { display: none; } .who { max-width: 52vw; } }
+
+/* Header popups anchor to the whole button group, so they never leave the screen */
+.menus { position: relative; }
+.menus .menu { position: static; }
+details.older { border-top: 1px solid var(--line); padding-top: 10px; }
+details.older > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--fg-dim); }
+.dropdown { max-height: calc(100dvh - 72px); overflow-y: auto; }

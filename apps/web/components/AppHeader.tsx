@@ -119,6 +119,7 @@ export function AppHeader() {
                 <Link role="menuitem" href="/profile" onClick={close}>{t("profile")}</Link>
                 {!admin && <Link role="menuitem" href="/profile" onClick={close}>{relation ? t("familyStatus", { who: tr(relation) }) : t("familyStatusSet")}</Link>}
                 <Link role="menuitem" href="/my-children" onClick={close}>{t("myChildren")}</Link>
+                {!admin && <Link role="menuitem" href="/join" onClick={close}>{t("joinSchool")}</Link>}
                 <hr />
               </>
             )}

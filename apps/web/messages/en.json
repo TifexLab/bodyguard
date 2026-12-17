@@ -217,7 +217,8 @@
     "reader": "QR code reader",
     "myChildren": "My children",
     "familyStatus": "Family status: {who}",
-    "familyStatusSet": "Set family status"
+    "familyStatusSet": "Set family status",
+    "joinSchool": "Join a school with a code"
   },
   "Profile": {
     "back": "Back",
@@ -291,7 +292,8 @@
     "prepareHintQr": "The child is made ready at the gate. At the gate tap “I am at the gate” and show the QR code.",
     "atGate": "I am at the gate",
     "advHint": "The preparation is valid for {left} more. If you do not arrive it is cancelled.",
-    "info": "Information"
+    "info": "Information",
+    "older": "Older events ({count})"
   },
   "Class": {
     "back": "Back",

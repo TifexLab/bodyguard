@@ -9,8 +9,8 @@ import { PickupPanel } from "./PickupPanel";
 import { JoinSchool } from "./JoinSchool";
 
 /**
- * Home page of a signed-in non-admin user: pickup first (one panel per school the user belongs to),
- * then the list of schools, then joining another school with a code.
+ * Home page of a signed-in non-admin user: pickup (one panel per school the user belongs to) or, for staff,
+ * the school links. Joining a school with a code lives in the user menu (/join) once the user is in a school.
  */
 export function MySchools({ user }: { user: User }) {
   const t = useTranslations("MySchools");
@@ -27,13 +27,15 @@ export function MySchools({ user }: { user: User }) {
   return (
     <>
       {active.map((r) => <PickupPanel key={r.id} schoolId={r.id} schoolName={active.length > 1 ? r.name : undefined} hideEmpty={r.role !== "parent"} />)}
-      {rows.length > 0 && (
+      {rows.filter((r) => r.pending).map((r) => (
+        <div key={r.id} className="row"><span><strong>{r.name}</strong><br /><span className="muted">{t("pending")}</span></span></div>
+      ))}
+      {/* Without a parent role there is no pickup panel, so the school links are the home page. Others reach their schools and "join a school" in the user menu. */}
+      {active.length > 0 && !active.some((r) => r.role === "parent") && (
         <section className="card">
           <h2>{t("title")}</h2>
           <div className="list">
-            {rows.map((r) => r.pending ? (
-              <div key={r.id} className="row"><span><strong>{r.name}</strong><br /><span className="muted">{t("pending")}</span></span></div>
-            ) : (
+            {active.map((r) => (
               <Link key={r.id} className="row primary" href={`/school/${r.id}`}>
                 <span>
                   <strong>{r.name}</strong><br />
@@ -45,10 +47,12 @@ export function MySchools({ user }: { user: User }) {
           </div>
         </section>
       )}
-      <details className="join" open={rows.length === 0}>
-        <summary>{t("joinAnother")}</summary>
-        <JoinSchool onJoined={reload} />
-      </details>
+      {rows.length === 0 && (
+        <section className="card">
+          <h2>{t("joinAnother")}</h2>
+          <JoinSchool onJoined={reload} />
+        </section>
+      )}
     </>
   );
 }
