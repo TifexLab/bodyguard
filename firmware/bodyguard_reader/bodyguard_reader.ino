@@ -31,6 +31,10 @@ static const uint32_t OFFLINE_RESTART_MS = 10UL * 60 * 1000;
 static const size_t MAX_CODE = 400;
 static const uint32_t SAME_CHIP_MS = 3000;       // a chip held at the antenna is read many times per second
 
+// 1 = passive buzzer (needs a tone, the usual small 12 mm one), 0 = active buzzer (beeps on its own when it gets power).
+#define BUZZER_PASSIVE 1
+static const int BUZZER_HZ = 2700;               // near the resonance of most passive buzzers, the loudest frequency
+
 // Set to 0 when no RDM6300 is connected.
 #define CHIP_READER_ENABLED 1
 
@@ -43,7 +47,28 @@ static String lastCode;
 static String lastChip;
 static uint32_t lastChipAt = 0;
 
+// Buzzer helpers. The LEDC API differs between the ESP32 Arduino core 2.x (channel based) and 3.x (pin based).
+#if BUZZER_PASSIVE
+static void buzzerBegin() {
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+  ledcAttach(BUZZER, BUZZER_HZ, 8);
+#else
+  ledcSetup(0, BUZZER_HZ, 8);
+  ledcAttachPin(BUZZER, 0);
+#endif
+}
+static void buzzerTone(int hz) {
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+  ledcWriteTone(BUZZER, hz);
+#else
+  ledcWriteTone(0, hz);
+#endif
+}
+static void beep(int ms) { buzzerTone(BUZZER_HZ); delay(ms); buzzerTone(0); }
+#else
+static void buzzerBegin() {}
 static void beep(int ms) { digitalWrite(BUZZER, HIGH); delay(ms); digitalWrite(BUZZER, LOW); }
+#endif
 
 static void indicate(bool ok) {
   digitalWrite(ok ? LED_GREEN : LED_RED, HIGH);
@@ -191,6 +216,7 @@ void setup() {
   pinMode(LED_GREEN, OUTPUT);
   pinMode(LED_RED, OUTPUT);
   pinMode(BUZZER, OUTPUT);
+  buzzerBegin();
   Serial2.setRxBufferSize(1024);  // must be set before begin()
   Serial2.begin(SCANNER_BAUD, SERIAL_8N1, SCANNER_RX, SCANNER_TX);
 #if CHIP_READER_ENABLED
