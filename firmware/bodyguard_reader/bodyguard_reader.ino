@@ -22,7 +22,14 @@ static const int SCANNER_TX = 17;
 static const int LED_GREEN = 25;
 static const int LED_RED = 26;
 static const int BUZZER = 27;
-static const int CHIP_RX = 32;     // RDM6300 TX; the reader never receives anything from us, so no TX pin
+// 0 = breadboard wiring (RDM6300 TX on GPIO32, buzzer partner pin GPIO33),
+// 1 = the BodyGuard circuit board in hardware/pcb (RDM6300 TX on GPIO21, buzzer partner pin GPIO14).
+#define BOARD_PCB 0
+#if BOARD_PCB
+static const int CHIP_RX = 21;     // RDM6300 TX; the reader never receives anything from us, so no TX pin
+#else
+static const int CHIP_RX = 32;
+#endif
 
 static const uint32_t SCANNER_BAUD = 9600;       // GM65 factory setting
 static const uint32_t HEARTBEAT_MS = 60UL * 1000;
@@ -37,7 +44,11 @@ static const uint32_t SAME_CHIP_MS = 3000;       // a chip held at the antenna i
 // Connect the buzzer's second wire to GPIO33 instead of GND. Wired to GND it still works as before.
 #define BUZZER_BRIDGE 1
 static const int BUZZER_HZ = 2700;               // near the resonance of most passive buzzers; try 2000-4000 Hz to find the loudest
-static const int BUZZER_B = 33;                  // the second buzzer pin in bridge mode
+#if BOARD_PCB
+static const int BUZZER_B = 14;                  // the second buzzer pin in bridge mode
+#else
+static const int BUZZER_B = 33;
+#endif
 
 // Set to 0 when no RDM6300 is connected.
 #define CHIP_READER_ENABLED 1

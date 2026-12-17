@@ -92,3 +92,13 @@ Odpoveď `{"result":"pong"}` znamená, že kľúč platí. Na sken pošlite `{"c
 - Kľúč je uložený v pamäti zariadenia. Ak sa zariadenie stratí, kľúč v aplikácii vymeňte alebo čítačku zrušte, starý kľúč prestane platiť okamžite.
 - Čítačka môže iba nahlásiť sken. Kód z inej školy odmietne a nikdy nevypisuje kód ani kľúč do sériového výpisu.
 - Používajte samostatnú Wi-Fi sieť pre zariadenia (nie hosťovskú sieť s prihlásením cez portál).
+
+## Vlastná doska (plošný spoj)
+Návrh jednostrannej dosky (ESP32, GM65, RDM6300, dve LED, bzučiak, napájanie) je v `hardware/pcb/`: tlačiteľné PDF `out/bodyguard-reader-pcb.pdf` a skript `make_pcb.py`. Pre túto dosku nastavte v `bodyguard_reader.ino` `BOARD_PCB` na `1`:
+
+| Funkcia | Breadboard (`BOARD_PCB 0`) | Doska (`BOARD_PCB 1`) |
+|---|---|---|
+| RDM6300 TX | GPIO32 | **GPIO21** |
+| bzučiak, druhý vývod | GPIO33 | **GPIO14** |
+
+Ostatné piny sú rovnaké: GM65 TX → GPIO16, GM65 RX → GPIO17, zelená LED GPIO25, červená LED GPIO26, bzučiak GPIO27.
