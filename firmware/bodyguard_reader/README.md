@@ -22,7 +22,9 @@ Server rozhodne, či je kód platný (jednorazový, 3 minúty). Čítačka sama 
 | červená LED + 220 Ω | **GPIO26** → GND |
 | bzučiak (+) | **GPIO27**, (−) na GND |
 
-Bzučiak: pasívny (ten, čo na 5 V len klikne) vyžaduje tón, firmvér ho generuje na GPIO27 (`BUZZER_PASSIVE 1`). Aktívny bzučiak (pípa po pripojení napätia) nastavte cez `BUZZER_PASSIVE 0`. Pre hlasnejší zvuk môžete bzučiak napájať z 5V cez NPN tranzistor (GPIO27 → rezistor 220 Ω až 1 kΩ → báza, emitor na GND, kolektor na mínus bzučiaka, plus bzučiaka na 5V).
+Bzučiak: pasívny (ten, čo na 5 V len klikne) vyžaduje tón, firmvér ho generuje na GPIO27 (`BUZZER_PASSIVE 1`). Aktívny bzučiak (pípa po pripojení napätia) nastavte cez `BUZZER_PASSIVE 0`.
+
+Hlasnejší zvuk bez ďalších dielov (`BUZZER_BRIDGE 1`): druhý vodič bzučiaka dajte namiesto GND na **GPIO33**. Bzučiak potom hrá medzi dvoma pinmi v protifáze s dvojnásobným rozkmitom napätia. Ak ostane na GND, funguje ako predtým. Ladiť sa dá aj frekvencia (`BUZZER_HZ`, skúste 2000 až 4000). Ešte hlasnejšie: NPN tranzistor (GPIO27 → rezistor 220 Ω až 1 kΩ → báza, emitor na GND, kolektor na mínus bzučiaka, plus bzučiaka na 5V).
 
 ### Čítačka čipov RDM6300 (voliteľná, 125 kHz)
 

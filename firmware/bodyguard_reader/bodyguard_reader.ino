@@ -33,7 +33,11 @@ static const uint32_t SAME_CHIP_MS = 3000;       // a chip held at the antenna i
 
 // 1 = passive buzzer (needs a tone, the usual small 12 mm one), 0 = active buzzer (beeps on its own when it gets power).
 #define BUZZER_PASSIVE 1
-static const int BUZZER_HZ = 2700;               // near the resonance of most passive buzzers, the loudest frequency
+// 1 = drive the passive buzzer between two pins in opposite phase (GPIO27 and GPIO33): twice the voltage swing, clearly louder.
+// Connect the buzzer's second wire to GPIO33 instead of GND. Wired to GND it still works as before.
+#define BUZZER_BRIDGE 1
+static const int BUZZER_HZ = 2700;               // near the resonance of most passive buzzers; try 2000-4000 Hz to find the loudest
+static const int BUZZER_B = 33;                  // the second buzzer pin in bridge mode
 
 // Set to 0 when no RDM6300 is connected.
 #define CHIP_READER_ENABLED 1
@@ -47,24 +51,22 @@ static String lastCode;
 static String lastChip;
 static uint32_t lastChipAt = 0;
 
-// Buzzer helpers. The LEDC API differs between the ESP32 Arduino core 2.x (channel based) and 3.x (pin based).
+// Buzzer: a passive buzzer gets a square wave made by hand (beeps are blocking anyway), an active one just gets power.
 #if BUZZER_PASSIVE
-static void buzzerBegin() {
-#if ESP_ARDUINO_VERSION_MAJOR >= 3
-  ledcAttach(BUZZER, BUZZER_HZ, 8);
-#else
-  ledcSetup(0, BUZZER_HZ, 8);
-  ledcAttachPin(BUZZER, 0);
-#endif
+static void buzzerBegin() { pinMode(BUZZER_B, OUTPUT); digitalWrite(BUZZER_B, LOW); }
+static void beep(int ms) {
+  const uint32_t halfUs = 500000UL / BUZZER_HZ;
+  for (uint32_t start = millis(); millis() - start < (uint32_t)ms;) {
+    digitalWrite(BUZZER, HIGH);
+    if (BUZZER_BRIDGE) digitalWrite(BUZZER_B, LOW);
+    delayMicroseconds(halfUs);
+    digitalWrite(BUZZER, LOW);
+    if (BUZZER_BRIDGE) digitalWrite(BUZZER_B, HIGH);
+    delayMicroseconds(halfUs);
+  }
+  digitalWrite(BUZZER, LOW);
+  digitalWrite(BUZZER_B, LOW);
 }
-static void buzzerTone(int hz) {
-#if ESP_ARDUINO_VERSION_MAJOR >= 3
-  ledcWriteTone(BUZZER, hz);
-#else
-  ledcWriteTone(0, hz);
-#endif
-}
-static void beep(int ms) { buzzerTone(BUZZER_HZ); delay(ms); buzzerTone(0); }
 #else
 static void buzzerBegin() {}
 static void beep(int ms) { digitalWrite(BUZZER, HIGH); delay(ms); digitalWrite(BUZZER, LOW); }
