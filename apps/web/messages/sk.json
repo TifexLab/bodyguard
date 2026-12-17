@@ -215,7 +215,9 @@
     "login": "Prihlásiť sa",
     "register": "Vytvoriť konto",
     "reader": "Čítačka QR kódov",
-    "myChildren": "Moje deti"
+    "myChildren": "Moje deti",
+    "familyStatus": "Rodinný status: {who}",
+    "familyStatusSet": "Nastaviť rodinný status"
   },
   "Profile": {
     "back": "Späť",
@@ -288,7 +290,8 @@
     "prepareHintGate": "Dieťa sa pripraví na vrátnici. Pri bráne vás overí vrátnik.",
     "prepareHintQr": "Dieťa sa pripraví na vrátnici. Pri bráne klepnete na „Som pri bráne“ a ukážete QR kód.",
     "atGate": "Som pri bráne",
-    "advHint": "Príprava platí ešte {left}. Ak nepríde, zruší sa."
+    "advHint": "Príprava platí ešte {left}. Ak nepríde, zruší sa.",
+    "info": "Informácie"
   },
   "Class": {
     "back": "Späť",
@@ -365,7 +368,9 @@
     "blocked": "Upozornenia sú v prehliadači zablokované. Povoľte ich v nastaveniach stránky.",
     "failed": "Upozornenia sa nepodarilo zapnúť. Skúste to znova.",
     "onParent": "Zapnuté: dostanete oznam, keď dieťa prejde vrátnicou.",
-    "offParent": "Zapnite upozornenia a dostanete oznam, keď dieťa prejde vrátnicou (aj pri zamknutom telefóne)."
+    "offParent": "Zapnite upozornenia a dostanete oznam, keď dieťa prejde vrátnicou (aj pri zamknutom telefóne).",
+    "onAny": "Zapnuté: dostanete oznamy o vyzdvihovaní detí aj pri zamknutom telefóne.",
+    "offAny": "Zapnite upozornenia a dostanete oznamy aj pri zamknutom telefóne."
   },
   "Common": {
     "back": "Späť"

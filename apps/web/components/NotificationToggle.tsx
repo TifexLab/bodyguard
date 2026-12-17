@@ -8,7 +8,7 @@ import { app, db } from "@/firebase/client";
 import { useAuth } from "./AuthProvider";
 
 const VAPID = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY;
-type State = "loading" | "unsupported" | "unconfigured" | "blocked" | "off" | "on";
+export type NotificationState = "loading" | "unsupported" | "unconfigured" | "blocked" | "off" | "on";
 
 function deviceId() {
   try {
@@ -18,25 +18,25 @@ function deviceId() {
   } catch { return "web-default"; }
 }
 
-/** Switch for pickup notifications on THIS device. Each device decides for itself; the token lives in users/{uid}/devices. */
-export function NotificationToggle({ parent = false }: { parent?: boolean }) {
-  const t = useTranslations("Notifications");
+/** Push notification state of THIS device. Each device decides for itself; the token lives in users/{uid}/devices. */
+export function useNotifications(enabled = true) {
   const locale = useLocale();
   const { user } = useAuth();
-  const [state, setState] = useState<State>("loading");
+  const [state, setState] = useState<NotificationState>("loading");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const uid = enabled ? user?.uid : undefined;
 
   useEffect(() => {
-    if (!user) return;
+    if (!uid) return;
     (async () => {
       if (!(await isSupported().catch(() => false)) || !("serviceWorker" in navigator)) return setState("unsupported");
       if (!VAPID) return setState("unconfigured");
       if (Notification.permission === "denied") return setState("blocked");
-      const snap = await getDoc(doc(db, "users", user.uid, "devices", deviceId())).catch(() => null);
+      const snap = await getDoc(doc(db, "users", uid, "devices", deviceId())).catch(() => null);
       setState(snap?.exists() && snap.get("enabled") === true && Notification.permission === "granted" ? "on" : "off");
     })();
-  }, [user]);
+  }, [uid]);
 
   // Show pushes that arrive while the app is open (the service worker handles the background case).
   useEffect(() => {
@@ -48,7 +48,7 @@ export function NotificationToggle({ parent = false }: { parent?: boolean }) {
   }, [state]);
 
   const turnOn = useCallback(async () => {
-    if (!user) return;
+    if (!uid) return;
     setBusy(true);
     setFailed(false);
     try {
@@ -57,42 +57,49 @@ export function NotificationToggle({ parent = false }: { parent?: boolean }) {
       const reg = await navigator.serviceWorker.register("/sw.js");
       await navigator.serviceWorker.ready;
       const token = await getToken(getMessaging(app), { vapidKey: VAPID, serviceWorkerRegistration: reg });
-      await setDoc(doc(db, "users", user.uid, "devices", deviceId()), { token, enabled: true, locale, platform: "web", updatedAt: serverTimestamp() });
+      await setDoc(doc(db, "users", uid, "devices", deviceId()), { token, enabled: true, locale, platform: "web", updatedAt: serverTimestamp() });
       setState("on");
     } catch {
       setFailed(true);
     } finally {
       setBusy(false);
     }
-  }, [user, locale]);
+  }, [uid, locale]);
 
   const turnOff = useCallback(async () => {
-    if (!user) return;
+    if (!uid) return;
     setBusy(true);
     try {
-      await deleteDoc(doc(db, "users", user.uid, "devices", deviceId()));
+      await deleteDoc(doc(db, "users", uid, "devices", deviceId()));
       setState("off");
     } catch {
       setFailed(true);
     } finally {
       setBusy(false);
     }
-  }, [user]);
+  }, [uid]);
 
-  if (state === "loading") return null;
+  return { state, busy, failed, turnOn, turnOff };
+}
+
+/** True while something about notifications on this device needs the user's attention (shown as a dot on the ⚠ icon). */
+export const needsAttention = (s: NotificationState) => s !== "on" && s !== "loading";
+
+/** Body of the notifications popup: state text plus the on/off button. */
+export function NotificationPanel({ n }: { n: ReturnType<typeof useNotifications> }) {
+  const t = useTranslations("Notifications");
+  const { state, busy, failed, turnOn, turnOff } = n;
+  if (state === "loading") return <p className="muted">…</p>;
+  const text = state === "on" ? "onAny" : state === "off" ? "offAny" : state;
   return (
-    <div className="card">
-      <div className="actions" style={{ justifyContent: "space-between" }}>
-        <div>
-          <strong>{t("title")}</strong>
-          <div className="muted">{t(state === "on" ? (parent ? "onParent" : "on") : state === "off" && parent ? "offParent" : state === "unsupported" ? "unsupported" : state === "unconfigured" ? "unconfigured" : state === "blocked" ? "blocked" : "off")}</div>
-        </div>
-        {(state === "on" || state === "off") && (
-          <button className={state === "on" ? "btn ghost" : "btn"} disabled={busy} onClick={state === "on" ? turnOff : turnOn} aria-pressed={state === "on"}>
-            {t(state === "on" ? "turnOff" : "turnOn")}
-          </button>
-        )}
-      </div>
+    <div style={{ display: "grid", gap: 10 }}>
+      <strong>{t("title")}</strong>
+      <p className="muted">{t(text)}</p>
+      {(state === "on" || state === "off") && (
+        <button className={state === "on" ? "btn ghost" : "btn"} disabled={busy} onClick={state === "on" ? turnOff : turnOn} aria-pressed={state === "on"}>
+          {t(state === "on" ? "turnOff" : "turnOn")}
+        </button>
+      )}
       {failed && <p role="alert" className="err">{t("failed")}</p>}
     </div>
   );

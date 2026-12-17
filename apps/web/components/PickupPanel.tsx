@@ -10,9 +10,10 @@ import { announcePickup, arrivePickup, cancelPickup, confirmReceived, createPick
 import { useMember } from "./useMember";
 import { useMyChildren } from "./useMyChildren";
 import { useHandoverBell } from "./useHandoverBell";
-import { NotificationToggle } from "./NotificationToggle";
 import { Link } from "@/i18n/navigation";
 
+// Finished requests disappear from the parent view after 48 hours.
+const H48 = 48 * 3600 * 1000;
 type Child = { id: string; name: string; className: string };
 type Req = { id: string; childId: string; childName: string; className: string; batchId: string; relation: string; status: string; expiresMs: number; requestedMs: number; received: boolean; by: string; advance: boolean; arrived: boolean; advExpMs: number; expired: boolean };
 type Qr = { batchId: string; code: string; expiresAtMs: number };
@@ -30,7 +31,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
   const mine = useMyChildren(schoolId, user?.uid, !!me);
   const children: Child[] = (mine ?? []).filter((c) => c.status === "active").map((c) => ({ id: c.id, name: `${c.firstName} ${c.lastName}`.trim(), className: c.className }));
   const [reqs, setReqs] = useState<Req[]>([]);
-  const [relation, setRelation] = useState<string | null | undefined>(undefined); // from the profile; null = not set
+  const [relation, setRelation] = useState<string | null | undefined>(undefined); // from the profile; null = not set (changed in the header menu)
   const [now, setNow] = useState(() => Date.now());
   const [mode, setMode] = useState<"off" | "gate" | "qr">("off"); // advance pickup, set by the school
   const [qrs, setQrs] = useState<Record<string, Qr>>({});
@@ -83,7 +84,6 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
   const advWaiting = (r: Req) => r.advance && !r.arrived && (r.status === "scanned" || r.status === "sent_to_locker") && r.advExpMs > now;
   const live = (r: Req) => ((r.status === "scanned" || r.status === "sent_to_locker") && !(r.advance && !r.arrived && r.advExpMs <= now)) || (r.status === "created" && r.expiresMs > now);
   const busyChildren = new Set(reqs.filter(live).map((r) => r.childId));
-  const busyBy = (id: string) => reqs.find((r) => live(r) && r.childId === id);
 
   async function request(childIds: string[]) {
     setBusy(true);
@@ -140,7 +140,8 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
     : r.advance && !r.arrived && r.status === "scanned" ? t(r.advExpMs > now ? "st.advScanned" : "st.advExpired")
     : r.advance && !r.arrived && r.status === "sent_to_locker" ? t("st.advLocker")
     : r.advance && r.arrived && r.status === "scanned" ? t("st.arrived") : r.status === "created" ? (r.expiresMs > now ? t("st.created", { left: fmt(r.expiresMs - now) }) : t("st.expired")) : t(`st.${r.status}`);
-  const batches = [...new Set(reqs.map((r) => r.batchId))];
+  const shown = reqs.filter((r) => now - r.requestedMs < H48);
+  const batches = [...new Set(shown.map((r) => r.batchId))];
   const time = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
   if (denied || !me) return null;
@@ -161,11 +162,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
         <p className="muted">{t("noChildren")} <Link href={`/school/${schoolId}/my-children`}>{t("addChild")}</Link></p>
       ) : (
         <>
-          {relation === null ? (
-            <p role="alert" className="err">{t("needRelation")} <Link href="/profile">{t("openProfile")}</Link></p>
-          ) : relation ? (
-            <p className="muted">{t("pickingAs", { who: tr(relation) })} <Link href="/profile">{t("change")}</Link></p>
-          ) : null}
+          {relation === null && <p role="alert" className="err">{t("needRelation")} <Link href="/profile">{t("openProfile")}</Link></p>}
           {free.length > 1 && (
             <label className="check">
               <input type="checkbox" checked={allChosen} onChange={() => setPicked(allChosen ? [] : free.map((c) => c.id))} />
@@ -179,7 +176,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
               return (
                 <label key={c.id} className={`pick${on ? " on" : ""}${off ? " off" : ""}`}>
                   <input type="checkbox" checked={on} disabled={off} onChange={() => toggle(c.id)} />
-                  <span><strong>{c.name}</strong> <span className="muted">· {c.className}{off ? ` · ${busyBy(c.id) && busyBy(c.id)!.by !== user?.uid ? t("alreadyRequestedBy", { who: tr(busyBy(c.id)!.relation) }) : t("alreadyRequested")}` : ""}</span></span>
+                  <span className="nm">{c.name}</span>
                 </label>
               );
             })}
@@ -187,18 +184,16 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
           <button className="btn" disabled={busy || !relation || chosen.length === 0} onClick={() => request(chosen)}>
             {chosen.length === 0 ? t("pickChildren") : t("pickUpChosen", { count: chosen.length })}
           </button>
-          {chosen.length > 1 && <p className="muted">{t("oneQr")}</p>}
           {mode !== "off" && (
-            <div style={{ display: "grid", gap: 6 }}>
+            <div className="prep">
               <button className="btn ghost" disabled={busy || !relation || chosen.length === 0} onClick={() => announce(chosen)}>{t("prepare")}</button>
-              <span className="muted">{t(mode === "qr" ? "prepareHintQr" : "prepareHintGate")}</span>
+              <details className="tip"><summary aria-label={t("info")}>i</summary><p className="muted">{t(mode === "qr" ? "prepareHintQr" : "prepareHintGate")}</p></details>
             </div>
           )}
         </>
       )}
-      {children.length > 0 && <NotificationToggle parent />}
       {batches.map((b) => {
-        const rs = reqs.filter((r) => r.batchId === b);
+        const rs = shown.filter((r) => r.batchId === b);
         const q = qrs[b];
         const showQr = q && (rs.some((r) => r.status === "created") || rs.some(advWaiting)) && q.expiresAtMs > now;
         const waitingAdv = rs.some(advWaiting);
@@ -224,8 +219,8 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
               </div>
             )}
             {rs.map((r) => (
-              <div key={r.id} className="actions" style={{ justifyContent: "space-between" }}>
-                <span><strong>{r.childName}</strong> <span className="muted">· {r.className} · {tr(r.relation)} · {time(r.requestedMs)}</span></span>
+              <div key={r.id} className="req">
+                <span className="nm">{r.childName}<span className="muted"> · {time(r.requestedMs)}{r.by !== user?.uid ? ` · ${tr(r.relation)}` : ""}</span></span>
                 <span className={r.status === "handed_over" ? "ok" : "muted"}>{r.status === "handed_over" && r.received ? t("st.received") : status(r)}</span>
                 {r.status === "handed_over" && !r.received && r.by === user?.uid && (
                   <button className="btn" disabled={busy} onClick={() => received([r.id])}>{t("confirmReceived")}</button>

@@ -138,3 +138,24 @@ img { max-width: 100%; height: auto; }
 @media (max-width: 560px) { .row { grid-template-columns: minmax(0, 1fr) auto; } .row .btn { grid-column: 1 / -1; width: 100%; } }
 .row .adv { color: var(--accent-2); }
 .row .ok { color: var(--accent); font-weight: 700; }
+
+/* Parent pickup card: names only, warnings behind the triangle icon, family status in the user menu */
+.menus { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.alerts { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; font: inherit; color: var(--fg-dim); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.alerts:hover, .alerts[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
+.alerts .dot { position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #f5b942; box-shadow: 0 0 0 2px var(--bg-bottom); }
+.dropdown.popup { min-width: 260px; width: min(340px, 86vw); padding: 14px; }
+label.pick .nm, .req .nm { font-weight: 700; font-size: 1.1rem; overflow-wrap: anywhere; }
+.req .nm .muted { font-weight: 400; font-size: .85rem; }
+.req { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
+.req .btn { flex: 1 1 100%; }
+.prep { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.prep { flex-wrap: nowrap; }
+.prep > .btn { flex: 1 1 0; min-width: 0; }
+details.tip { position: relative; }
+details.tip > summary { list-style: none; cursor: pointer; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 999px; color: var(--fg-dim); font-weight: 700; font-style: italic; }
+details.tip > summary::-webkit-details-marker { display: none; }
+details.tip[open] > summary { color: var(--accent); border-color: var(--accent); }
+details.tip > p { margin: 0; font-size: 14px; }
+details.tip > p { position: absolute; right: 0; top: 50px; z-index: 4; width: min(300px, 80vw); padding: 10px 12px; background: #1b1f1d; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+@media (max-width: 480px) { .who .muted { display: none; } .who { max-width: 52vw; } }

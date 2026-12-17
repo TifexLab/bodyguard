@@ -7,7 +7,6 @@ import { Timestamp, collection, doc, getDoc, onSnapshot, query, where } from "fi
 import { db } from "@/firebase/client";
 import { markSentToLocker } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
-import { NotificationToggle } from "@/components/NotificationToggle";
 import { DutyBar } from "@/components/DutyBar";
 import { useAlertSound } from "@/components/useAlertSound";
 import { Link } from "@/i18n/navigation";
@@ -86,7 +85,6 @@ export default function ClassPage() {
       <h1>{t("title")}</h1>
       {classNames.length > 0 && <p className="muted">{t("classes", { names: classNames.join(", ") })}</p>}
       <DutyBar sound={sound} />
-      {me.role === "teacher" || me.role === "assistant" ? <NotificationToggle /> : null}
       <div className="actions">
         <button className={tab === "scanned" ? "btn" : "btn ghost"} onClick={() => setTab("scanned")}>{t("waiting")} ({waiting.length})</button>
         <button className={tab === "sent_to_locker" ? "btn" : "btn ghost"} onClick={() => setTab("sent_to_locker")}>{t("left")} ({left.length})</button>
