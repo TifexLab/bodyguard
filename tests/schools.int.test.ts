@@ -1048,3 +1048,128 @@ describe("QR reader devices (ESP32)", () => {
     expect(last).toBe(429);
   });
 });
+
+describe("chips (RFID tap on the reader)", () => {
+  const URL_ = `http://127.0.0.1:5001/${PROJECT}/europe-west1/scanPickupToken`;
+  const tap = (key: string, chip: string) =>
+    fetch(URL_, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` }, body: JSON.stringify({ chip }) })
+      .then(async (r) => ({ status: r.status, body: (await r.json()) as any }));
+  let schoolId = "", classA = "", classB = "", miaId = "", tomId = "", annaId = "";
+  let auto = { readerId: "", key: "" }, classReader = { readerId: "", key: "" }, gateReader = { readerId: "", key: "" };
+  const requestFor = async (childId: string) => {
+    await login("ch.parent@example.com");
+    await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", childId).where("active", "==", true).get()
+      .then((s) => Promise.all(s.docs.map((d) => d.ref.update({ status: "handed_over", active: false }))));
+    const q = await call<{ code: string }>("createPickup", { schoolId, childIds: [childId] });
+    await login("ch.dir@example.com");
+    await call("scanPickup", { schoolId, code: q.code });
+  };
+  const status = async (childId: string) => {
+    const s = await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", childId).get();
+    return s.docs.map((d) => d.data()).sort((a, b) => b.requestedAt.toMillis() - a.requestedAt.toMillis())[0];
+  };
+
+  beforeAll(async () => {
+    await login("root@example.com");
+    const r = await call<{ schoolId: string; joinCode: string }>("createSchool", { name: "ZŠ Čipy", directorEmail: "ch.dir@example.com" });
+    schoolId = r.schoolId;
+    await signOut(auth);
+    await signUp("ch.dir@example.com", { verified: true });
+    await call("claimInvites");
+    classA = (await call<{ classId: string }>("createClass", { schoolId, name: "5A" })).classId;
+    classB = (await call<{ classId: string }>("createClass", { schoolId, name: "5B" })).classId;
+    const uids: Record<string, string> = {};
+    for (const e of ["ch.teachera@example.com", "ch.teacherb@example.com", "ch.parent@example.com"]) {
+      await signOut(auth);
+      uids[e] = await signUp(e, { verified: true });
+      if (e.includes("parent")) await adminDb().doc(`users/${uids[e]}`).set({ relation: "mother" }, { merge: true });
+      await call("requestJoin", { code: r.joinCode });
+    }
+    await login("ch.dir@example.com");
+    await call("reviewMember", { schoolId, uid: uids["ch.teachera@example.com"], decision: "approve", role: "teacher" });
+    await call("reviewMember", { schoolId, uid: uids["ch.teacherb@example.com"], decision: "approve", role: "teacher" });
+    await call("reviewMember", { schoolId, uid: uids["ch.parent@example.com"], decision: "approve", role: "parent" });
+    await call("assignTeacher", { schoolId, classId: classA, uid: uids["ch.teachera@example.com"], assigned: true });
+    await call("assignTeacher", { schoolId, classId: classB, uid: uids["ch.teacherb@example.com"], assigned: true });
+    await login("ch.parent@example.com");
+    miaId = (await call<{ childId: string }>("addChild", { schoolId, firstName: "Mia", lastName: "Č.", classId: classA })).childId;
+    tomId = (await call<{ childId: string }>("addChild", { schoolId, firstName: "Tom", lastName: "Č.", classId: classA })).childId;
+    annaId = (await call<{ childId: string }>("addChild", { schoolId, firstName: "Anna", lastName: "Č.", classId: classB })).childId;
+    await login("ch.dir@example.com");
+    for (const id of [miaId, tomId, annaId]) await call("reviewChild", { schoolId, childId: id, decision: "approve" });
+    auto = await call("createReader", { schoolId, name: "Auto" });
+    classReader = await call("createReader", { schoolId, name: "Trieda", location: "class" });
+    gateReader = await call("createReader", { schoolId, name: "Vrátnica", location: "gate" });
+  });
+
+  it("assigns a chip: leadership and the class teacher only, number is normalised and unique", async () => {
+    await login("ch.parent@example.com");
+    expect(await code(call("assignChip", { schoolId, childId: miaId, chip: "4957158" }))).toBe("functions/permission-denied");
+    await login("ch.teacherb@example.com");
+    expect(await code(call("assignChip", { schoolId, childId: miaId, chip: "4957158" }))).toBe("functions/permission-denied");
+    await login("ch.teachera@example.com");
+    expect(await code(call("assignChip", { schoolId, childId: miaId, chip: "ab" }))).toBe("functions/invalid-argument");
+    expect(await code(call("assignChip", { schoolId, childId: miaId, chip: "0004957158" }))).toBe("ok");
+    expect((await adminDb().doc(`schools/${schoolId}/chips/4957158`).get()).data()).toMatchObject({ childId: miaId, className: "5A" });
+    expect((await adminDb().doc(`schools/${schoolId}/children/${miaId}`).get()).data()?.chip).toBe("4957158");
+    expect(await code(call("assignChip", { schoolId, childId: tomId, chip: "4957158" }))).toBe("functions/already-exists");
+    // replacing a child's chip frees the old number
+    await login("ch.dir@example.com");
+    await call("assignChip", { schoolId, childId: miaId, chip: "12671954" });
+    expect((await adminDb().doc(`schools/${schoolId}/chips/4957158`).get()).exists).toBe(false);
+    expect(await code(call("assignChip", { schoolId, childId: tomId, chip: "4957158" }))).toBe("ok");
+    await call("assignChip", { schoolId, childId: annaId, chip: "777888" });
+    await login("ch.teacherb@example.com");
+    expect(await code(call("removeChip", { schoolId, childId: tomId }))).toBe("functions/permission-denied");
+    await login("ch.teachera@example.com");
+    await call("removeChip", { schoolId, childId: tomId });
+    expect((await adminDb().doc(`schools/${schoolId}/chips/4957158`).get()).exists).toBe(false);
+    expect((await adminDb().doc(`schools/${schoolId}/children/${tomId}`).get()).data()?.chip).toBeUndefined();
+  });
+
+  it("auto reader: first tap = left the class, second tap = passed the gate", async () => {
+    expect((await tap(auto.key, "99999999")).body.result).toBe("unknown_chip");
+    expect((await tap(auto.key, "12671954")).body).toMatchObject({ result: "no_request", led: "red" });
+    await requestFor(miaId);
+    expect((await tap(auto.key, "0012671954")).body).toMatchObject({ result: "sent_to_locker", led: "green", children: ["Mia Č."] });
+    expect(await status(miaId)).toMatchObject({ status: "sent_to_locker", active: true, viaChip: true });
+    expect((await tap(auto.key, "12671954")).body.result).toBe("duplicate"); // double tap within 3 s
+    await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", miaId).get()
+      .then((s) => Promise.all(s.docs.map((d) => d.ref.update({ sentToLockerAt: new Date(Date.now() - 10000) }))));
+    expect((await tap(auto.key, "12671954")).body).toMatchObject({ result: "handed_over", led: "green" });
+    expect(await status(miaId)).toMatchObject({ status: "handed_over", active: false, viaChip: true });
+    expect((await tap(auto.key, "12671954")).body.result).toBe("no_request");
+  });
+
+  it("class reader only sends to the locker room, gate reader only hands over", async () => {
+    await requestFor(miaId);
+    expect((await tap(gateReader.key, "12671954")).body.result).toBe("handed_over"); // gate may hand over straight away
+    await requestFor(miaId);
+    expect((await tap(classReader.key, "12671954")).body.result).toBe("sent_to_locker");
+    expect((await tap(classReader.key, "12671954")).body.result).toBe("duplicate"); // class tap never hands over
+    expect((await status(miaId)).status).toBe("sent_to_locker");
+  });
+
+  it("a chip of another school is unknown", async () => {
+    await login("root@example.com");
+    const other = await call<{ schoolId: string }>("createSchool", { name: "ZŠ Cudzia", directorEmail: "ch.other@example.com" });
+    await signOut(auth);
+    await signUp("ch.other@example.com", { verified: true });
+    await call("claimInvites");
+    const foreign = await call<{ key: string }>("createReader", { schoolId: other.schoolId, name: "Cudzia" });
+    expect((await tap(foreign.key, "12671954")).body.result).toBe("unknown_chip");
+  });
+
+  it("advance request in two-step mode is not handed over by chip until the parent is at the gate", async () => {
+    await login("ch.dir@example.com");
+    await call("updatePickupSettings", { schoolId, advancePickup: "qr", advanceMinutes: 30 });
+    await login("ch.parent@example.com");
+    await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("active", "==", true).get().then((s) => Promise.all(s.docs.map((d) => d.ref.update({ status: "handed_over", active: false }))));
+    await call("announcePickup", { schoolId, childIds: [annaId] });
+    await login("ch.teacherb@example.com");
+    const req = (await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", annaId).where("active", "==", true).get()).docs[0];
+    await call("markSentToLocker", { schoolId, requestId: req.id });
+    expect((await tap(gateReader.key, "777888")).body).toMatchObject({ result: "parent_not_verified", led: "red" });
+    expect((await status(annaId)).active).toBe(true);
+  });
+});

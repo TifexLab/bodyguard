@@ -3,6 +3,7 @@ import { FieldValue, Timestamp, getFirestore, type Firestore } from "firebase-ad
 import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https";
 import { assertSchoolStaff, str } from "./common";
 import { parseScanCode, scanCore } from "./pickup";
+import { chipCore, chipLed } from "./chips";
 
 /**
  * QR reader devices (ESP32 + scanner at the entrance). A reader has an API key `bgr1.<schoolId>.<readerId>.<secret>`
@@ -26,10 +27,11 @@ export const createReader = onCall(async (req) => {
   await assertSchoolStaff(db, req, schoolId);
   const count = await db.collection(`schools/${schoolId}/readers`).count().get();
   if (count.data().count >= MAX_READERS) throw new HttpsError("resource-exhausted", "Too many readers.");
+  const location = req.data?.location === "class" || req.data?.location === "gate" ? req.data.location : "auto"; // what a chip tap does
   const ref = db.collection(`schools/${schoolId}/readers`).doc();
   const { key, hash } = newKey(schoolId, ref.id);
   const batch = db.batch();
-  batch.set(ref, { name, active: true, createdBy: req.auth.uid, createdAt: FieldValue.serverTimestamp(), lastSeenAt: null, lastResult: null });
+  batch.set(ref, { name, location, active: true, createdBy: req.auth.uid, createdAt: FieldValue.serverTimestamp(), lastSeenAt: null, lastResult: null });
   batch.set(db.doc(`schools/${schoolId}/readerSecrets/${ref.id}`), { keyHash: hash });
   batch.set(db.collection(`schools/${schoolId}/auditLog`).doc(), { action: "reader.created", actorId: req.auth.uid, targetId: ref.id, details: { name }, createdAt: FieldValue.serverTimestamp() });
   await batch.commit();
@@ -120,6 +122,14 @@ export const scanPickupToken = onRequest({ cors: false, timeoutSeconds: 30 }, as
   if (body && typeof body === "object" && body.ping === true) {
     await reader.ref.update({ lastSeenAt: FieldValue.serverTimestamp() });
     res.json({ result: "pong" });
+    return;
+  }
+  if (body && typeof body === "object" && typeof body.chip === "string") {
+    // A chip or card tapped on the reader (RFID module next to the QR scanner).
+    const loc = String((await reader.ref.get()).data()?.location ?? "auto");
+    const chipOut = await chipCore(db, reader.schoolId, body.chip.slice(0, 40), `reader:${reader.readerId}`, loc);
+    await reader.ref.update({ lastSeenAt: FieldValue.serverTimestamp(), lastResult: chipOut.result }).catch(() => undefined);
+    res.json({ result: chipOut.result, led: chipLed(chipOut.result), children: chipOut.children });
     return;
   }
   const raw = typeof body === "string" ? body : typeof body?.code === "string" ? body.code : "";

@@ -17,3 +17,4 @@ export { removeMember, deleteAccount } from "./account";
 export { createClassDevice, setClassDeviceClasses, resetClassDevicePassword } from "./devices";
 export { createReader, rotateReaderKey, deleteReader, scanPickupToken } from "./readers";
 export { announcePickup, arrivePickup, updatePickupSettings } from "./pickup";
+export { assignChip, removeChip } from "./chips";

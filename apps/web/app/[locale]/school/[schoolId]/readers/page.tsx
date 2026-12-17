@@ -10,7 +10,7 @@ import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
 
-type Reader = { id: string; name: string; lastSeenMs: number | null; lastResult: string | null };
+type Reader = { id: string; name: string; location: string; lastSeenMs: number | null; lastResult: string | null };
 const LEADERSHIP = ["director", "deputy", "assistant"];
 const ONLINE_MS = 5 * 60_000;
 const endpoint = () => {
@@ -37,7 +37,7 @@ export default function ReadersPage() {
     if (!user || !allowed) return;
     const t0 = setInterval(() => setNow(Date.now()), 30_000);
     const off = onSnapshot(query(collection(db, "schools", schoolId, "readers"), orderBy("createdAt")), (s) =>
-      setReaders(s.docs.map((d) => ({ id: d.id, name: String(d.get("name")), lastSeenMs: (d.get("lastSeenAt") as Timestamp | null)?.toMillis() ?? null, lastResult: d.get("lastResult") ?? null }))),
+      setReaders(s.docs.map((d) => ({ id: d.id, name: String(d.get("name")), location: String(d.get("location") ?? "auto"), lastSeenMs: (d.get("lastSeenAt") as Timestamp | null)?.toMillis() ?? null, lastResult: d.get("lastResult") ?? null }))),
       () => setReaders([]));
     return () => { clearInterval(t0); off(); };
   }, [user, allowed, schoolId]);
@@ -56,9 +56,11 @@ export default function ReadersPage() {
   function onCreate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const name = String(new FormData(form).get("name")).trim();
+    const fd = new FormData(form);
+    const name = String(fd.get("name")).trim();
+    const location = String(fd.get("location")) as "auto" | "class" | "gate";
     return run(async () => {
-      const r = await createReader({ schoolId, name });
+      const r = await createReader({ schoolId, name, location });
       setShown({ name, key: r.key });
       form.reset();
     });
@@ -88,6 +90,14 @@ export default function ReadersPage() {
       )}
       <form className="card" onSubmit={onCreate}>
         <label>{t("name")}<input name="name" maxLength={40} placeholder={t("namePlaceholder")} required /></label>
+        <label>{t("location")}
+          <select name="location" defaultValue="auto">
+            <option value="auto">{t("locations.auto")}</option>
+            <option value="class">{t("locations.class")}</option>
+            <option value="gate">{t("locations.gate")}</option>
+          </select>
+        </label>
+        <span className="muted">{t("locationHint")}</span>
         <button className="btn" disabled={busy}>{t("create")}</button>
       </form>
       {readers.length === 0 && <p className="muted">{t("empty")}</p>}
@@ -97,7 +107,7 @@ export default function ReadersPage() {
           return (
             <div className="card" key={r.id}>
               <div className="actions" style={{ justifyContent: "space-between" }}>
-                <strong>{r.name}</strong>
+                <strong>{r.name} <span className="muted">· {t(`locations.${r.location}`)}</span></strong>
                 <span className={online ? "ok" : "muted"}>{online ? t("online") : t("offline")}</span>
               </div>
               <span className="muted">{r.lastSeenMs ? t("lastSeen", { time: when(r.lastSeenMs) }) : t("neverSeen")}{r.lastResult ? ` · ${t(`results.${r.lastResult}`)}` : ""}</span>

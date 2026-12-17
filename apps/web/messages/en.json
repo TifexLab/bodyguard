@@ -200,7 +200,9 @@
     "readers": "QR readers",
     "readersHint": "Entrance devices (ESP32) and their keys",
     "pickupSettings": "Pickup settings",
-    "pickupSettingsHint": "Prepare a pickup in advance and parent verification"
+    "pickupSettingsHint": "Prepare a pickup in advance and parent verification",
+    "chips": "Children's chips",
+    "chipsHint": "Link a chip or card to a child"
   },
   "Header": {
     "signedIn": "Signed in",
@@ -502,13 +504,26 @@
       "ok": "last scan accepted",
       "used": "last code already used",
       "expired": "last code expired",
-      "unknown": "last code unknown"
+      "unknown": "last code unknown",
+      "sent_to_locker": "child sent to the locker room",
+      "handed_over": "child passed the gate",
+      "unknown_chip": "unknown chip",
+      "no_request": "chip without a request",
+      "parent_not_verified": "parent not verified yet",
+      "duplicate": "repeated tap"
     },
     "newKey": "New key",
     "delete": "Remove",
     "confirmRotate": "Generate a new key? The old one stops working and the device must be set up again.",
     "confirmDelete": "Remove the reader {name}? Its key stops working.",
-    "error": "The action failed. Please try again."
+    "error": "The action failed. Please try again.",
+    "location": "What a chip does on this reader",
+    "locations": {
+      "auto": "Automatic (1st tap class, 2nd tap gate)",
+      "class": "Class (sends the child to the locker room)",
+      "gate": "Gate (hands the child over)"
+    },
+    "locationHint": "QR codes work the same on every reader. This setting only affects chips."
   },
   "PickupSettings": {
     "back": "Back",
@@ -525,5 +540,28 @@
     "minutesValue": "{n} minutes",
     "saved": "Saved.",
     "error": "The setting could not be saved."
+  },
+  "Chips": {
+    "title": "Children's chips",
+    "back": "Back",
+    "noAccess": "You do not have access to this page.",
+    "hint": "A chip or card is only a convenience: the first tap on the reader means the child left the class, the second that the child passed the gate. The parent is always verified by the QR code.",
+    "search": "Search a child or class",
+    "empty": "No approved children yet.",
+    "none": "No chip",
+    "assigned": "Chip {chip}",
+    "assign": "Assign chip",
+    "change": "Change chip",
+    "remove": "Remove",
+    "save": "Save",
+    "cancel": "Cancel",
+    "tapPlaceholder": "Tap the chip or type the number",
+    "confirmRemove": "Remove the chip from {name}?",
+    "errors": {
+      "taken": "This chip already belongs to another child.",
+      "invalid": "Invalid chip number.",
+      "denied": "You are not allowed to make this change.",
+      "generic": "The action failed. Please try again."
+    }
   }
 }

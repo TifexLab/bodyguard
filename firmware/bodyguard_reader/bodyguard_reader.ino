@@ -1,8 +1,10 @@
-// BodyGuard QR reader (Arduino IDE sketch): ESP32 + GM65 scanner. Sends every scanned code to the BodyGuard server and signals the result
-// with two LEDs and a buzzer. The server only ever receives the code and the reader key; the device holds no other data.
+// BodyGuard reader (Arduino IDE sketch): ESP32 + GM65 QR scanner + optional RDM6300 chip reader (125 kHz EM4100).
+// Sends every scanned QR code or tapped chip number to the BodyGuard server and signals the result with two LEDs and a buzzer.
+// The server only ever receives the code or chip number and the reader key; the device holds no other data.
 //
 // Wiring (38-pin ESP32 DevKit):
 //   GM65 VCC -> 5V (VIN)     GM65 GND -> GND     GM65 TX -> GPIO16 (RX2)     GM65 RX -> GPIO17 (TX2)
+//   RDM6300 5V -> 5V (VIN)   RDM6300 GND -> GND  RDM6300 TX -> GPIO32 (receive only; if its TX is 5 V use a 1k + 2k divider)
 //   green LED + 220 ohm -> GPIO25, red LED + 220 ohm -> GPIO26, active buzzer -> GPIO27 (all to GND)
 #include <Arduino.h>
 #include <HTTPClient.h>
@@ -20,12 +22,17 @@ static const int SCANNER_TX = 17;
 static const int LED_GREEN = 25;
 static const int LED_RED = 26;
 static const int BUZZER = 27;
+static const int CHIP_RX = 32;     // RDM6300 TX; the reader never receives anything from us, so no TX pin
 
 static const uint32_t SCANNER_BAUD = 9600;       // GM65 factory setting
 static const uint32_t HEARTBEAT_MS = 60UL * 1000;
 static const uint32_t SAME_CODE_MS = 4000;       // ignore the scanner repeating the same code
 static const uint32_t OFFLINE_RESTART_MS = 10UL * 60 * 1000;
 static const size_t MAX_CODE = 400;
+static const uint32_t SAME_CHIP_MS = 3000;       // a chip held at the antenna is read many times per second
+
+// Set to 0 when no RDM6300 is connected.
+#define CHIP_READER_ENABLED 1
 
 // Set to 1 only for a first test at home if the certificate check fails. Never leave it on at school.
 #define ALLOW_INSECURE_TLS 0
@@ -33,6 +40,8 @@ static const size_t MAX_CODE = 400;
 static String line;
 static uint32_t lastByteAt = 0, lastHeartbeat = 0, lastOnline = 0, lastCodeAt = 0;
 static String lastCode;
+static String lastChip;
+static uint32_t lastChipAt = 0;
 
 static void beep(int ms) { digitalWrite(BUZZER, HIGH); delay(ms); digitalWrite(BUZZER, LOW); }
 
@@ -46,6 +55,19 @@ static void indicate(bool ok) {
   delay(ok ? 600 : 900);
   digitalWrite(LED_GREEN, LOW);
   digitalWrite(LED_RED, LOW);
+}
+
+// Chip taps: one short beep = child sent to the locker room, one long beep = child passed the gate.
+static void indicateChip(const String &response) {
+  if (response.indexOf("\"result\":\"sent_to_locker\"") >= 0) {
+    digitalWrite(LED_GREEN, HIGH); beep(120); delay(100); beep(120); delay(500);
+  } else if (response.indexOf("\"result\":\"handed_over\"") >= 0) {
+    digitalWrite(LED_GREEN, HIGH); beep(600); delay(400);
+  } else {
+    indicate(false);
+    return;
+  }
+  digitalWrite(LED_GREEN, LOW);
 }
 
 static bool connectWifi() {
@@ -113,6 +135,50 @@ static void handleCode(String code) {
   indicate(ok);
 }
 
+#if CHIP_READER_ENABLED
+static int hexVal(char c) { return c <= '9' ? c - '0' : (c | 0x20) - 'a' + 10; }
+
+static void handleChip(const String &chip) {
+  uint32_t now = millis();
+  if (chip == lastChip && now - lastChipAt < SAME_CHIP_MS) { lastChipAt = now; return; }
+  lastChip = chip;
+  lastChipAt = now;
+  Serial.printf("chip %s\n", chip.c_str());  // a chip number is not secret
+  if (!connectWifi()) { indicate(false); return; }
+  String response;
+  int status = post(String("{\"chip\":\"") + chip + "\"}", response);
+  Serial.printf("server: %d %s\n", status, response.c_str());
+  if (status > 0) lastOnline = millis();
+  if (status == 200) indicateChip(response); else indicate(false);
+}
+
+// RDM6300 frame: 0x02, 10 hex characters (1 version byte + 4 id bytes), 2 hex checksum characters (XOR of the 5 bytes), 0x03.
+// The id bytes as one decimal number are what is printed on most 125 kHz cards.
+static void readChip() {
+  static char buf[16];
+  static int n = 0;
+  while (Serial1.available()) {
+    int c = Serial1.read();
+    if (c == 0x02) { n = 0; continue; }
+    if (c == 0x03) {
+      if (n == 12) {
+        uint8_t b[6];
+        for (int i = 0; i < 6; i++) b[i] = hexVal(buf[2 * i]) * 16 + hexVal(buf[2 * i + 1]);
+        if ((b[0] ^ b[1] ^ b[2] ^ b[3] ^ b[4]) == b[5]) {
+          uint32_t id = ((uint32_t)b[1] << 24) | ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 8) | b[4];
+          char out[16];
+          snprintf(out, sizeof(out), "%010lu", (unsigned long)id);
+          handleChip(String(out));
+        }
+      }
+      n = 0;
+      continue;
+    }
+    if (n < 12) buf[n++] = (char)c; else n = 0;
+  }
+}
+#endif
+
 void setup() {
   Serial.begin(115200);
   pinMode(LED_GREEN, OUTPUT);
@@ -120,6 +186,9 @@ void setup() {
   pinMode(BUZZER, OUTPUT);
   Serial2.setRxBufferSize(1024);  // must be set before begin()
   Serial2.begin(SCANNER_BAUD, SERIAL_8N1, SCANNER_RX, SCANNER_TX);
+#if CHIP_READER_ENABLED
+  Serial1.begin(9600, SERIAL_8N1, CHIP_RX, -1);  // RDM6300 is fixed at 9600 baud
+#endif
   if (connectWifi()) syncClock();
   lastOnline = millis();
   digitalWrite(LED_GREEN, HIGH);  // short start-up signal
@@ -144,6 +213,10 @@ void loop() {
     handleCode(line);
     line = "";
   }
+
+#if CHIP_READER_ENABLED
+  readChip();
+#endif
 
   // Heartbeat: lets the app show the reader as online, and tells us whether the server is reachable.
   if (millis() - lastHeartbeat > HEARTBEAT_MS) {

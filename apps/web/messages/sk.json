@@ -200,7 +200,9 @@
     "readers": "Čítačky QR kódov",
     "readersHint": "Zariadenia pri vchode (ESP32) a ich kľúče",
     "pickupSettings": "Nastavenia vyzdvihnutia",
-    "pickupSettingsHint": "Príprava vyzdvihnutia vopred a overenie rodiča"
+    "pickupSettingsHint": "Príprava vyzdvihnutia vopred a overenie rodiča",
+    "chips": "Čipy detí",
+    "chipsHint": "Priradiť čip alebo kartu dieťaťu"
   },
   "Header": {
     "signedIn": "Prihlásený",
@@ -502,13 +504,26 @@
       "ok": "posledný sken prijatý",
       "used": "posledný kód už použitý",
       "expired": "posledný kód vypršal",
-      "unknown": "posledný kód neznámy"
+      "unknown": "posledný kód neznámy",
+      "sent_to_locker": "dieťa poslané do šatne",
+      "handed_over": "dieťa prešlo vrátnicou",
+      "unknown_chip": "neznámy čip",
+      "no_request": "čip bez žiadosti",
+      "parent_not_verified": "rodič ešte nie je overený",
+      "duplicate": "opakovaný dotyk"
     },
     "newKey": "Nový kľúč",
     "delete": "Odstrániť",
     "confirmRotate": "Vygenerovať nový kľúč? Starý prestane platiť a zariadenie treba nastaviť znova.",
     "confirmDelete": "Odstrániť čítačku {name}? Jej kľúč prestane platiť.",
-    "error": "Akcia sa nepodarila. Skúste to znova."
+    "error": "Akcia sa nepodarila. Skúste to znova.",
+    "location": "Čo robí čip na tejto čítačke",
+    "locations": {
+      "auto": "Automaticky (1. dotyk trieda, 2. dotyk vrátnica)",
+      "class": "Trieda (pošle dieťa do šatne)",
+      "gate": "Vrátnica (odovzdá dieťa)"
+    },
+    "locationHint": "QR kód funguje na každej čítačke rovnako. Toto nastavenie sa týka len čipov."
   },
   "PickupSettings": {
     "back": "Späť",
@@ -525,5 +540,28 @@
     "minutesValue": "{n} minút",
     "saved": "Uložené.",
     "error": "Nastavenie sa nepodarilo uložiť."
+  },
+  "Chips": {
+    "title": "Čipy detí",
+    "back": "Späť",
+    "noAccess": "Nemáte oprávnenie na túto stránku.",
+    "hint": "Čip alebo karta je len pohodlie: prvý dotyk na čítačke znamená, že dieťa opustilo triedu, druhý, že prešlo vrátnicou. Rodič sa vždy overuje QR kódom.",
+    "search": "Hľadať dieťa alebo triedu",
+    "empty": "Zatiaľ žiadne schválené deti.",
+    "none": "Bez čipu",
+    "assigned": "Čip {chip}",
+    "assign": "Priradiť čip",
+    "change": "Zmeniť čip",
+    "remove": "Odobrať",
+    "save": "Uložiť",
+    "cancel": "Zrušiť",
+    "tapPlaceholder": "Priložte čip alebo napíšte číslo",
+    "confirmRemove": "Odobrať čip dieťaťu {name}?",
+    "errors": {
+      "taken": "Tento čip už patrí inému dieťaťu.",
+      "invalid": "Neplatné číslo čipu.",
+      "denied": "Túto zmenu nemáte oprávnenie urobiť.",
+      "generic": "Akcia sa nepodarila. Skúste to znova."
+    }
   }
 }

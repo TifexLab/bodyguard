@@ -22,6 +22,22 @@ Server rozhodne, či je kód platný (jednorazový, 3 minúty). Čítačka sama 
 | červená LED + 220 Ω | **GPIO26** → GND |
 | bzučiak (+) | **GPIO27**, (−) na GND |
 
+### Čítačka čipov RDM6300 (voliteľná, 125 kHz)
+
+| Z | Na |
+|---|---|
+| RDM6300 **5V** | **5V / VIN** |
+| RDM6300 **GND** | **GND** (spoločná zem) |
+| RDM6300 **TX** | **GPIO32** (len príjem, RX nie je potrebné zapájať) |
+
+- Ak má Váš modul TX na 5 V, dajte na GPIO32 delič (1 kΩ do série a 2 kΩ na GND). Pri väčšine modulov je to len bezpečnejšie.
+- Anténa (cievka) musí byť pripojená a mimo kovu. Dosah je približne 3 až 5 cm.
+- Bez RDM6300 nastavte v `bodyguard_reader.ino` `CHIP_READER_ENABLED` na `0`.
+- Chip sa v monitore vypíše ako 10-ciferné číslo (napr. `0004957158`), rovnaké, aké ukáže USB čítačka. Toto číslo zadáte v aplikácii: škola → Administrácia → **Čipy detí**.
+- Čo čip spraví, určuje nastavenie čítačky v aplikácii (**Čítačky QR kódov → Čo robí čip**): *Automaticky* (1. dotyk = dieťa poslané do šatne, 2. dotyk = prešlo vrátnicou), *Trieda* alebo *Vrátnica*.
+- Signalizácia: dva krátke pípnutia a zelená = dieťa poslané do šatne, jedno dlhé pípnutie a zelená = prešlo vrátnicou, tri pípnutia a červená = neznámy čip, chýba žiadosť o vyzdvihnutie alebo rodič ešte nie je overený.
+- Čip je len pohodlie a evidencia. Rodiča vždy overuje QR kód a vrátnik.
+
 Poznámky:
 - Piny na module GM65 si skontrolujte podľa potlače a dátového listu, rozloženie sa môže líšiť. TX skenera ide na RX ESP32 a naopak.
 - GM65 nenapájajte z 3,3 V pinu ESP32. Berie až 150–200 mA, preto 5 V a spoločná zem.
