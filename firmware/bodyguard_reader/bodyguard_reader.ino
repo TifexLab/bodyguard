@@ -19,15 +19,17 @@ static const char ENDPOINT[] = "https://europe-west1-bodyguard-5a327.cloudfuncti
 
 static const int SCANNER_RX = 16;  // ESP32 receives from the scanner's TX
 static const int SCANNER_TX = 17;
-static const int LED_GREEN = 25;
-static const int LED_RED = 26;
 static const int BUZZER = 27;
-// 0 = breadboard wiring (RDM6300 TX on GPIO32, buzzer partner pin GPIO33),
-// 1 = the BodyGuard circuit board in hardware/pcb (RDM6300 TX on GPIO21, buzzer partner pin GPIO14).
+// 0 = breadboard wiring (LEDs on GPIO25/26, RDM6300 TX on GPIO32, buzzer partner pin GPIO33),
+// 1 = the BodyGuard circuit board in hardware/pcb (LEDs on GPIO32/13, RDM6300 TX on GPIO21, buzzer partner pin GPIO14).
 #define BOARD_PCB 0
 #if BOARD_PCB
+static const int LED_GREEN = 32;
+static const int LED_RED = 13;
 static const int CHIP_RX = 21;     // RDM6300 TX; the reader never receives anything from us, so no TX pin
 #else
+static const int LED_GREEN = 25;
+static const int LED_RED = 26;
 static const int CHIP_RX = 32;
 #endif
 
