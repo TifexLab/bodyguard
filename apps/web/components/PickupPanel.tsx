@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import QRCode from "qrcode";
 import { collection, onSnapshot, query, where, type Timestamp } from "firebase/firestore";
 import { db } from "@/firebase/client";
 import { doc, getDoc } from "firebase/firestore";
@@ -81,7 +80,8 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
   useEffect(() => {
     for (const q of Object.values(qrs)) {
       if (images[q.batchId]) continue;
-      QRCode.toDataURL(q.code, { margin: 1, width: 280, errorCorrectionLevel: "M" }).then((url) => setImages((m) => ({ ...m, [q.batchId]: url })));
+      // The QR library is loaded only when a code has to be drawn, not with the home page.
+      import("qrcode").then(({ default: QRCode }) => QRCode.toDataURL(q.code, { margin: 1, width: 280, errorCorrectionLevel: "M" })).then((url) => setImages((m) => ({ ...m, [q.batchId]: url })));
     }
   }, [qrs, images]);
 

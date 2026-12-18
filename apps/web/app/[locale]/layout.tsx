@@ -27,6 +27,13 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale}>
+      <head>
+        {/* Open the connections to Firebase early, before the first request needs them. */}
+        <link rel="preconnect" href="https://firestore.googleapis.com" crossOrigin="" />
+        <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossOrigin="" />
+        <link rel="preconnect" href={`https://europe-west1-${process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "bodyguard-5a327"}.cloudfunctions.net`} crossOrigin="" />
+        <link rel="dns-prefetch" href="https://securetoken.googleapis.com" />
+      </head>
       <body>
         <NextIntlClientProvider>
           <AuthProvider><AppHeader />{children}</AuthProvider>

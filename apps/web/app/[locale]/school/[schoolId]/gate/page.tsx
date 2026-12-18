@@ -9,7 +9,10 @@ import { confirmHandover, returnToGate, scanPickup } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
 import { useSwipeBack } from "@/components/useSwipeBack";
-import { QrCameraScanner } from "@/components/QrCameraScanner";
+import dynamic from "next/dynamic";
+
+// The camera scanner (with its QR decoder) is downloaded only when the camera is opened.
+const QrCameraScanner = dynamic(() => import("@/components/QrCameraScanner").then((m) => m.QrCameraScanner), { ssr: false });
 
 type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number; advance: boolean; arrived: boolean; advExpMs: number; handedMs: number; arriving: boolean; arrivingMs: number; received: boolean };
 type Tone = "green" | "orange" | "red" | "grey";

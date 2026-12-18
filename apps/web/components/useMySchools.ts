@@ -22,11 +22,14 @@ export function useMySchools(user: User) {
     const profile = await getDoc(doc(db, "users", user.uid));
     const ids: string[] = profile.get("schoolIds") ?? [];
     const found = await Promise.all(ids.map(async (id): Promise<SchoolRow | null> => {
-      const member = await getDoc(doc(db, "schools", id, "members", user.uid));
+      // Both documents are requested at once; the school document is readable only by active members (a pending one fails and is ignored).
+      const [member, school] = await Promise.all([
+        getDoc(doc(db, "schools", id, "members", user.uid)),
+        getDoc(doc(db, "schools", id)).catch(() => null),
+      ]);
       if (!member.exists()) return null;
       if (member.get("status") === "pending") return { id, name: member.get("schoolName") ?? "", pending: true };
-      if (member.get("status") !== "active") return null;
-      const school = await getDoc(doc(db, "schools", id));
+      if (member.get("status") !== "active" || !school) return null;
       const role = member.get("role") as string;
       return { id, name: school.get("name") ?? "", role, pending: false, joinCode: STAFF_ADMIN.includes(role) ? school.get("joinCode") : undefined };
     }));
@@ -38,8 +41,16 @@ export function useMySchools(user: User) {
     reload().catch(() => live && setRows([]));
     (async () => {
       try {
+        // Pending staff invites are claimed once per browser session (and only for a verified e-mail), not on every page open:
+        // a forced token refresh plus a possibly cold Cloud Function call is the slowest thing the home page does.
+        const flag = `bg.invites.${user.uid}`;
+        let done = false;
+        try { done = sessionStorage.getItem(flag) === "1"; } catch { /* storage blocked */ }
+        if (done) return;
         await user.getIdToken(true); // the token may predate e-mail verification
         const { claimed } = await claimInvites();
+        const verified = (await user.getIdTokenResult()).claims.email_verified === true; // from the refreshed token
+        if (verified) { try { sessionStorage.setItem(flag, "1"); } catch { /* ignore */ } }
         if (claimed > 0) { await user.getIdToken(true); await reload(); }
       } catch {
         /* offline or not configured: the list above still works */
