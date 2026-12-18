@@ -87,33 +87,38 @@ export default function ClassesPage() {
           const mine = user.uid in c.teachers;
           const free = people.filter((p) => !(p.uid in c.teachers));
           return (
-            <div className="card" key={c.id} style={mine ? { borderColor: "var(--accent)" } : undefined}>
-              <div className="actions" style={{ justifyContent: "space-between" }}>
-                <strong>{c.name}</strong>
-                {mine && <span className="muted">{t("mine")}</span>}
-              </div>
-              <div className="actions">
-                {Object.entries(c.teachers).map(([uid, name]) => (
-                  <span key={uid} className="chip">
-                    {name}
-                    {manage && <button aria-label={t("remove", { name })} onClick={() => run(() => assignTeacher({ schoolId, classId: c.id, uid, assigned: false }))}>×</button>}
-                  </span>
-                ))}
-                {Object.keys(c.teachers).length === 0 && <span className="muted">{t("noTeachers")}</span>}
-              </div>
-              {manage && (
+            <details className="acc" key={c.id} style={mine ? { borderColor: "var(--accent)" } : undefined}>
+              <summary>
+                <span>
+                  <strong>{c.name}</strong>{mine && <> <span className="muted">· {t("mine")}</span></>}
+                  <br /><span className="muted">{Object.values(c.teachers).join(", ") || t("noTeachers")}</span>
+                </span>
+                <span className="arrow">›</span>
+              </summary>
+              <div className="acc-body">
                 <div className="actions">
-                  <select aria-label={t("addTeacher")} value="" onChange={(e) => e.target.value && run(() => assignTeacher({ schoolId, classId: c.id, uid: e.target.value, assigned: true }))}>
-                    <option value="">{t("addTeacher")}</option>
-                    {free.map((p) => <option key={p.uid} value={p.uid}>{p.name}</option>)}
-                  </select>
-                  <button className="btn ghost" onClick={() => {
-                    const name = window.prompt(t("renamePrompt"), c.name);
-                    if (name) run(() => renameClass({ schoolId, classId: c.id, name }));
-                  }}>{t("rename")}</button>
+                  {Object.entries(c.teachers).map(([uid, name]) => (
+                    <span key={uid} className="chip">
+                      {name}
+                      {manage && <button aria-label={t("remove", { name })} onClick={() => run(() => assignTeacher({ schoolId, classId: c.id, uid, assigned: false }))}>×</button>}
+                    </span>
+                  ))}
+                  {Object.keys(c.teachers).length === 0 && <span className="muted">{t("noTeachers")}</span>}
                 </div>
-              )}
-            </div>
+                {manage && (
+                  <div className="actions">
+                    <select aria-label={t("addTeacher")} value="" onChange={(e) => e.target.value && run(() => assignTeacher({ schoolId, classId: c.id, uid: e.target.value, assigned: true }))}>
+                      <option value="">{t("addTeacher")}</option>
+                      {free.map((p) => <option key={p.uid} value={p.uid}>{p.name}</option>)}
+                    </select>
+                    <button className="btn ghost" onClick={() => {
+                      const name = window.prompt(t("renamePrompt"), c.name);
+                      if (name) run(() => renameClass({ schoolId, classId: c.id, name }));
+                    }}>{t("rename")}</button>
+                  </div>
+                )}
+              </div>
+            </details>
           );
         })}
       </div>

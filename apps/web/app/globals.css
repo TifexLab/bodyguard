@@ -233,3 +233,5 @@ details.older > summary { cursor: pointer; min-height: 44px; display: flex; alig
 .members-list button:hover, .members-list button:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); outline: none; }
 .members-list .pad { padding: 12px; }
 .confirm { border: 1px solid #c0392b; border-radius: 10px; padding: 10px 12px; background: color-mix(in srgb, #c0392b 10%, transparent); }
+
+.acc-body { padding: 0 14px 14px; display: grid; gap: 12px; }

@@ -68,9 +68,12 @@ export function ClassDevices({ schoolId, classes }: { schoolId: string; classes:
   }
 
   return (
-    <section className="card">
-      <h2>{t("title")}</h2>
-      <p className="muted">{t("hint")}</p>
+    <details className="acc">
+      <summary>
+        <span><strong>{t("title")}</strong><br /><span className="muted">{t("hint")}</span></span>
+        <span className="arrow">›</span>
+      </summary>
+      <div className="acc-body">
       {error && <p role="alert" className="err">{t("error")}</p>}
       {cred && (
         <div className="card cred" role="status">
@@ -113,6 +116,7 @@ export function ClassDevices({ schoolId, classes }: { schoolId: string; classes:
           </div>
         ))}
       </div>
-    </section>
+      </div>
+    </details>
   );
 }
