@@ -22,6 +22,8 @@ export default function PickupSettingsPage() {
   const [mode, setMode] = useState<Mode>("off");
   const [minutes, setMinutes] = useState(30);
   const [presence, setPresence] = useState(false);
+  const [fromOn, setFromOn] = useState(false);
+  const [fromTime, setFromTime] = useState("14:30");
   const [loaded, setLoaded] = useState(false);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
@@ -33,6 +35,9 @@ export default function PickupSettingsPage() {
       setMode(m === "gate" || m === "qr" ? m : "off");
       setMinutes(Number(s.get("settings.advanceMinutes")) || 30);
       setPresence(s.get("settings.presenceTracking") === true);
+      setFromOn(s.get("settings.pickupFromEnabled") === true);
+      const ft = s.get("settings.pickupFromTime");
+      if (typeof ft === "string" && /^\d\d:\d\d$/.test(ft)) setFromTime(ft);
       setLoaded(true);
     }, () => setLoaded(true));
   }, [user, allowed, schoolId]);
@@ -51,6 +56,13 @@ export default function PickupSettingsPage() {
     setPresence(on);
     setState("saving");
     try { await updatePickupSettings({ schoolId, advancePickup: mode, advanceMinutes: minutes, presenceTracking: on }); setState("saved"); } catch { setPresence(!on); setState("error"); }
+  };
+  const saveFrom = async (on: boolean, time: string) => {
+    const prev = { on: fromOn, time: fromTime };
+    setFromOn(on); setFromTime(time);
+    if (!/^\d\d:\d\d$/.test(time)) return;
+    setState("saving");
+    try { await updatePickupSettings({ schoolId, advancePickup: mode, advanceMinutes: minutes, pickupFromEnabled: on, pickupFromTime: time }); setState("saved"); } catch { setFromOn(prev.on); setFromTime(prev.time); setState("error"); }
   };
   const pickMinutes = (n: number) => { setMinutes(n); void save(mode, n); };
 
@@ -88,6 +100,17 @@ export default function PickupSettingsPage() {
           <input type="checkbox" checked={presence} onChange={(e) => void togglePresence(e.target.checked)} />
           <span><strong>{t("presence")}</strong><br /><span className="muted">{t("presenceHint")}</span></span>
         </label>
+      </div>
+      <div className="card">
+        <label className="pick" style={{ alignItems: "flex-start" }}>
+          <input type="checkbox" checked={fromOn} onChange={(e) => void saveFrom(e.target.checked, fromTime)} />
+          <span><strong>{t("from")}</strong><br /><span className="muted">{t("fromHint")}</span></span>
+        </label>
+        {fromOn && (
+          <label>{t("fromTime")}
+            <input type="time" value={fromTime} onChange={(e) => void saveFrom(true, e.target.value)} />
+          </label>
+        )}
       </div>
       {state === "saved" && <p role="status" className="ok">{t("saved")}</p>}
       {state === "error" && <p role="alert" className="err">{t("error")}</p>}

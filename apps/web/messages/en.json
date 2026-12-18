@@ -263,7 +263,8 @@
       "exists": "This child already has an active request.",
       "generic": "The action failed. Try again.",
       "profile": "First choose your family status in the profile.",
-      "notPresent": "The child is not in the ŠKD collection class. Please talk to the gatekeeper."
+      "notPresent": "The child is not in the ŠKD collection class. Please talk to the gatekeeper.",
+      "tooEarly": "Pickup is possible only from a set time."
     },
     "st": {
       "created": "Waiting to be scanned ({left})",
@@ -298,7 +299,8 @@
     "info": "Information",
     "older": "Older events ({count})",
     "loading": "Loading…",
-    "notInClass": "The child is not in the ŠKD collection class"
+    "notInClass": "The child is not in the ŠKD collection class",
+    "fromNote": "Children can be picked up from {time}."
   },
   "Class": {
     "back": "Back",
@@ -579,7 +581,10 @@
     "saved": "Saved.",
     "error": "The setting could not be saved.",
     "presence": "Presence tracking by chip",
-    "presenceHint": "The first chip tap in the class marks the child as present. A parent can request only a child that is in the collection class. The mark lasts until midnight or until the gate hands the child over."
+    "presenceHint": "The first chip tap in the class marks the child as present. A parent can request only a child that is in the collection class. The mark lasts until midnight or until the gate hands the child over.",
+    "from": "Pickup from a set time",
+    "fromHint": "Before this time a parent cannot request a child. Useful when requests arrive during after-school clubs, while the child is not yet in the ŠKD.",
+    "fromTime": "From"
   },
   "Chips": {
     "title": "Children's chips",

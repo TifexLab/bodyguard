@@ -263,7 +263,8 @@
       "exists": "Pre toto dieťa už existuje aktívna žiadosť.",
       "generic": "Akcia sa nepodarila. Skúste to znova.",
       "profile": "Najprv si v profile zvoľte rodinný status.",
-      "notPresent": "Dieťa nie je v zbernej triede ŠKD. Dohodnite sa s vrátničkou."
+      "notPresent": "Dieťa nie je v zbernej triede ŠKD. Dohodnite sa s vrátničkou.",
+      "tooEarly": "Vyzdvihnutie je možné až od určitej hodiny."
     },
     "st": {
       "created": "Čaká na naskenovanie ({left})",
@@ -298,7 +299,8 @@
     "info": "Informácie",
     "older": "Staršie udalosti ({count})",
     "loading": "Načítavam…",
-    "notInClass": "Dieťa nie je v zbernej triede ŠKD"
+    "notInClass": "Dieťa nie je v zbernej triede ŠKD",
+    "fromNote": "Vyzdvihnúť dieťa možno od {time}."
   },
   "Class": {
     "back": "Späť",
@@ -579,7 +581,10 @@
     "saved": "Uložené.",
     "error": "Nastavenie sa nepodarilo uložiť.",
     "presence": "Evidencia prítomnosti čipom",
-    "presenceHint": "Prvé priloženie čipu v triede označí dieťa ako prítomné. Rodič môže vyžiadať len dieťa, ktoré je v zbernej triede. Označenie platí do polnoci alebo do odovzdania na vrátnici."
+    "presenceHint": "Prvé priloženie čipu v triede označí dieťa ako prítomné. Rodič môže vyžiadať len dieťa, ktoré je v zbernej triede. Označenie platí do polnoci alebo do odovzdania na vrátnici.",
+    "from": "Vyzdvihnutie od určitej hodiny",
+    "fromHint": "Pred touto hodinou rodič nemôže vyžiadať dieťa. Hodí sa, keď žiadosti chodia už počas krúžkov a dieťa ešte nie je v ŠKD.",
+    "fromTime": "Od hodiny"
   },
   "Chips": {
     "title": "Čipy detí",

@@ -36,6 +36,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
   const [relation, setRelation] = useState<string | null | undefined>(undefined); // from the profile; null = not set (changed in the header menu)
   const [now, setNow] = useState(() => Date.now());
   const [mode, setMode] = useState<"off" | "gate" | "qr">("off"); // advance pickup, set by the school
+  const [fromTime, setFromTime] = useState<string | null>(null); // school switch: pickup is possible only from this time of day (Europe/Bratislava)
   const [presenceOn, setPresenceOn] = useState(false); // school switch: only children checked in to the class can be requested
   const [qrs, setQrs] = useState<Record<string, Qr>>({});
   const [images, setImages] = useState<Record<string, string>>({});
@@ -52,7 +53,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
 
   useEffect(() => {
     if (!user || !me) return;
-    getDoc(doc(db, "schools", schoolId)).then((sn) => { const m = sn.get("settings.advancePickup"); setMode(m === "gate" || m === "qr" ? m : "off"); setPresenceOn(sn.get("settings.presenceTracking") === true); }, () => setMode("off"));
+    getDoc(doc(db, "schools", schoolId)).then((sn) => { const m = sn.get("settings.advancePickup"); setMode(m === "gate" || m === "qr" ? m : "off"); setPresenceOn(sn.get("settings.presenceTracking") === true); const ft = sn.get("settings.pickupFromTime"); setFromTime(sn.get("settings.pickupFromEnabled") === true ? (typeof ft === "string" && /^\d\d:\d\d$/.test(ft) ? ft : "14:30") : null); }, () => setMode("off"));
   }, [user, me, schoolId]);
 
   useEffect(() => {
@@ -98,7 +99,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
       setPicked([]);
     } catch (err) {
       const c = (err as { code?: string }).code;
-      setError(c === "functions/already-exists" ? "exists" : c === "functions/failed-precondition" ? ((err as { message?: string }).message ?? "").startsWith("child_not_present") ? "notPresent" : "profile" : "generic");
+      setError(c === "functions/already-exists" ? "exists" : c === "functions/failed-precondition" ? ((err as { message?: string }).message ?? "").startsWith("child_not_present") ? "notPresent" : ((err as { message?: string }).message ?? "").startsWith("too_early") ? "tooEarly" : "profile" : "generic");
     }
     setBusy(false);
   }
@@ -111,7 +112,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
       setPicked([]);
     } catch (err) {
       const c = (err as { code?: string }).code;
-      setError(c === "functions/already-exists" ? "exists" : c === "functions/failed-precondition" ? ((err as { message?: string }).message ?? "").startsWith("child_not_present") ? "notPresent" : "profile" : "generic");
+      setError(c === "functions/already-exists" ? "exists" : c === "functions/failed-precondition" ? ((err as { message?: string }).message ?? "").startsWith("child_not_present") ? "notPresent" : ((err as { message?: string }).message ?? "").startsWith("too_early") ? "tooEarly" : "profile" : "generic");
     }
     setBusy(false);
   }
@@ -153,6 +154,12 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
   // A mark counts for today only (it expires at local midnight, like on the server).
   const midnight = new Date(now).setHours(0, 0, 0, 0);
   const absent = (c: Child) => presenceOn && c.presentAtMs < midnight;
+  const tooEarly = (() => {
+    if (!fromTime) return false;
+    const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Bratislava", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now));
+    const n = (k: string) => Number(p.find((x) => x.type === k)?.value ?? 0);
+    return n("hour") * 60 + n("minute") < Number(fromTime.slice(0, 2)) * 60 + Number(fromTime.slice(3));
+  })();
   const free = children.filter((c) => !busyChildren.has(c.id) && !absent(c));
   const chosen = picked.filter((id) => free.some((c) => c.id === id));
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -170,6 +177,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
         <p className="muted">{t("noChildren")} <Link href={`/school/${schoolId}/my-children`}>{t("addChild")}</Link></p>
       ) : (
         <>
+          {tooEarly && fromTime && <p className="muted">{t("fromNote", { time: fromTime })}</p>}
           {relation === null && <p role="alert" className="err">{t("needRelation")} <Link href="/profile">{t("openProfile")}</Link></p>}
           {free.length > 1 && (
             <label className="check">
@@ -190,12 +198,12 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
               );
             })}
           </div>
-          <button className="btn" disabled={busy || !relation || chosen.length === 0} onClick={() => request(chosen)}>
+          <button className="btn" disabled={busy || !relation || chosen.length === 0 || tooEarly} onClick={() => request(chosen)}>
             {chosen.length === 0 ? t("pickChildren") : t("pickUpChosen", { count: chosen.length })}
           </button>
           {mode !== "off" && (
             <div className="prep">
-              <button className="btn ghost" disabled={busy || !relation || chosen.length === 0} onClick={() => announce(chosen)}>{t("prepare")}</button>
+              <button className="btn ghost" disabled={busy || !relation || chosen.length === 0 || tooEarly} onClick={() => announce(chosen)}>{t("prepare")}</button>
               <details className="tip"><summary aria-label={t("info")}>i</summary><p className="muted">{t(mode === "qr" ? "prepareHintQr" : "prepareHintGate")}</p></details>
             </div>
           )}

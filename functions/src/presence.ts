@@ -18,6 +18,23 @@ export function isPresent(child: DocumentData | undefined, nowMs = Date.now()): 
   return !!at && typeof at.toMillis === "function" && at.toMillis() >= startOfTodayMs(nowMs);
 }
 
+/** Minutes since local midnight (school time zone). */
+export function minutesOfDay(nowMs = Date.now()): number {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(nowMs));
+  const n = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  return n("hour") * 60 + n("minute");
+}
+
+export const DEFAULT_PICKUP_FROM = "14:30";
+export const validTime = (v: unknown): v is string => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+
+/** True while the school's "pickup from" time is switched on and has not been reached yet today. */
+export function pickupTooEarly(school: DocumentData | undefined, nowMs = Date.now()): boolean {
+  if (school?.settings?.pickupFromEnabled !== true) return false;
+  const t = validTime(school.settings.pickupFromTime) ? school.settings.pickupFromTime : DEFAULT_PICKUP_FROM;
+  return minutesOfDay(nowMs) < Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+}
+
 export const presenceTrackingOn = (school: DocumentData | undefined) => school?.settings?.presenceTracking === true;
 
 /** The teacher marks a child present or absent by hand (no chip, forgotten chip, child came back). */

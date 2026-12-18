@@ -41,7 +41,7 @@ export const announcePickup = (data: { schoolId: string; childIds: string[] }) =
   httpsCallable<typeof data, { batchId: string; mode: string; expiresAtMs: number }>(functions, "announcePickup")(data).then((r) => r.data);
 export const arrivePickup = (data: { schoolId: string; batchId: string }) =>
   httpsCallable<typeof data, { mode: "gate" | "qr"; batchId?: string; code?: string; expiresAtMs?: number }>(functions, "arrivePickup")(data).then((r) => r.data);
-export const updatePickupSettings = (data: { schoolId: string; advancePickup: "off" | "gate" | "qr"; advanceMinutes: number; presenceTracking?: boolean }) =>
+export const updatePickupSettings = (data: { schoolId: string; advancePickup: "off" | "gate" | "qr"; advanceMinutes: number; presenceTracking?: boolean; pickupFromEnabled?: boolean; pickupFromTime?: string }) =>
   httpsCallable<typeof data, { advancePickup: string; advanceMinutes: number }>(functions, "updatePickupSettings")(data).then((r) => r.data);
 export const setPresence = (data: { schoolId: string; childId: string; present: boolean }) =>
   httpsCallable<typeof data, { present: boolean }>(functions, "setPresence")(data).then((r) => r.data);

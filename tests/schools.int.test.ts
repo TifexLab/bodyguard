@@ -1275,4 +1275,28 @@ describe("chips (RFID tap on the reader)", () => {
     await call("returnToClass", { schoolId, requestId: req.id });
     expect((await zoe.ref.get()).data()?.presentAt).toBeDefined();
   });
+
+  it("pickup from a set time: too early is refused for normal and advance requests, settings are validated", async () => {
+    await login("ch.dir@example.com");
+    await call("updatePickupSettings", { schoolId, advancePickup: "gate", advanceMinutes: 30, presenceTracking: false });
+    expect(await code(call("updatePickupSettings", { schoolId, advancePickup: "gate", advanceMinutes: 30, pickupFromTime: "25:99" }))).toBe("functions/invalid-argument");
+    expect(await code(call("updatePickupSettings", { schoolId, advancePickup: "gate", advanceMinutes: 30, pickupFromEnabled: "yes" }))).toBe("functions/invalid-argument");
+    const miaId2 = miaId;
+    // 23:59 is not reached yet (unless the test runs in the last minute of the day), so the request is too early.
+    await call("updatePickupSettings", { schoolId, advancePickup: "gate", advanceMinutes: 30, pickupFromEnabled: true, pickupFromTime: "23:59" });
+    await login("ch.parent@example.com");
+    await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("active", "==", true).get().then((x) => Promise.all(x.docs.map((d) => d.ref.update({ status: "handed_over", active: false }))));
+    expect(await msg(call("createPickup", { schoolId, childIds: [miaId2] }))).toBe("too_early");
+    expect(await msg(call("announcePickup", { schoolId, childIds: [miaId2] }))).toBe("too_early");
+    // 00:00 has always been reached; switched off also lets the request through.
+    await login("ch.dir@example.com");
+    await call("updatePickupSettings", { schoolId, advancePickup: "gate", advanceMinutes: 30, pickupFromEnabled: true, pickupFromTime: "00:00" });
+    await login("ch.parent@example.com");
+    expect((await call<{ code: string }>("createPickup", { schoolId, childIds: [miaId2] })).code).toBeTruthy();
+    await login("ch.dir@example.com");
+    await call("updatePickupSettings", { schoolId, advancePickup: "gate", advanceMinutes: 30, pickupFromEnabled: false, pickupFromTime: "23:59" });
+    await login("ch.parent@example.com");
+    await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", miaId2).get().then((x) => Promise.all(x.docs.map((d) => d.ref.update({ status: "cancelled", active: false }))));
+    expect(await msg(call("announcePickup", { schoolId, childIds: [miaId2] }))).toBe("ok");
+  });
 });

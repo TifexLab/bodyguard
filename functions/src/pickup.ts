@@ -3,7 +3,7 @@ import { FieldValue, Timestamp, getFirestore, type Firestore } from "firebase-ad
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
 import { STAFF_ADMIN_ROLES, assertSchoolStaff, str } from "./common";
 import { notifyClassTeachers, notifyRequester } from "./notify";
-import { isPresent, presenceTrackingOn } from "./presence";
+import { isPresent, pickupTooEarly, presenceTrackingOn, validTime } from "./presence";
 
 const RELATIONS = ["mother", "father", "grandmother", "grandfather", "aunt", "uncle", "sibling", "other"];
 const DEFAULT_QR_TTL_SECONDS = 180;
@@ -39,6 +39,7 @@ export const createPickup = onCall(async (req) => {
   const me = await activeMember(db, schoolId, uid);
   if (!me) throw new HttpsError("permission-denied", "Not allowed.");
   const school = (await db.doc(`schools/${schoolId}`).get()).data();
+  if (pickupTooEarly(school)) throw new HttpsError("failed-precondition", "too_early");
   const ttl = Number(school?.settings?.qrTtlSeconds) || DEFAULT_QR_TTL_SECONDS;
   const requester = (await db.doc(`users/${uid}`).get()).data() ?? {};
   // The family status (mother, father, ...) comes from the account's profile, never from the request.
@@ -327,6 +328,14 @@ export const updatePickupSettings = onCall(async (req) => {
     if (typeof req.data.presenceTracking !== "boolean") throw new HttpsError("invalid-argument", "Invalid settings.");
     update["settings.presenceTracking"] = req.data.presenceTracking;
   }
+  if (req.data?.pickupFromEnabled !== undefined) {
+    if (typeof req.data.pickupFromEnabled !== "boolean") throw new HttpsError("invalid-argument", "Invalid settings.");
+    update["settings.pickupFromEnabled"] = req.data.pickupFromEnabled;
+  }
+  if (req.data?.pickupFromTime !== undefined) {
+    if (!validTime(req.data.pickupFromTime)) throw new HttpsError("invalid-argument", "Invalid settings.");
+    update["settings.pickupFromTime"] = req.data.pickupFromTime;
+  }
   await db.doc(`schools/${schoolId}`).update(update);
   await db.collection(`schools/${schoolId}/auditLog`).add({
     action: "school.pickupSettings", actorId: req.auth!.uid, targetId: schoolId, details: { advancePickup: mode, advanceMinutes: minutes, presenceTracking: req.data?.presenceTracking ?? null }, createdAt: FieldValue.serverTimestamp(),
@@ -345,7 +354,9 @@ export const announcePickup = onCall(async (req) => {
   if (!(await activeMember(db, schoolId, uid))) throw new HttpsError("permission-denied", "Not allowed.");
   const { mode, minutes } = await advanceSettings(db, schoolId);
   if (mode === "off") throw new HttpsError("failed-precondition", "Advance pickup is not enabled in this school.");
-  const presenceOn = presenceTrackingOn((await db.doc(`schools/${schoolId}`).get()).data());
+  const schoolData = (await db.doc(`schools/${schoolId}`).get()).data();
+  if (pickupTooEarly(schoolData)) throw new HttpsError("failed-precondition", "too_early");
+  const presenceOn = presenceTrackingOn(schoolData);
   await sweepExpiredAdvance(db, schoolId);
   const requester = (await db.doc(`users/${uid}`).get()).data() ?? {};
   const relation = requester.relation;

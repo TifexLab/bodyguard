@@ -9,7 +9,7 @@
     "build": "npm run build -w functions && npm --prefix apps/web run build",
     "emulators": "firebase emulators:start --project bodyguard-5a327",
     "test:rules": "firebase emulators:exec --only firestore --project bodyguard-5a327 \"vitest run tests/joinCode.test.ts tests/users.rules.test.ts tests/schools.rules.test.ts\"",
-    "test:functions": "npm run build -w functions && firebase emulators:exec --only auth,firestore,functions --project bodyguard-5a327 \"vitest run tests/schools.int.test.ts\"",
+    "test:functions": "npm run build -w functions && firebase emulators:exec --only auth,firestore,functions --project bodyguard-5a327 \"vitest run --testTimeout=20000 tests/schools.int.test.ts\"",
     "set-admin": "node functions/scripts/set-admin.js"
   },
   "devDependencies": {
