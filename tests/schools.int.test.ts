@@ -1159,9 +1159,12 @@ describe("chips (RFID tap on the reader)", () => {
     await requestFor(miaId);
     expect((await tap(auto.key, "0012671954")).body).toMatchObject({ result: "sent_to_locker", led: "green", children: ["Mia Č."] });
     expect(await status(miaId)).toMatchObject({ status: "sent_to_locker", active: true, viaChip: true });
-    expect((await tap(auto.key, "12671954")).body.result).toBe("duplicate"); // double tap within 3 s
-    await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", miaId).get()
-      .then((s) => Promise.all(s.docs.map((d) => d.ref.update({ sentToLockerAt: new Date(Date.now() - 10000) }))));
+    expect((await tap(auto.key, "12671954")).body.result).toBe("duplicate"); // double tap right away
+    const sentAgo = (ms: number) => adminDb().collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", miaId).get()
+      .then((s) => Promise.all(s.docs.map((d) => d.ref.update({ sentToLockerAt: new Date(Date.now() - ms) }))));
+    await sentAgo(6000);
+    expect((await tap(auto.key, "12671954")).body.result).toBe("duplicate"); // still inside the 10 s gap
+    await sentAgo(11000);
     expect((await tap(auto.key, "12671954")).body).toMatchObject({ result: "handed_over", led: "green" });
     expect(await status(miaId)).toMatchObject({ status: "handed_over", active: false, viaChip: true });
     expect((await tap(auto.key, "12671954")).body.result).toBe("no_request");

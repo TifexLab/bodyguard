@@ -67,7 +67,8 @@ export const removeChip = onCall(async (req) => {
 export type ChipResult = "sent_to_locker" | "handed_over" | "unknown_chip" | "no_request" | "parent_not_verified" | "duplicate";
 const OK: ChipResult[] = ["sent_to_locker", "handed_over"];
 export const chipLed = (r: ChipResult) => (OK.includes(r) ? "green" : "red");
-const DUPLICATE_MS = 3000;
+// One reader serves both the class exit and the gate ("auto"): a second read of the same chip within this time is an accidental double read, not the gate.
+const DUPLICATE_MS = 10_000;
 
 /**
  * A chip was tapped on a reader. `location` is "auto" (the state decides: first tap = left the class, second tap =
@@ -93,7 +94,7 @@ export async function chipCore(db: Firestore, schoolId: string, rawChip: string,
     if (!hand && r.status !== "scanned") return { result: "duplicate" as ChipResult, requestedBy: "" }; // already in the locker room
     if (hand) {
       if (qrMode && r.advance === true && r.arrived !== true) return { result: "parent_not_verified" as ChipResult, requestedBy: "" };
-      if (r.status === "sent_to_locker" && r.sentToLockerAt && now - r.sentToLockerAt.toMillis() < DUPLICATE_MS) return { result: "duplicate" as ChipResult, requestedBy: "" };
+      if (location === "auto" && r.status === "sent_to_locker" && r.sentToLockerAt && now - r.sentToLockerAt.toMillis() < DUPLICATE_MS) return { result: "duplicate" as ChipResult, requestedBy: "" };
       tx.update(d.ref, { status: "handed_over", active: false, teacherUnconfirmed: r.status === "scanned", handedOverBy: actorId, handedOverAt: FieldValue.serverTimestamp(), viaChip: true });
       tx.set(db.collection(`schools/${schoolId}/auditLog`).doc(), { action: "pickup.handedOver", actorId, targetId: d.id, details: { teacherUnconfirmed: r.status === "scanned", chip: true }, createdAt: FieldValue.serverTimestamp() });
       return { result: "handed_over" as ChipResult, requestedBy: String(r.requestedBy ?? "") };
