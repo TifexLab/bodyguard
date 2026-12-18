@@ -9,6 +9,7 @@ import { confirmHandover, returnToGate, scanPickup } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
 import { useSwipeBack } from "@/components/useSwipeBack";
+import { QrCameraScanner } from "@/components/QrCameraScanner";
 
 type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number; advance: boolean; arrived: boolean; advExpMs: number; handedMs: number; arriving: boolean; arrivingMs: number; received: boolean };
 type Tone = "green" | "orange" | "red" | "grey";
@@ -29,6 +30,7 @@ export default function GatePage() {
   const [tab, setTab] = useState<"active" | "passed">("active");
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const [camera, setCamera] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const i = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(i); }, []);
 
@@ -50,11 +52,7 @@ export default function GatePage() {
     return () => { u1(); u2(); };
   }, [user, allowed, schoolId]);
 
-  async function onScan(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const code = input.current?.value.trim() ?? "";
-    if (input.current) input.current.value = "";
-    if (!code) return;
+  async function submit(code: string) {
     try {
       const r = await scanPickup({ code });
       setNotice({ kind: "ok", text: t("scanned", { names: r.children.join(", "), classes: r.classes.join(", ") }) });
@@ -62,6 +60,15 @@ export default function GatePage() {
       const c = (err as { code?: string }).code;
       setNotice({ kind: "err", text: t(c === "functions/deadline-exceeded" ? "scanExpired" : c === "functions/failed-precondition" ? "scanUsed" : "scanUnknown") });
     }
+  }
+
+  // Keyboard-wedge scanners type the code into the field and press Enter.
+  async function onScan(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const code = input.current?.value.trim() ?? "";
+    if (input.current) input.current.value = "";
+    if (!code) return;
+    await submit(code);
     input.current?.focus();
   }
 
@@ -107,7 +114,9 @@ export default function GatePage() {
         <form onSubmit={onScan} className="scan">
           <input ref={input} name="code" autoComplete="off" aria-label={t("scanLabel")} placeholder={t("scanPlaceholder")} />
         </form>
+        <button className="btn" onClick={() => { setNotice(null); setCamera(true); }}>📷 {t("scanCamera")}</button>
       </div>
+      {camera && <QrCameraScanner onCode={(code) => { setCamera(false); void submit(code); }} onClose={() => setCamera(false)} />}
       {notice && <p role={notice.kind === "err" ? "alert" : "status"} className={notice.kind === "err" ? "err" : "ok"}>{notice.text}</p>}
       {colors && <div className="legend" aria-label={t("legend")}>
         {(["green", "orange", "red", "grey"] as Tone[]).map((k) => <span key={k}><i className={`dot dot-${k}`} aria-hidden="true" />{t(`tone.${k}`)}</span>)}

@@ -355,7 +355,12 @@
     "legend": "Význam farieb",
     "returnToGate": "Vrátiť na vrátnicu",
     "confirmReturnGate": "Vrátiť „{name}\" späť na vrátnicu? Dieťa sa vráti medzi čakajúce na odovzdanie.",
-    "received": "Rodič potvrdil prevzatie"
+    "received": "Rodič potvrdil prevzatie",
+    "scanCamera": "Skenovať kamerou",
+    "cameraTitle": "Namierte kameru na QR kód rodiča",
+    "cameraClose": "Zavrieť",
+    "cameraDenied": "Prístup ku kamere je zablokovaný. Povoľte ho v nastaveniach prehliadača a skúste znova.",
+    "cameraNone": "Kamera nie je dostupná na tomto zariadení."
   },
   "Reader": {
     "back": "Späť",

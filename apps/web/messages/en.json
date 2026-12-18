@@ -355,7 +355,12 @@
     "legend": "Colour legend",
     "returnToGate": "Return to gate",
     "confirmReturnGate": "Return “{name}” to the gate? The child goes back to those waiting for hand-over.",
-    "received": "Parent confirmed receipt"
+    "received": "Parent confirmed receipt",
+    "scanCamera": "Scan with camera",
+    "cameraTitle": "Point the camera at the parent’s QR code",
+    "cameraClose": "Close",
+    "cameraDenied": "Camera access is blocked. Allow it in the browser settings and try again.",
+    "cameraNone": "No camera is available on this device."
   },
   "Reader": {
     "back": "Back",
