@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/** A reminder (triangle ting) sounds this often while requests are still waiting. */
-export const REMIND_MS = 30_000;
+/** A request that still waits after this long is "overdue": the triangle ting sounds (and repeats at this interval) and the row is highlighted. */
+export const OVERDUE_MS = 3 * 60_000;
 const MUTE_KEY = "bg.alertMuted";
 
 type Ctx = AudioContext;
@@ -49,19 +49,21 @@ function playTing(ctx: Ctx) {
 
 /**
  * Sound alerts for a screen that stays open (class tablet, gate): a bell when a new request appears and a triangle ting
- * every 30 s as a reminder while requests are still waiting. Browsers allow sound only after a tap, so the screen
+ * as a reminder once a request has waited too long (and every 3 minutes after that while it still does). Browsers allow sound only after a tap, so the screen
  * shows a "start duty" button first (`arm`). Also keeps the display awake while on duty.
  */
-export function useAlertSound(pendingIds: string[]) {
+export function useAlertSound(waiting: { id: string; since: number }[]) {
+  const pendingIds = waiting.map((w) => w.id);
   const ctxRef = useRef<Ctx | null>(null);
   const [armed, setArmed] = useState(false);
   const [muted, setMutedState] = useState(false);
   const seen = useRef<Set<string>>(new Set());
   const lastSound = useRef(0);
-  const pending = useRef<string[]>([]);
+  const pending = useRef<{ id: string; since: number }[]>([]);
+  const lastTing = useRef(0);
   const wake = useRef<{ release: () => Promise<void> } | null>(null);
   const key = pendingIds.join("|");
-  pending.current = pendingIds;
+  pending.current = waiting;
 
   useEffect(() => {
     try {
@@ -108,19 +110,23 @@ export function useAlertSound(pendingIds: string[]) {
   // New request: bell once (also for requests already waiting when duty starts).
   useEffect(() => {
     if (!armed) return;
-    const fresh = pending.current.filter((id) => !seen.current.has(id));
-    seen.current = new Set(pending.current);
+    const fresh = pending.current.filter((w) => !seen.current.has(w.id));
+    seen.current = new Set(pending.current.map((w) => w.id));
     if (fresh.length > 0 && !muted) {
       play("bell");
       navigator.vibrate?.([250, 120, 250]);
     }
   }, [key, armed, muted, play]);
 
-  // Reminder: ting every 30 s while something is still waiting.
+  // Reminder: ting once something has waited longer than OVERDUE_MS, repeated at that interval while it is still waiting.
   useEffect(() => {
     if (!armed) return;
     const t = setInterval(() => {
-      if (!muted && pending.current.length > 0 && Date.now() - lastSound.current >= REMIND_MS) play("ting");
+      const now = Date.now();
+      if (!muted && pending.current.some((w) => now - w.since >= OVERDUE_MS) && now - lastTing.current >= OVERDUE_MS) {
+        lastTing.current = now;
+        play("ting");
+      }
     }, 2000);
     return () => clearInterval(t);
   }, [armed, muted, play]);

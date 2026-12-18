@@ -462,7 +462,7 @@
   },
   "Duty": {
     "start": "Spustiť službu",
-    "startHint": "Zapne zvuk upozornení a nenechá obrazovku zhasnúť. Pri novej žiadosti zazvoní zvon a kým čaká, každých 30 sekúnd zaznie cinknutie triangla.",
+    "startHint": "Zapne zvuk upozornení a nenechá obrazovku zhasnúť. Pri novej žiadosti zazvoní zvon. Ak dieťa čaká viac ako 3 minúty, ozve sa cinknutie triangla a žiadosť sa zvýrazní zvončekom.",
     "on": "Služba beží: zvuk je zapnutý.",
     "muted": "Zvuk je stlmený.",
     "mute": "Stlmiť",

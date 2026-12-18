@@ -8,7 +8,7 @@ import { db } from "@/firebase/client";
 import { markSentToLocker } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { DutyBar } from "@/components/DutyBar";
-import { useAlertSound } from "@/components/useAlertSound";
+import { OVERDUE_MS, useAlertSound } from "@/components/useAlertSound";
 import { Link } from "@/i18n/navigation";
 import { useSwipeBack } from "@/components/useSwipeBack";
 
@@ -68,8 +68,11 @@ export default function ClassPage() {
   }, [me, leadership, schoolId]);
 
   const stale = (r: Req) => r.advance && !r.arrived && r.advExpMs > 0 && r.advExpMs < Date.now(); // the parent did not arrive in time
-  const waitingIds = (reqs ?? []).filter((r) => r.status === "scanned" && !stale(r)).map((r) => r.id);
-  const sound = useAlertSound(waitingIds);
+  const waitingNow = (reqs ?? []).filter((r) => r.status === "scanned" && !stale(r)).map((r) => ({ id: r.id, since: r.scannedMs }));
+  const sound = useAlertSound(waitingNow);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(i); }, []);
+  const overdue = (r: Req) => r.status === "scanned" && now - r.scannedMs >= OVERDUE_MS;
   useSwipeBack(`/school/${schoolId}`, me !== null && me.role !== "classroom"); // swipe right = back (a class tablet has no school page)
 
   if (denied || (me && !leadership && me.role !== "teacher" && me.role !== "classroom")) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
@@ -95,8 +98,8 @@ export default function ClassPage() {
       {shown.length === 0 && <p className="muted">{tab === "scanned" ? t("emptyWaiting") : t("emptyLeft")}</p>}
       <div className="rows">
         {shown.map((r) => (
-          <div className={`row${tab === "scanned" ? " alert" : ""}`} key={r.id}>
-            <span className="name">{tab === "scanned" && <span className="bell" aria-hidden="true">🔔</span>}{r.childName}</span>
+          <div className={`row${overdue(r) ? " alert" : ""}`} key={r.id}>
+            <span className="name">{overdue(r) && <span className="bell" aria-hidden="true">🔔</span>}{r.childName}</span>
             <span className="cls">{r.className}</span>
             {tab === "scanned" ? (
               <button className="btn" onClick={() => { setError(false); markSentToLocker({ schoolId, requestId: r.id }).catch(() => setError(true)); }}>{t("sendToLocker")}</button>

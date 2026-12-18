@@ -462,7 +462,7 @@
   },
   "Duty": {
     "start": "Start duty",
-    "startHint": "Turns on alert sounds and keeps the screen awake. A bell rings on a new request, and while it waits a triangle ting sounds every 30 seconds.",
+    "startHint": "Turns on alert sounds and keeps the screen awake. A bell rings on a new request. If a child has waited more than 3 minutes, a triangle ting sounds and the request is highlighted with a bell.",
     "on": "On duty: sound is on.",
     "muted": "Sound is muted.",
     "mute": "Mute",
