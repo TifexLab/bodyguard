@@ -253,3 +253,5 @@ details.older > summary { cursor: pointer; min-height: 44px; display: flex; alig
 .sw:disabled { opacity: .55; cursor: default; }
 .sw:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 .chipstate { display: flex; align-items: center; gap: 10px; flex: none; }
+h1.inline { margin: 0; font-size: 1.15rem; }
+.members-top h1.inline { flex: 1; min-width: 0; }

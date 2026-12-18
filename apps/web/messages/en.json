@@ -179,7 +179,8 @@
     },
     "ownChild": "Someone else approves your own child.",
     "noSchool": "You are not a member of any school. Join a school with a code first.",
-    "addAnother": "Add a child"
+    "addAnother": "Add a child",
+    "pendingChildren": "Children waiting for approval"
   },
   "AdminHome": {
     "title": "Schools",

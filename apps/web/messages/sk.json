@@ -179,7 +179,8 @@
     },
     "ownChild": "Vlastné dieťa schváli niekto iný.",
     "noSchool": "Nie ste členom žiadnej školy. Najprv sa pripojte ku škole kódom.",
-    "addAnother": "Pridať dieťa"
+    "addAnother": "Pridať dieťa",
+    "pendingChildren": "Deti čakajúce na schválenie"
   },
   "AdminHome": {
     "title": "Zoznam škôl",

@@ -31,24 +31,27 @@ export function FamilyReview({ schoolId, uid, leadership }: { schoolId: string; 
   if (reqs === null) return null;
   return (
     <section style={{ display: "grid", gap: 12 }}>
-      <h2>{t("reviewTitle")}</h2>
+      <h2>{t("reviewTitle")} ({reqs.length})</h2>
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}
       {reqs.length === 0 && <p className="muted">{t("reviewEmpty")}</p>}
       <div className="list">
         {reqs.map((r) => (
-          <div className="card" key={r.id}>
-            <div>
-              <strong>{r.requesterName}</strong> <span className="muted">· {tr(r.relation)}</span>
-              <br /><span className="muted">{r.kind === "guardian" ? t("asGuardian") : t("asMember")}</span>
+          <details className="acc" key={r.id}>
+            <summary>
+              <span><strong>{r.requesterName}</strong> <span className="muted">· {tr(r.relation)}</span></span>
+              <span className="arrow">›</span>
+            </summary>
+            <div className="acc-body">
+              <span className="muted">{r.kind === "guardian" ? t("asGuardian") : t("asMember")}</span>
+              <span>{t("forChildren", { names: r.childNames.join(", "), classes: r.classNames.join(", ") })}</span>
+              {r.requesterId === uid ? <span className="muted">{t("ownRequest")}</span> : (
+                <div className="actions">
+                  <button className="btn" onClick={() => run(() => reviewFamilyRequest({ schoolId, requestId: r.id, decision: "approve" }))}>{t("approve")}</button>
+                  <button className="btn ghost" onClick={() => run(() => reviewFamilyRequest({ schoolId, requestId: r.id, decision: "reject" }))}>{t("reject")}</button>
+                </div>
+              )}
             </div>
-            <span>{t("forChildren", { names: r.childNames.join(", "), classes: r.classNames.join(", ") })}</span>
-            {r.requesterId === uid ? <span className="muted">{t("ownRequest")}</span> : (
-              <div className="actions">
-                <button className="btn" onClick={() => run(() => reviewFamilyRequest({ schoolId, requestId: r.id, decision: "approve" }))}>{t("approve")}</button>
-                <button className="btn ghost" onClick={() => run(() => reviewFamilyRequest({ schoolId, requestId: r.id, decision: "reject" }))}>{t("reject")}</button>
-              </div>
-            )}
-          </div>
+          </details>
         ))}
       </div>
     </section>

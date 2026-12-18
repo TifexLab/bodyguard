@@ -54,26 +54,31 @@ export default function ChildrenReviewPage() {
 
   return (
     <main className="wide narrow">
-      <BackLink href={`/school/${schoolId}/administration`} />
-      <h1>{t("titleReview")}</h1>
+      <div className="members-top">
+        <BackLink href={`/school/${schoolId}/administration`} />
+        <h1 className="inline">{t("titleReview")}</h1>
+      </div>
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}
+      <h2>{t("pendingChildren")} ({children.length})</h2>
       {children.length === 0 && <p className="muted">{t("emptyReview")}</p>}
       <div className="list">
         {children.map((c) => (
-          <div className="card" key={c.id}>
-            <div className="actions" style={{ justifyContent: "space-between" }}>
-              <strong>{c.firstName} {c.lastName}</strong>
-              <span className="muted">{c.className}</span>
+          <details className="acc" key={c.id}>
+            <summary>
+              <span><strong>{c.firstName} {c.lastName}</strong> <span className="muted">· {c.className}</span></span>
+              <span className="arrow">›</span>
+            </summary>
+            <div className="acc-body">
+              {c.addedBy === user?.uid ? (
+                <span className="muted">{t("ownChild")}</span>
+              ) : (
+                <div className="actions">
+                  <button className="btn" onClick={() => run(() => reviewChild({ schoolId, childId: c.id, decision: "approve" }))}>{t("approve")}</button>
+                  <button className="btn ghost" onClick={() => run(() => reviewChild({ schoolId, childId: c.id, decision: "reject" }))}>{t("reject")}</button>
+                </div>
+              )}
             </div>
-            {c.addedBy === user?.uid ? (
-              <span className="muted">{t("ownChild")}</span>
-            ) : (
-              <div className="actions">
-                <button className="btn" onClick={() => run(() => reviewChild({ schoolId, childId: c.id, decision: "approve" }))}>{t("approve")}</button>
-                <button className="btn ghost" onClick={() => run(() => reviewChild({ schoolId, childId: c.id, decision: "reject" }))}>{t("reject")}</button>
-              </div>
-            )}
-          </div>
+          </details>
         ))}
       </div>
       {user && (isStaff || isTeacher) && <FamilyReview schoolId={schoolId} uid={user.uid} leadership={isStaff} />}
