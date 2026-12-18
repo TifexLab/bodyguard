@@ -190,3 +190,15 @@ details.older > summary { cursor: pointer; min-height: 44px; display: flex; alig
 .row .bell { display: inline-block; margin-right: .4em; font-size: .85em; transform-origin: 50% 0; animation: bell-ring 3s ease-in-out infinite; }
 @keyframes bell-ring { 0%, 70%, 100% { transform: rotate(0); } 74% { transform: rotate(14deg); } 78% { transform: rotate(-12deg); } 82% { transform: rotate(8deg); } 86% { transform: rotate(-5deg); } 90% { transform: rotate(0); } }
 @media (prefers-reduced-motion: reduce) { .row .bell { animation: none; } }
+
+/* Gate: colour tells the gatekeeper what to do */
+.row.tone-green { border-left-color: var(--accent); background: linear-gradient(90deg, rgba(61, 220, 151, .16), var(--surface) 55%); }
+.row.tone-orange { border-left-color: #f5b942; background: linear-gradient(90deg, rgba(245, 185, 66, .18), var(--surface) 55%); }
+.row.tone-red { border-left-color: var(--bad); background: linear-gradient(90deg, rgba(240, 106, 106, .2), var(--surface) 55%); }
+.row.tone-grey { border-left-color: var(--line); opacity: .6; }
+.tag { padding: 1px 8px; border-radius: 999px; font-size: .85em; border: 1px solid currentColor; }
+.tag-green { color: var(--accent); } .tag-orange { color: #f5b942; } .tag-red { color: var(--bad); } .tag-grey { color: var(--fg-dim); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--fg-dim); }
+.legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.dot-green { background: var(--accent); } .dot-orange { background: #f5b942; } .dot-red { background: var(--bad); } .dot-grey { background: var(--fg-dim); }
+.scan input { min-height: 40px; min-width: min(280px, 100%); }

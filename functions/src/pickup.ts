@@ -208,6 +208,30 @@ export const returnToClass = onCall(async (req) => {
   return { status: "scanned" };
 });
 
+/** The gate takes a child back after "handed over" (a mistake), as long as the parent has not confirmed receiving it. */
+export const returnToGate = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const db = getFirestore();
+  const { schoolId, requestId, ref } = await loadRequest(db, req);
+  if (req.auth.token.admin !== true) {
+    const m = await activeMember(db, schoolId, req.auth.uid);
+    if (!m || !["gate", ...STAFF_ADMIN_ROLES].includes(m.role)) throw new HttpsError("permission-denied", "Not allowed.");
+  }
+  await db.runTransaction(async (tx) => {
+    const cur = (await tx.get(ref)).data();
+    if (!cur || cur.status !== "handed_over") throw new HttpsError("failed-precondition", "The child was not handed over.");
+    if (cur.receivedConfirmedAt) throw new HttpsError("failed-precondition", "The parent has already confirmed receiving the child.");
+    tx.update(ref, {
+      status: cur.teacherUnconfirmed === true ? "scanned" : "sent_to_locker", active: true, teacherUnconfirmed: FieldValue.delete(),
+      handedOverAt: FieldValue.delete(), handedOverBy: FieldValue.delete(), returnedToGateAt: FieldValue.serverTimestamp(), returnedToGateBy: req.auth!.uid,
+    });
+    tx.set(db.collection(`schools/${schoolId}/auditLog`).doc(), {
+      action: "pickup.returnedToGate", actorId: req.auth!.uid, targetId: requestId, details: {}, createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+  return { status: "returned" };
+});
+
 export const confirmHandover = onCall(async (req) => {
   if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const db = getFirestore();
@@ -371,5 +395,9 @@ export const arrivePickup = onCall(async (req) => {
   const secret = randomBytes(24).toString("base64url");
   const expiresAt = Timestamp.fromMillis(Date.now() + ttl * 1000);
   await db.doc(`schools/${schoolId}/pickupSecrets/${batchId}`).set({ tokenHash: sha256(secret), expiresAt, used: false, advance: true });
+  // The gate screen shows "parent is showing the QR" (orange) until the code is scanned.
+  const arriving = db.batch();
+  for (const d of mine) arriving.update(d.ref, { arriving: true, arrivingAt: FieldValue.serverTimestamp() });
+  await arriving.commit();
   return { mode: "qr" as const, batchId, code: `bg1.${schoolId}.${batchId}.${secret}`, expiresAtMs: expiresAt.toMillis() };
 });

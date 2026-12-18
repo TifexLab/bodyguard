@@ -344,7 +344,18 @@
     "passedAt": "Prešlo vrátnicou o {time}",
     "advComing": "Rodič ešte prichádza",
     "advAtGate": "RODIČ JE PRI BRÁNE",
-    "advWaitQr": "Čaká na QR kód rodiča"
+    "advWaitQr": "Čaká na QR kód rodiča",
+    "tone": {
+      "green": "Môže ísť",
+      "orange": "Overiť rodiča",
+      "red": "Čakať na rodiča",
+      "grey": "Ešte v triede"
+    },
+    "advVerify": "Rodič je pri bráne, overte ho osobne",
+    "legend": "Význam farieb",
+    "returnToGate": "Vrátiť na vrátnicu",
+    "confirmReturnGate": "Vrátiť „{name}\" späť na vrátnicu? Dieťa sa vráti medzi čakajúce na odovzdanie.",
+    "received": "Rodič potvrdil prevzatie"
   },
   "Reader": {
     "back": "Späť",

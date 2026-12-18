@@ -344,7 +344,18 @@
     "passedAt": "Passed the gate at {time}",
     "advComing": "Parent is on the way",
     "advAtGate": "PARENT IS AT THE GATE",
-    "advWaitQr": "Waiting for the parent's QR code"
+    "advWaitQr": "Waiting for the parent's QR code",
+    "tone": {
+      "green": "May go",
+      "orange": "Verify the parent",
+      "red": "Wait for the parent",
+      "grey": "Still in class"
+    },
+    "advVerify": "The parent is at the gate, verify in person",
+    "legend": "Colour legend",
+    "returnToGate": "Return to gate",
+    "confirmReturnGate": "Return “{name}” to the gate? The child goes back to those waiting for hand-over.",
+    "received": "Parent confirmed receipt"
   },
   "Reader": {
     "back": "Back",

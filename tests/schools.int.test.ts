@@ -618,12 +618,25 @@ describe("pickup flow", () => {
       await login("pk.parent@example.com");
       const q = await call<{ mode: string; code: string }>("arrivePickup", { schoolId, batchId: a.batchId });
       expect(q.mode).toBe("qr");
+      expect((await requestsOf(kidId))[0].data()).toMatchObject({ arriving: true, arrived: false }); // the gate shows "parent is showing the QR"
       await login("pk.gate@example.com");
       expect(await call("scanPickup", { code: q.code })).toMatchObject({ children: ["Mia G."] });
       expect(await code(call("scanPickup", { code: q.code }))).toBe("functions/failed-precondition"); // single use
       expect((await requestsOf(kidId))[0].data()).toMatchObject({ arrived: true, status: "sent_to_locker" });
       await call("confirmHandover", { schoolId, requestId: r.id });
       expect((await requestsOf(kidId))[0].data()).toMatchObject({ status: "handed_over", active: false });
+      // A mistaken hand-over can be taken back by the gate, until the parent has confirmed receiving the child.
+      await login("pk.parent@example.com");
+      expect(await code(call("returnToGate", { schoolId, requestId: r.id }))).toBe("functions/permission-denied");
+      await login("pk.gate@example.com");
+      expect(await call("returnToGate", { schoolId, requestId: r.id })).toEqual({ status: "returned" });
+      const again = (await requestsOf(kidId))[0].data();
+      expect(again).toMatchObject({ status: "sent_to_locker", active: true, returnedToGateBy: expect.any(String) });
+      expect(again.handedOverAt).toBeUndefined();
+      expect(await code(call("returnToGate", { schoolId, requestId: r.id }))).toBe("functions/failed-precondition"); // not handed over now
+      await call("confirmHandover", { schoolId, requestId: r.id });
+      await adminDb().doc(`schools/${schoolId}/pickupRequests/${r.id}`).update({ receivedConfirmedAt: new Date() });
+      expect(await code(call("returnToGate", { schoolId, requestId: r.id }))).toBe("functions/failed-precondition"); // parent confirmed
     });
     it("one step: the gatekeeper checks the parent in person", async () => {
       await login("pk.dir@example.com");

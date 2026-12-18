@@ -55,6 +55,9 @@ export const markSentToLocker = (data: { schoolId: string; requestId: string }) 
 export const returnToClass = (data: { schoolId: string; requestId: string }) =>
   httpsCallable<typeof data, { status: string }>(functions, "returnToClass")(data).then((r) => r.data);
 
+export const returnToGate = (data: { schoolId: string; requestId: string }) =>
+  httpsCallable<typeof data, { status: string }>(functions, "returnToGate")(data).then((r) => r.data);
+
 export const confirmHandover = (data: { schoolId: string; requestId: string }) =>
   httpsCallable<typeof data, { status: string }>(functions, "confirmHandover")(data).then((r) => r.data);
 

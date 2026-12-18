@@ -5,12 +5,15 @@ import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Timestamp, collection, doc, getDoc, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/firebase/client";
-import { confirmHandover, scanPickup } from "@/firebase/api";
+import { confirmHandover, returnToGate, scanPickup } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
-import { BackLink } from "@/components/BackLink";
+import { useSwipeBack } from "@/components/useSwipeBack";
 
-type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number; advance: boolean; arrived: boolean; advExpMs: number; handedMs: number };
+type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number; advance: boolean; arrived: boolean; advExpMs: number; handedMs: number; arriving: boolean; arrivingMs: number; received: boolean };
+type Tone = "green" | "orange" | "red" | "grey";
+const RANK: Record<Tone, number> = { green: 0, orange: 1, red: 2, grey: 3 };
+const ARRIVING_MS = 4 * 60_000; // the parent's QR is valid for a few minutes; after that "showing the QR" no longer counts
 const ALLOWED = ["gate", "director", "deputy", "assistant"];
 
 /** Gate view: every active request with its state; the gatekeeper confirms the hand-over. Also takes a scanner's input. */
@@ -26,6 +29,8 @@ export default function GatePage() {
   const [tab, setTab] = useState<"active" | "passed">("active");
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(i); }, []);
 
   const allowed = me !== null && (me.admin || ALLOWED.includes(me.role));
   useEffect(() => {
@@ -36,6 +41,7 @@ export default function GatePage() {
       id: d.id, childName: String(d.get("childName")), className: String(d.get("className")), relation: String(d.get("relation")), requesterName: String(d.get("requesterName") ?? ""),
       status: String(d.get("status")), scannedMs: (d.get("scannedAt") as Timestamp | null)?.toMillis() ?? Date.now(),
       advance: d.get("advance") === true, arrived: d.get("arrived") === true, advExpMs: (d.get("advanceExpiresAt") as Timestamp | null)?.toMillis() ?? 0, handedMs: (d.get("handedOverAt") as Timestamp | null)?.toMillis() ?? 0,
+      arriving: d.get("arriving") === true, arrivingMs: (d.get("arrivingAt") as Timestamp | null)?.toMillis() ?? 0, received: !!d.get("receivedConfirmedAt"),
     }));
     const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
     const u1 = onSnapshot(query(col, where("active", "==", true)), (s) => setReqs(toReqs(s).sort((a, b) => a.scannedMs - b.scannedMs)), () => setReqs([]));
@@ -59,26 +65,52 @@ export default function GatePage() {
     input.current?.focus();
   }
 
+  useSwipeBack(`/school/${schoolId}`, allowed); // swipe right = back
   if (denied || (me && !allowed)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
   if (!me || !reqs) return null;
-  const stale = (r: Req) => r.advance && !r.arrived && r.advExpMs > 0 && r.advExpMs < Date.now(); // the parent did not arrive in time
+  const stale = (r: Req) => r.advance && !r.arrived && r.advExpMs > 0 && r.advExpMs < now; // the parent did not arrive in time
   const live = reqs.filter((r) => !stale(r));
-  // Children at the gate whose parent has arrived come first.
-  const inLocker = live.filter((r) => r.status === "sent_to_locker").sort((a, b) => Number(b.arrived) - Number(a.arrived) || a.scannedMs - b.scannedMs);
+  // Colour = what the gatekeeper may do. Grey: still in the class. Green: the parent is verified by QR. Orange: the parent is at the gate
+  // (or showing the QR) and must still be verified. Red: requested in advance, the parent has not arrived.
+  const tone = (r: Req): Tone => r.status !== "sent_to_locker" ? "grey"
+    : !r.advance ? "green"
+    : r.arrived ? (mode === "qr" ? "green" : "orange")
+    : r.arriving && now - r.arrivingMs < ARRIVING_MS ? "orange" : "red";
+  const detail = (r: Req): string | null => !r.advance ? null
+    : r.arrived ? (mode === "qr" ? "advAtGate" : "advVerify")
+    : r.arriving && now - r.arrivingMs < ARRIVING_MS ? "advWaitQr" : "advComing";
+  const inLocker = live.filter((r) => r.status === "sent_to_locker").sort((a, b) => RANK[tone(a)] - RANK[tone(b)] || a.scannedMs - b.scannedMs);
   const requested = live.filter((r) => r.status !== "sent_to_locker");
   const needsQr = (r: Req) => mode === "qr" && r.advance && !r.arrived; // two steps: wait for the parent's QR
   const passed = today.filter((r) => r.status === "handed_over").sort((a, b) => (b.handedMs || b.scannedMs) - (a.handedMs || a.scannedMs));
   const hand = (id: string) => confirmHandover({ schoolId, requestId: id }).catch(() => setNotice({ kind: "err", text: t("error") }));
+  const takeBack = (r: Req) => { if (window.confirm(t("confirmReturnGate", { name: r.childName }))) returnToGate({ schoolId, requestId: r.id }).catch(() => setNotice({ kind: "err", text: t("error") })); };
   const time = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  const Row = ({ r }: { r: Req }) => {
+    const tn = tone(r);
+    const d = detail(r);
+    return (
+      <div className={`row tone-${tn}`}>
+        <span className="name">{r.childName}</span>
+        <span className="cls">{r.className}</span>
+        <button className={tn === "green" ? "btn" : "btn ghost"} disabled={needsQr(r)} onClick={() => hand(r.id)}>{t("handover")}</button>
+        <span className="meta"><strong className={`tag tag-${tn}`}>{t(`tone.${tn}`)}</strong>{d ? <> · {t(d)}</> : null} · {t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)}</span>
+      </div>
+    );
+  };
 
   return (
     <main className="wide">
-      <BackLink href={`/school/${schoolId}`} />
-      <h1>{t("title")} <span className="muted">({reqs.length})</span></h1>
-      <form className="card" onSubmit={onScan}>
-        <label>{t("scanLabel")}<input ref={input} name="code" autoComplete="off" placeholder={t("scanPlaceholder")} /></label>
-        {notice && <p role={notice.kind === "err" ? "alert" : "status"} className={notice.kind === "err" ? "err" : "ok"}>{notice.text}</p>}
-      </form>
+      <div className="hdr">
+        <h1>{t("title")} <span className="muted">({reqs.length})</span></h1>
+        <form onSubmit={onScan} className="scan">
+          <input ref={input} name="code" autoComplete="off" aria-label={t("scanLabel")} placeholder={t("scanPlaceholder")} />
+        </form>
+      </div>
+      {notice && <p role={notice.kind === "err" ? "alert" : "status"} className={notice.kind === "err" ? "err" : "ok"}>{notice.text}</p>}
+      <div className="legend" aria-label={t("legend")}>
+        {(["green", "orange", "red", "grey"] as Tone[]).map((k) => <span key={k}><i className={`dot dot-${k}`} aria-hidden="true" />{t(`tone.${k}`)}</span>)}
+      </div>
       <div className="actions">
         <button className={tab === "active" ? "btn" : "btn ghost"} onClick={() => setTab("active")}>{t("tabActive")} ({reqs.length})</button>
         <button className={tab === "passed" ? "btn" : "btn ghost"} onClick={() => setTab("passed")}>{t("tabPassed")} ({passed.length})</button>
@@ -88,11 +120,11 @@ export default function GatePage() {
           {passed.length === 0 && <p className="muted">{t("emptyPassed")}</p>}
           <div className="rows">
             {passed.map((r) => (
-              <div className="row" key={r.id}>
+              <div className="row tone-green" key={r.id}>
                 <span className="name">{r.childName}</span>
                 <span className="cls">{r.className}</span>
-                <span className="ok">{t("passedAt", { time: time(r.handedMs || r.scannedMs) })}</span>
-                <span className="meta">{t("pickedBy", { who: tr(r.relation), name: r.requesterName })}</span>
+                {r.received ? <span className="ok">{t("received")}</span> : <button className="btn ghost" onClick={() => takeBack(r)}>{t("returnToGate")}</button>}
+                <span className="meta"><span className="ok">{t("passedAt", { time: time(r.handedMs || r.scannedMs) })}</span> · {t("pickedBy", { who: tr(r.relation), name: r.requesterName })}</span>
               </div>
             ))}
           </div>
@@ -101,27 +133,9 @@ export default function GatePage() {
       <>
       {reqs.length === 0 && <p className="muted">{t("empty")}</p>}
       {inLocker.length > 0 && <h2 className="rows-head">{t("inLockerTitle")} ({inLocker.length})</h2>}
-      <div className="rows">
-        {inLocker.map((r) => (
-          <div className="row" key={r.id}>
-            <span className="name">{r.childName}</span>
-            <span className="cls">{r.className}</span>
-            <button className="btn" disabled={needsQr(r)} onClick={() => hand(r.id)}>{t("handover")}</button>
-            <span className="meta">{r.advance ? (r.arrived ? <strong className="ok">{t("advAtGate")} · </strong> : <strong className="adv">{t(needsQr(r) ? "advWaitQr" : "advComing")} · </strong>) : null}{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)}</span>
-          </div>
-        ))}
-      </div>
+      <div className="rows">{inLocker.map((r) => <Row key={r.id} r={r} />)}</div>
       {requested.length > 0 && <h2 className="rows-head dim">{t("requestedTitle")} ({requested.length})</h2>}
-      <div className="rows">
-        {requested.map((r) => (
-          <div className="row dim" key={r.id}>
-            <span className="name">{r.childName}</span>
-            <span className="cls">{r.className}</span>
-            <button className="btn ghost" disabled={needsQr(r)} onClick={() => hand(r.id)}>{t("handover")}</button>
-            <span className="meta">{r.advance ? <strong className="adv">{r.arrived ? t("advAtGate") : t("advComing")} · </strong> : null}{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)} · {t("st.scanned")}</span>
-          </div>
-        ))}
-      </div>
+      <div className="rows">{requested.map((r) => <Row key={r.id} r={r} />)}</div>
       </>
       )}
     </main>
