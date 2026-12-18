@@ -17,6 +17,7 @@ connectFunctionsEmulator(fns, "127.0.0.1", 5001);
 
 const call = <T = any>(name: string, data?: unknown) => httpsCallable(fns, name)(data).then((r) => r.data as T);
 const code = async (p: Promise<unknown>) => p.then(() => "ok", (e) => e.code as string);
+const msg = async (p: Promise<unknown>) => p.then(() => "ok", (e) => String(e.message).replace(/ \[\d+\]$/, ""));
 
 async function signUp(email: string, opts: { verified?: boolean; admin?: boolean } = {}) {
   const { user } = await createUserWithEmailAndPassword(auth, email, "heslo1234");
@@ -1200,5 +1201,78 @@ describe("chips (RFID tap on the reader)", () => {
     await call("markSentToLocker", { schoolId, requestId: req.id });
     expect((await tap(gateReader.key, "777888")).body).toMatchObject({ result: "parent_not_verified", led: "red" });
     expect((await status(annaId)).active).toBe(true);
+  });
+
+  it("presence tracking: chip checks the child in, parents can request only present children", async () => {
+    await login("ch.dir@example.com");
+    await call("updatePickupSettings", { schoolId, advancePickup: "off", advanceMinutes: 30, presenceTracking: true });
+    await login("ch.parent@example.com");
+    const zoeId = (await call<{ childId: string }>("addChild", { schoolId, firstName: "Zoe", lastName: "Č.", classId: classA })).childId;
+    await login("ch.dir@example.com");
+    await call("reviewChild", { schoolId, childId: zoeId, decision: "approve" });
+    await call("assignChip", { schoolId, childId: zoeId, chip: "5551234" });
+    const presentAt = async () => (await adminDb().doc(`schools/${schoolId}/children/${zoeId}`).get()).data()?.presentAt;
+
+    // Not in the class yet: the parent cannot request the child.
+    await login("ch.parent@example.com");
+    expect(await msg(call("createPickup", { schoolId, childIds: [zoeId] }))).toBe("child_not_present");
+
+    // The gate reader never checks a child in; the auto reader does.
+    expect((await tap(gateReader.key, "5551234")).body.result).toBe("no_request");
+    expect(await presentAt()).toBeUndefined();
+    expect((await tap(auto.key, "5551234")).body).toMatchObject({ result: "checked_in", led: "green", children: ["Zoe Č."] });
+    expect(await presentAt()).toBeDefined();
+    expect((await tap(auto.key, "5551234")).body.result).toBe("duplicate"); // accidental double read
+    await adminDb().doc(`schools/${schoolId}/children/${zoeId}`).update({ presentAt: new Date(Date.now() - 11_000) });
+    expect((await tap(auto.key, "5551234")).body.result).toBe("no_request"); // present without a request: ignored
+
+    // Present: the pickup works, the chip then sends the child to the locker room and the gate hands it over.
+    const q = await call<{ code: string }>("createPickup", { schoolId, childIds: [zoeId] });
+    await login("ch.dir@example.com");
+    await call("scanPickup", { schoolId, code: q.code });
+    expect((await tap(auto.key, "5551234")).body.result).toBe("sent_to_locker");
+    expect(await presentAt()).toBeDefined();
+    await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", zoeId).get()
+      .then((x) => Promise.all(x.docs.map((d) => d.ref.update({ sentToLockerAt: new Date(Date.now() - 11_000) }))));
+    expect((await tap(auto.key, "5551234")).body.result).toBe("handed_over");
+    expect(await presentAt()).toBeUndefined(); // left the school
+    await login("ch.parent@example.com");
+    expect(await msg(call("createPickup", { schoolId, childIds: [zoeId] }))).toBe("child_not_present");
+  });
+
+  it("presence tracking: setPresence permissions, returnToClass marks present, midnight expiry, off = old behaviour", async () => {
+    const zoe = (await adminDb().collection(`schools/${schoolId}/children`).where("firstName", "==", "Zoe").get()).docs[0];
+    const mark = (present: boolean) => call("setPresence", { schoolId, childId: zoe.id, present });
+    await login("ch.parent@example.com");
+    expect(await code(mark(true))).toBe("functions/permission-denied");
+    await login("ch.teacherb@example.com"); // teaches another class
+    expect(await code(mark(true))).toBe("functions/permission-denied");
+    await login("ch.teachera@example.com");
+    await mark(true);
+    expect((await zoe.ref.get()).data()?.presentAt).toBeDefined();
+    await mark(false);
+    expect((await zoe.ref.get()).data()?.presentAt).toBeUndefined();
+
+    // A mark from yesterday has expired.
+    await zoe.ref.update({ presentAt: new Date(Date.now() - 36 * 3600_000) });
+    await login("ch.parent@example.com");
+    expect(await msg(call("createPickup", { schoolId, childIds: [zoe.id] }))).toBe("child_not_present");
+
+    // Switched off: the old behaviour (no check needed).
+    await login("ch.dir@example.com");
+    await call("updatePickupSettings", { schoolId, advancePickup: "off", advanceMinutes: 30, presenceTracking: false });
+    await login("ch.parent@example.com");
+    const q = await call<{ code: string }>("createPickup", { schoolId, childIds: [zoe.id] });
+    expect(q.code).toBeTruthy();
+    await login("ch.dir@example.com");
+    await call("scanPickup", { schoolId, code: q.code });
+    await call("updatePickupSettings", { schoolId, advancePickup: "off", advanceMinutes: 30, presenceTracking: true });
+
+    // Returning the child from the locker room to the class marks it present again.
+    await login("ch.teachera@example.com");
+    const req = (await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", zoe.id).where("active", "==", true).get()).docs[0];
+    await call("markSentToLocker", { schoolId, requestId: req.id });
+    await call("returnToClass", { schoolId, requestId: req.id });
+    expect((await zoe.ref.get()).data()?.presentAt).toBeDefined();
   });
 });

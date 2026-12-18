@@ -3,6 +3,7 @@ import { FieldValue, Timestamp, getFirestore, type Firestore } from "firebase-ad
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
 import { STAFF_ADMIN_ROLES, assertSchoolStaff, str } from "./common";
 import { notifyClassTeachers, notifyRequester } from "./notify";
+import { isPresent, presenceTrackingOn } from "./presence";
 
 const RELATIONS = ["mother", "father", "grandmother", "grandfather", "aunt", "uncle", "sibling", "other"];
 const DEFAULT_QR_TTL_SECONDS = 180;
@@ -50,6 +51,8 @@ export const createPickup = onCall(async (req) => {
     const snap = await db.doc(`schools/${schoolId}/children/${id}`).get();
     const child = snap.data();
     if (!child || child.status !== "active" || !(await isGuardian(db, schoolId, child, uid))) throw new HttpsError("permission-denied", "Not allowed.");
+    // With presence tracking a child can be requested only while it is checked in to the collection class.
+    if (presenceTrackingOn(school) && !isPresent(child)) throw new HttpsError("failed-precondition", "child_not_present");
     // One live request per child: a still-valid unscanned QR or an unfinished pickup blocks a new one.
     const open = await db.collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", id).where("status", "in", ["created", "scanned", "sent_to_locker"]).get();
     const blocking = open.docs.find((d) => d.data().status !== "created" || d.data().tokenExpiresAt.toMillis() > now);
@@ -197,10 +200,13 @@ export const returnToClass = onCall(async (req) => {
   }
   await db.runTransaction(async (tx) => {
     const cur = (await tx.get(ref)).data();
+    const schoolDoc = (await tx.get(db.doc(`schools/${schoolId}`))).data();
     // Only while the child is in the locker room: once the gate has handed it over there is nothing to take back.
     if (!cur || cur.status !== "sent_to_locker" || cur.active !== true) throw new HttpsError("failed-precondition", "The child is not in the locker room.");
     // The request waits again, with a fresh time (the original scan time is kept for the record).
     tx.update(ref, { status: "scanned", scannedAt: FieldValue.serverTimestamp(), firstScannedAt: cur.firstScannedAt ?? cur.scannedAt ?? null, sentToLockerAt: FieldValue.delete(), sentToLockerBy: FieldValue.delete(), returnedToClassAt: FieldValue.serverTimestamp(), returnedToClassBy: req.auth!.uid });
+    // Back in the class means present again (when presence tracking is on).
+    if (presenceTrackingOn(schoolDoc)) tx.update(db.doc(`schools/${schoolId}/children/${cur.childId}`), { presentAt: FieldValue.serverTimestamp() });
     tx.set(db.collection(`schools/${schoolId}/auditLog`).doc(), {
       action: "pickup.returnedToClass", actorId: req.auth!.uid, targetId: requestId, details: {}, createdAt: FieldValue.serverTimestamp(),
     });
@@ -254,6 +260,9 @@ export const confirmHandover = onCall(async (req) => {
   batch.set(db.collection(`schools/${schoolId}/auditLog`).doc(), {
     action: "pickup.handedOver", actorId: req.auth.uid, targetId: requestId, details: { teacherUnconfirmed: data.status === "scanned" }, createdAt: FieldValue.serverTimestamp(),
   });
+  // The child has left the school: it is no longer present.
+  const childRef = db.doc(`schools/${schoolId}/children/${data.childId}`);
+  if ((await childRef.get()).exists) batch.update(childRef, { presentAt: FieldValue.delete() });
   await batch.commit();
   // Tell the person who asked for the pickup that the child is outside (best effort, never fails the handover).
   if (typeof data.requestedBy === "string") await notifyRequester(db, schoolId, data.requestedBy, String(data.childName ?? ""));
@@ -313,9 +322,14 @@ export const updatePickupSettings = onCall(async (req) => {
   const mode = req.data?.advancePickup;
   const minutes = Number(req.data?.advanceMinutes);
   if (!ADVANCE_MODES.includes(mode) || !Number.isInteger(minutes) || minutes < 5 || minutes > 120) throw new HttpsError("invalid-argument", "Invalid settings.");
-  await db.doc(`schools/${schoolId}`).update({ "settings.advancePickup": mode, "settings.advanceMinutes": minutes });
+  const update: Record<string, unknown> = { "settings.advancePickup": mode, "settings.advanceMinutes": minutes };
+  if (req.data?.presenceTracking !== undefined) {
+    if (typeof req.data.presenceTracking !== "boolean") throw new HttpsError("invalid-argument", "Invalid settings.");
+    update["settings.presenceTracking"] = req.data.presenceTracking;
+  }
+  await db.doc(`schools/${schoolId}`).update(update);
   await db.collection(`schools/${schoolId}/auditLog`).add({
-    action: "school.pickupSettings", actorId: req.auth!.uid, targetId: schoolId, details: { advancePickup: mode, advanceMinutes: minutes }, createdAt: FieldValue.serverTimestamp(),
+    action: "school.pickupSettings", actorId: req.auth!.uid, targetId: schoolId, details: { advancePickup: mode, advanceMinutes: minutes, presenceTracking: req.data?.presenceTracking ?? null }, createdAt: FieldValue.serverTimestamp(),
   });
   return { advancePickup: mode, advanceMinutes: minutes };
 });
@@ -331,6 +345,7 @@ export const announcePickup = onCall(async (req) => {
   if (!(await activeMember(db, schoolId, uid))) throw new HttpsError("permission-denied", "Not allowed.");
   const { mode, minutes } = await advanceSettings(db, schoolId);
   if (mode === "off") throw new HttpsError("failed-precondition", "Advance pickup is not enabled in this school.");
+  const presenceOn = presenceTrackingOn((await db.doc(`schools/${schoolId}`).get()).data());
   await sweepExpiredAdvance(db, schoolId);
   const requester = (await db.doc(`users/${uid}`).get()).data() ?? {};
   const relation = requester.relation;
@@ -341,6 +356,7 @@ export const announcePickup = onCall(async (req) => {
   for (const id of new Set(childIds as string[])) {
     const child = (await db.doc(`schools/${schoolId}/children/${id}`).get()).data();
     if (!child || child.status !== "active" || !(await isGuardian(db, schoolId, child, uid))) throw new HttpsError("permission-denied", "Not allowed.");
+    if (presenceOn && !isPresent(child)) throw new HttpsError("failed-precondition", "child_not_present");
     const open = await db.collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", id).where("status", "in", ["created", "scanned", "sent_to_locker"]).get();
     if (open.docs.some((d) => d.data().status !== "created" || d.data().tokenExpiresAt.toMillis() > now)) throw new HttpsError("already-exists", "This child already has an active pickup request.");
     children.push({ id, child });

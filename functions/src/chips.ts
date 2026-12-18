@@ -2,6 +2,7 @@ import { FieldValue, getFirestore, type Firestore } from "firebase-admin/firesto
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { STAFF_ADMIN_ROLES, str } from "./common";
 import { notifyRequester } from "./notify";
+import { isPresent, presenceTrackingOn } from "./presence";
 
 /**
  * Chips and cards (125 kHz or 13.56 MHz) that a child carries. The chip only speeds up what the teacher and the gatekeeper
@@ -64,8 +65,8 @@ export const removeChip = onCall(async (req) => {
   return { removed: true };
 });
 
-export type ChipResult = "sent_to_locker" | "handed_over" | "unknown_chip" | "no_request" | "parent_not_verified" | "duplicate";
-const OK: ChipResult[] = ["sent_to_locker", "handed_over"];
+export type ChipResult = "sent_to_locker" | "handed_over" | "unknown_chip" | "no_request" | "parent_not_verified" | "duplicate" | "checked_in";
+const OK: ChipResult[] = ["sent_to_locker", "handed_over", "checked_in"];
 export const chipLed = (r: ChipResult) => (OK.includes(r) ? "green" : "red");
 // One reader serves both the class exit and the gate ("auto"): a second read of the same chip within this time is an accidental double read, not the gate.
 const DUPLICATE_MS = 10_000;
@@ -81,13 +82,27 @@ export async function chipCore(db: Firestore, schoolId: string, rawChip: string,
   if (!chipDoc) return { result: "unknown_chip" as ChipResult, children: [] };
   const school = (await db.doc(`schools/${schoolId}`).get()).data();
   const qrMode = school?.settings?.advancePickup === "qr";
+  const presenceOn = presenceTrackingOn(school);
+  const childRef = db.doc(`schools/${schoolId}/children/${chipDoc.childId}`);
 
   const out = await db.runTransaction(async (tx) => {
     const snap = await tx.get(db.collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", chipDoc.childId).where("active", "==", true));
+    const childSnap = await tx.get(childRef);
     const now = Date.now();
     const live = snap.docs.filter((d) => ["scanned", "sent_to_locker"].includes(d.data().status)
       && !(d.data().advance === true && d.data().arrived !== true && d.data().advanceExpiresAt && d.data().advanceExpiresAt.toMillis() < now));
-    if (live.length === 0) return { result: "no_request" as ChipResult, requestedBy: "" };
+    if (live.length === 0) {
+      // With presence tracking the first tap of the day (no pickup request) says "the child is in the class".
+      if (!presenceOn || !childSnap.exists) return { result: "no_request" as ChipResult, requestedBy: "" };
+      if (isPresent(childSnap.data(), now)) {
+        const at = childSnap.data()!.presentAt.toMillis();
+        return { result: (now - at < DUPLICATE_MS ? "duplicate" : "no_request") as ChipResult, requestedBy: "" };
+      }
+      if (location === "gate") return { result: "no_request" as ChipResult, requestedBy: "" }; // the gate reader never checks a child into the class
+      tx.update(childRef, { presentAt: FieldValue.serverTimestamp() });
+      tx.set(db.collection(`schools/${schoolId}/auditLog`).doc(), { action: "presence.checkedIn", actorId, targetId: chipDoc.childId, details: { chip: true }, createdAt: FieldValue.serverTimestamp() });
+      return { result: "checked_in" as ChipResult, requestedBy: "" };
+    }
     const d = live[0];
     const r = d.data();
     const hand = location === "gate" || (location === "auto" && r.status === "sent_to_locker");
@@ -96,6 +111,7 @@ export async function chipCore(db: Firestore, schoolId: string, rawChip: string,
       if (qrMode && r.advance === true && r.arrived !== true) return { result: "parent_not_verified" as ChipResult, requestedBy: "" };
       if (location === "auto" && r.status === "sent_to_locker" && r.sentToLockerAt && now - r.sentToLockerAt.toMillis() < DUPLICATE_MS) return { result: "duplicate" as ChipResult, requestedBy: "" };
       tx.update(d.ref, { status: "handed_over", active: false, teacherUnconfirmed: r.status === "scanned", handedOverBy: actorId, handedOverAt: FieldValue.serverTimestamp(), viaChip: true });
+      if (childSnap.exists) tx.update(childRef, { presentAt: FieldValue.delete() }); // the child has left the school
       tx.set(db.collection(`schools/${schoolId}/auditLog`).doc(), { action: "pickup.handedOver", actorId, targetId: d.id, details: { teacherUnconfirmed: r.status === "scanned", chip: true }, createdAt: FieldValue.serverTimestamp() });
       return { result: "handed_over" as ChipResult, requestedBy: String(r.requestedBy ?? "") };
     }
