@@ -16,7 +16,7 @@ export default function HomePage() {
     <main className={user && user.emailVerified && ready ? (admin ? "wide narrow" : "wide home") : "auth"}>
       {!user && <h1>{t("title")}</h1>}
       {!user && <p className="muted">{t("subtitle")}</p>}
-      {loading ? null : !user ? (
+      {loading ? <p className="muted" role="status">{t("loading")}</p> : !user ? (
         <div className="card">
           <Link className="btn" href="/login">{t("login")}</Link>
           <Link className="btn ghost" href="/register">{t("register")}</Link>
@@ -26,7 +26,7 @@ export default function HomePage() {
           <p>{t("needVerify")}</p>
           <Link className="btn" href="/verify">{t("verify")}</Link>
         </div>
-      ) : !ready ? null : admin ? (
+      ) : !ready ? <p className="muted" role="status">{t("loading")}</p> : admin ? (
         <AdminSchoolList />
       ) : (
         <MySchools user={user} />

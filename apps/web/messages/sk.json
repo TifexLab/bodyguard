@@ -8,7 +8,8 @@
     "verify": "Potvrdiť e-mail",
     "signedIn": "Prihlásený: {name}",
     "logout": "Odhlásiť sa",
-    "adminSchools": "Správa škôl"
+    "adminSchools": "Správa škôl",
+    "loading": "Načítavam…"
   },
   "Auth": {
     "loginTitle": "Prihlásenie",
@@ -81,7 +82,8 @@
     "children": "Moje deti",
     "reviewChildren": "Schvaľovanie detí",
     "title": "Moje školy",
-    "joinAnother": "Pripojiť sa ku škole kódom"
+    "joinAnother": "Pripojiť sa ku škole kódom",
+    "loading": "Načítavam…"
   },
   "Join": {
     "title": "Pripojiť sa ku škole",
@@ -293,7 +295,8 @@
     "atGate": "Som pri bráne",
     "advHint": "Príprava platí ešte {left}. Ak nepríde, zruší sa.",
     "info": "Informácie",
-    "older": "Staršie udalosti ({count})"
+    "older": "Staršie udalosti ({count})",
+    "loading": "Načítavam…"
   },
   "Class": {
     "back": "Späť",

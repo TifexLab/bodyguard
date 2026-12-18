@@ -8,7 +8,8 @@
     "verify": "Verify e-mail",
     "signedIn": "Signed in: {name}",
     "logout": "Log out",
-    "adminSchools": "Manage schools"
+    "adminSchools": "Manage schools",
+    "loading": "Loading…"
   },
   "Auth": {
     "loginTitle": "Log in",
@@ -81,7 +82,8 @@
     "children": "My children",
     "reviewChildren": "Approve children",
     "title": "My schools",
-    "joinAnother": "Join a school with a code"
+    "joinAnother": "Join a school with a code",
+    "loading": "Loading…"
   },
   "Join": {
     "title": "Join a school",
@@ -293,7 +295,8 @@
     "atGate": "I am at the gate",
     "advHint": "The preparation is valid for {left} more. If you do not arrive it is cancelled.",
     "info": "Information",
-    "older": "Older events ({count})"
+    "older": "Older events ({count})",
+    "loading": "Loading…"
   },
   "Class": {
     "back": "Back",

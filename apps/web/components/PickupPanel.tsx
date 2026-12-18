@@ -147,7 +147,8 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
   const time = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
   const isRecent = (b: string) => shown.some((r) => r.batchId === b && (now - r.requestedMs < H5 || live(r)));
-  if (denied || !me) return null;
+  if (denied) return null;
+  if (!me || mine === null) return hideEmpty ? null : <section className="card"><p className="muted" role="status">{t("loading")}</p></section>;
   const free = children.filter((c) => !busyChildren.has(c.id));
   const chosen = picked.filter((id) => free.some((c) => c.id === id));
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));

@@ -14,14 +14,14 @@ import { JoinSchool } from "./JoinSchool";
  */
 export function MySchools({ user }: { user: User }) {
   const t = useTranslations("MySchools");
-  const { rows, reload } = useMySchools(user);
+  const { rows, reload, claiming } = useMySchools(user);
   const router = useRouter();
   // A shared class tablet goes straight to its class screen.
   const deviceSchool = rows?.find((r) => !r.pending && r.role === "classroom")?.id;
   useEffect(() => {
     if (deviceSchool) router.replace(`/school/${deviceSchool}/class`);
   }, [deviceSchool, router]);
-  if (rows === null) return null;
+  if (rows === null) return <p className="muted" role="status">{t("loading")}</p>;
   const active = rows.filter((r) => !r.pending);
 
   return (
@@ -47,7 +47,8 @@ export function MySchools({ user }: { user: User }) {
           </div>
         </section>
       )}
-      {rows.length === 0 && (
+      {rows.length === 0 && claiming && <p className="muted" role="status">{t("loading")}</p>}
+      {rows.length === 0 && !claiming && (
         <section className="card">
           <h2>{t("joinAnother")}</h2>
           <JoinSchool onJoined={reload} />
