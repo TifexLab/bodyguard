@@ -314,7 +314,9 @@
     "passedGate": "Passed the gate at {time}",
     "sentAt": "Sent to the locker room at {time}",
     "advComing": "Parent is on the way",
-    "advAtGate": "Parent is at the gate"
+    "advAtGate": "Parent is at the gate",
+    "returnToClass": "Return to class",
+    "confirmReturn": "Return “{name}” to the class? The request goes back to the waiting list."
   },
   "Gate": {
     "back": "Back",

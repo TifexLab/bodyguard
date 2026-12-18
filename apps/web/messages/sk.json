@@ -314,7 +314,9 @@
     "passedGate": "Prešlo vrátnicou o {time}",
     "sentAt": "Poslané do šatne o {time}",
     "advComing": "Rodič ešte prichádza",
-    "advAtGate": "Rodič je pri bráne"
+    "advAtGate": "Rodič je pri bráne",
+    "returnToClass": "Vrátiť do triedy",
+    "confirmReturn": "Vrátiť dieťa „{name}\" do triedy? Žiadosť sa vráti medzi čakajúce."
   },
   "Gate": {
     "back": "Späť",

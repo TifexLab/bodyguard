@@ -185,6 +185,29 @@ export const markSentToLocker = onCall(async (req) => {
 });
 
 /** The gate confirms the child was handed over. Works even if the teacher did not confirm (flagged in the record). */
+/** The teacher takes a child back into the class after "sent to the locker room" (before the gate handed it over). */
+export const returnToClass = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const db = getFirestore();
+  const { schoolId, requestId, ref, data } = await loadRequest(db, req);
+  if (req.auth.token.admin !== true) {
+    const m = await activeMember(db, schoolId, req.auth.uid);
+    const ok = m && (STAFF_ADMIN_ROLES.includes(m.role) || (["teacher", "classroom"].includes(m.role) && Array.isArray(m.classIds) && m.classIds.includes(data.classId)));
+    if (!ok) throw new HttpsError("permission-denied", "Not allowed.");
+  }
+  await db.runTransaction(async (tx) => {
+    const cur = (await tx.get(ref)).data();
+    // Only while the child is in the locker room: once the gate has handed it over there is nothing to take back.
+    if (!cur || cur.status !== "sent_to_locker" || cur.active !== true) throw new HttpsError("failed-precondition", "The child is not in the locker room.");
+    // The request waits again, with a fresh time (the original scan time is kept for the record).
+    tx.update(ref, { status: "scanned", scannedAt: FieldValue.serverTimestamp(), firstScannedAt: cur.firstScannedAt ?? cur.scannedAt ?? null, sentToLockerAt: FieldValue.delete(), sentToLockerBy: FieldValue.delete(), returnedToClassAt: FieldValue.serverTimestamp(), returnedToClassBy: req.auth!.uid });
+    tx.set(db.collection(`schools/${schoolId}/auditLog`).doc(), {
+      action: "pickup.returnedToClass", actorId: req.auth!.uid, targetId: requestId, details: {}, createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+  return { status: "scanned" };
+});
+
 export const confirmHandover = onCall(async (req) => {
   if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const db = getFirestore();

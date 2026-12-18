@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Timestamp, collection, doc, getDoc, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/firebase/client";
-import { markSentToLocker } from "@/firebase/api";
+import { markSentToLocker, returnToClass } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { DutyBar } from "@/components/DutyBar";
 import { OVERDUE_MS, useAlertSound } from "@/components/useAlertSound";
@@ -104,7 +104,11 @@ export default function ClassPage() {
             {tab === "scanned" ? (
               <button className="btn" onClick={() => { setError(false); markSentToLocker({ schoolId, requestId: r.id }).catch(() => setError(true)); }}>{t("sendToLocker")}</button>
             ) : (
-              <span className={r.status === "handed_over" ? "ok" : "muted"}>{r.status === "handed_over" ? t("passedGate", { time: time(r.handedMs || r.scannedMs) }) : t("sentToLocker")}</span>
+              r.status === "handed_over" ? (
+                <span className="ok">{t("passedGate", { time: time(r.handedMs || r.scannedMs) })}</span>
+              ) : (
+                <button className="btn ghost" onClick={() => { if (window.confirm(t("confirmReturn", { name: r.childName }))) { setError(false); returnToClass({ schoolId, requestId: r.id }).catch(() => setError(true)); } }}>{t("returnToClass")}</button>
+              )
             )}
             <span className="meta">{r.advance && !r.arrived ? <strong className="adv">{t("advComing")} · </strong> : r.advance ? <strong className="ok">{t("advAtGate")} · </strong> : null}{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {tab === "scanned" ? time(r.scannedMs) : t("sentAt", { time: time(r.sentMs || r.scannedMs) })}</span>
           </div>

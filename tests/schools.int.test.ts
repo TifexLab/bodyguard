@@ -924,6 +924,19 @@ describe("class devices (shared classroom tablet)", () => {
     expect(r1.sentToLockerBy).toBe(dev.uid);
   });
 
+  it("a child in the locker room can be taken back into the class, but not after the gate handed it over", async () => {
+    expect(await code(call("returnToClass", { schoolId, requestId: "r2" }))).toBe("functions/permission-denied"); // other class
+    expect(await call("returnToClass", { schoolId, requestId: "r1" })).toEqual({ status: "scanned" });
+    const back = (await adminDb().doc(`schools/${schoolId}/pickupRequests/r1`).get()).data()!;
+    expect(back).toMatchObject({ status: "scanned", active: true, returnedToClassBy: dev.uid });
+    expect(back.sentToLockerAt).toBeUndefined();
+    expect(await code(call("returnToClass", { schoolId, requestId: "r1" }))).toBe("functions/failed-precondition"); // waiting again, not in the locker room
+    expect(await call("markSentToLocker", { schoolId, requestId: "r1" })).toEqual({ status: "sent_to_locker" });
+    await adminDb().doc(`schools/${schoolId}/pickupRequests/r1`).update({ status: "handed_over", active: false });
+    expect(await code(call("returnToClass", { schoolId, requestId: "r1" }))).toBe("functions/failed-precondition");
+    await adminDb().doc(`schools/${schoolId}/pickupRequests/r1`).update({ status: "sent_to_locker", active: true }); // restore for the following tests
+  });
+
   it("classes can be changed, the password reset signs the device out, removal deletes the account", async () => {
     await login("cd.dir@example.com");
     expect(await code(call("setClassDeviceClasses", { schoolId, uid: dev.uid, classIds: [] }))).toBe("functions/invalid-argument");

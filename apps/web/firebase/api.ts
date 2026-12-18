@@ -52,6 +52,9 @@ export const scanPickup = (data: { code: string }) =>
 export const markSentToLocker = (data: { schoolId: string; requestId: string }) =>
   httpsCallable<typeof data, { status: string }>(functions, "markSentToLocker")(data).then((r) => r.data);
 
+export const returnToClass = (data: { schoolId: string; requestId: string }) =>
+  httpsCallable<typeof data, { status: string }>(functions, "returnToClass")(data).then((r) => r.data);
+
 export const confirmHandover = (data: { schoolId: string; requestId: string }) =>
   httpsCallable<typeof data, { status: string }>(functions, "confirmHandover")(data).then((r) => r.data);
 
