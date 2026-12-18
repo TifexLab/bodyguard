@@ -21,6 +21,7 @@ export default function PickupSettingsPage() {
   const { user, me, denied } = useMember(schoolId);
   const [mode, setMode] = useState<Mode>("off");
   const [minutes, setMinutes] = useState(30);
+  const [presence, setPresence] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
@@ -31,6 +32,7 @@ export default function PickupSettingsPage() {
       const m = s.get("settings.advancePickup");
       setMode(m === "gate" || m === "qr" ? m : "off");
       setMinutes(Number(s.get("settings.advanceMinutes")) || 30);
+      setPresence(s.get("settings.presenceTracking") === true);
       setLoaded(true);
     }, () => setLoaded(true));
   }, [user, allowed, schoolId]);
@@ -45,6 +47,11 @@ export default function PickupSettingsPage() {
     }
   }
   const pick = (m: Mode) => { setMode(m); void save(m, minutes); };
+  const togglePresence = async (on: boolean) => {
+    setPresence(on);
+    setState("saving");
+    try { await updatePickupSettings({ schoolId, advancePickup: mode, advanceMinutes: minutes, presenceTracking: on }); setState("saved"); } catch { setPresence(!on); setState("error"); }
+  };
   const pickMinutes = (n: number) => { setMinutes(n); void save(mode, n); };
 
   if (denied || (me && !allowed)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
@@ -76,6 +83,12 @@ export default function PickupSettingsPage() {
           </label>
         </div>
       )}
+      <div className="card">
+        <label className="pick" style={{ alignItems: "flex-start" }}>
+          <input type="checkbox" checked={presence} onChange={(e) => void togglePresence(e.target.checked)} />
+          <span><strong>{t("presence")}</strong><br /><span className="muted">{t("presenceHint")}</span></span>
+        </label>
+      </div>
       {state === "saved" && <p role="status" className="ok">{t("saved")}</p>}
       {state === "error" && <p role="alert" className="err">{t("error")}</p>}
     </main>

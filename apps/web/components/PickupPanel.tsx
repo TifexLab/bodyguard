@@ -16,7 +16,7 @@ import { Link } from "@/i18n/navigation";
 const H48 = 48 * 3600 * 1000;
 // Events older than this are folded into a collapsed "older" list.
 const H5 = 5 * 3600 * 1000;
-type Child = { id: string; name: string; className: string };
+type Child = { id: string; name: string; className: string; presentAtMs: number };
 type Req = { id: string; childId: string; childName: string; className: string; batchId: string; relation: string; status: string; expiresMs: number; requestedMs: number; received: boolean; by: string; advance: boolean; arrived: boolean; advExpMs: number; expired: boolean };
 type Qr = { batchId: string; code: string; expiresAtMs: number };
 const store = (k: string, v?: string) => { try { if (v === undefined) return sessionStorage.getItem(k) ?? localStorage.getItem(k); k.startsWith("qr:") ? sessionStorage.setItem(k, v) : localStorage.setItem(k, v); } catch { /* storage may be blocked */ } return null; };
@@ -31,11 +31,12 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
   const locale = useLocale();
   const { user, me, denied } = useMember(schoolId);
   const mine = useMyChildren(schoolId, user?.uid, !!me);
-  const children: Child[] = (mine ?? []).filter((c) => c.status === "active").map((c) => ({ id: c.id, name: `${c.firstName} ${c.lastName}`.trim(), className: c.className }));
+  const children: Child[] = (mine ?? []).filter((c) => c.status === "active").map((c) => ({ id: c.id, name: `${c.firstName} ${c.lastName}`.trim(), className: c.className, presentAtMs: c.presentAtMs }));
   const [reqs, setReqs] = useState<Req[]>([]);
   const [relation, setRelation] = useState<string | null | undefined>(undefined); // from the profile; null = not set (changed in the header menu)
   const [now, setNow] = useState(() => Date.now());
   const [mode, setMode] = useState<"off" | "gate" | "qr">("off"); // advance pickup, set by the school
+  const [presenceOn, setPresenceOn] = useState(false); // school switch: only children checked in to the class can be requested
   const [qrs, setQrs] = useState<Record<string, Qr>>({});
   const [images, setImages] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +52,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
 
   useEffect(() => {
     if (!user || !me) return;
-    getDoc(doc(db, "schools", schoolId)).then((sn) => { const m = sn.get("settings.advancePickup"); setMode(m === "gate" || m === "qr" ? m : "off"); }, () => setMode("off"));
+    getDoc(doc(db, "schools", schoolId)).then((sn) => { const m = sn.get("settings.advancePickup"); setMode(m === "gate" || m === "qr" ? m : "off"); setPresenceOn(sn.get("settings.presenceTracking") === true); }, () => setMode("off"));
   }, [user, me, schoolId]);
 
   useEffect(() => {
@@ -97,7 +98,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
       setPicked([]);
     } catch (err) {
       const c = (err as { code?: string }).code;
-      setError(c === "functions/already-exists" ? "exists" : c === "functions/failed-precondition" ? "profile" : "generic");
+      setError(c === "functions/already-exists" ? "exists" : c === "functions/failed-precondition" ? ((err as { message?: string }).message ?? "").startsWith("child_not_present") ? "notPresent" : "profile" : "generic");
     }
     setBusy(false);
   }
@@ -110,7 +111,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
       setPicked([]);
     } catch (err) {
       const c = (err as { code?: string }).code;
-      setError(c === "functions/already-exists" ? "exists" : c === "functions/failed-precondition" ? "profile" : "generic");
+      setError(c === "functions/already-exists" ? "exists" : c === "functions/failed-precondition" ? ((err as { message?: string }).message ?? "").startsWith("child_not_present") ? "notPresent" : "profile" : "generic");
     }
     setBusy(false);
   }
@@ -149,7 +150,10 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
   const isRecent = (b: string) => shown.some((r) => r.batchId === b && (now - r.requestedMs < H5 || live(r)));
   if (denied) return null;
   if (!me || mine === null) return hideEmpty ? null : <section className="card"><p className="muted" role="status">{t("loading")}</p></section>;
-  const free = children.filter((c) => !busyChildren.has(c.id));
+  // A mark counts for today only (it expires at local midnight, like on the server).
+  const midnight = new Date(now).setHours(0, 0, 0, 0);
+  const absent = (c: Child) => presenceOn && c.presentAtMs < midnight;
+  const free = children.filter((c) => !busyChildren.has(c.id) && !absent(c));
   const chosen = picked.filter((id) => free.some((c) => c.id === id));
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const allChosen = free.length > 0 && chosen.length === free.length;
@@ -175,12 +179,13 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
           )}
           <div className="list">
             {children.map((c) => {
-              const off = busyChildren.has(c.id);
+              const away = absent(c) && !busyChildren.has(c.id);
+              const off = busyChildren.has(c.id) || away;
               const on = chosen.includes(c.id);
               return (
                 <label key={c.id} className={`pick${on ? " on" : ""}${off ? " off" : ""}`}>
                   <input type="checkbox" checked={on} disabled={off} onChange={() => toggle(c.id)} />
-                  <span className="nm">{c.name}</span>
+                  <span className="nm">{c.name}{away && <><br /><span className="muted small">{t("notInClass")}</span></>}</span>
                 </label>
               );
             })}

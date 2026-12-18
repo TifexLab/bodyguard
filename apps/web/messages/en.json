@@ -262,7 +262,8 @@
     "errors": {
       "exists": "This child already has an active request.",
       "generic": "The action failed. Try again.",
-      "profile": "First choose your family status in the profile."
+      "profile": "First choose your family status in the profile.",
+      "notPresent": "The child is not in the ŠKD collection class. Please talk to the gatekeeper."
     },
     "st": {
       "created": "Waiting to be scanned ({left})",
@@ -296,7 +297,8 @@
     "advHint": "The preparation is valid for {left} more. If you do not arrive it is cancelled.",
     "info": "Information",
     "older": "Older events ({count})",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "notInClass": "The child is not in the ŠKD collection class"
   },
   "Class": {
     "back": "Back",
@@ -316,7 +318,12 @@
     "advComing": "Parent is on the way",
     "advAtGate": "Parent is at the gate",
     "returnToClass": "Return to class",
-    "confirmReturn": "Return “{name}” to the class? The request goes back to the waiting list."
+    "confirmReturn": "Return “{name}” to the class? The request goes back to the waiting list.",
+    "present": "Present",
+    "presentEmpty": "No child is marked yet.",
+    "markPresent": "Mark present",
+    "markAbsent": "Unmark",
+    "presentTab": "Present ({count})"
   },
   "Gate": {
     "back": "Back",
@@ -570,7 +577,9 @@
     "minutes": "Preparation valid for",
     "minutesValue": "{n} minutes",
     "saved": "Saved.",
-    "error": "The setting could not be saved."
+    "error": "The setting could not be saved.",
+    "presence": "Presence tracking by chip",
+    "presenceHint": "The first chip tap in the class marks the child as present. A parent can request only a child that is in the collection class. The mark lasts until midnight or until the gate hands the child over."
   },
   "Chips": {
     "title": "Children's chips",

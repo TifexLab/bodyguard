@@ -103,6 +103,9 @@ static void indicateChip(const String &response) {
     digitalWrite(LED_GREEN, HIGH); beep(120); delay(100); beep(120); delay(500);
   } else if (response.indexOf("\"result\":\"handed_over\"") >= 0) {
     digitalWrite(LED_GREEN, HIGH); beep(600); delay(400);
+  } else if (response.indexOf("\"result\":\"checked_in\"") >= 0) {
+    // The child arrived in the class (presence tracking): one short friendly beep.
+    digitalWrite(LED_GREEN, HIGH); beep(150); delay(350);
   } else if (response.indexOf("\"result\":\"duplicate\"") >= 0) {
     // The same chip read again within 10 s: a quiet short red blink instead of the alarming error signal.
     digitalWrite(LED_RED, HIGH); beep(40); delay(250); digitalWrite(LED_RED, LOW);

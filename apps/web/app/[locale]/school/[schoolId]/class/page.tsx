@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Timestamp, collection, doc, getDoc, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/firebase/client";
-import { markSentToLocker, returnToClass } from "@/firebase/api";
+import { markSentToLocker, returnToClass, setPresence } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { DutyBar } from "@/components/DutyBar";
 import { OVERDUE_MS, useAlertSound } from "@/components/useAlertSound";
@@ -13,6 +13,7 @@ import { Link } from "@/i18n/navigation";
 import { useSwipeBack } from "@/components/useSwipeBack";
 
 type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number; advance: boolean; arrived: boolean; advExpMs: number; sentMs: number; handedMs: number };
+type Kid = { id: string; name: string; className: string; presentAtMs: number };
 const LEADERSHIP = ["director", "deputy", "assistant"];
 
 /** Class view: pickup requests for the teacher's classes (leadership sees every class). */
@@ -24,7 +25,9 @@ export default function ClassPage() {
   const { user, me, denied } = useMember(schoolId);
   const [reqs, setReqs] = useState<Req[] | null>(null);
   const [today, setToday] = useState<Req[]>([]);
-  const [tab, setTab] = useState<"scanned" | "sent_to_locker">("scanned");
+  const [tab, setTab] = useState<"scanned" | "sent_to_locker" | "present">("scanned");
+  const [presenceOn, setPresenceOn] = useState(false); // school switch "presence tracking by chip"
+  const [kids, setKids] = useState<Kid[]>([]);
   const [error, setError] = useState(false);
   const [classNames, setClassNames] = useState<string[]>([]);
 
@@ -60,6 +63,23 @@ export default function ClassPage() {
     setToday([]);
   }, [user, me, schoolId, leadership]);
 
+  useEffect(() => {
+    if (!user || !me) return;
+    getDoc(doc(db, "schools", schoolId)).then((s) => setPresenceOn(s.get("settings.presenceTracking") === true), () => setPresenceOn(false));
+  }, [user, me, schoolId]);
+
+  // The children of the classes this user looks after, for the "present" list (only when presence tracking is on).
+  useEffect(() => {
+    if (!user || !me || !presenceOn) return;
+    const col = collection(db, "schools", schoolId, "children");
+    const toKids = (s: { docs: { id: string; get: (f: string) => unknown }[] }) => setKids(s.docs.map((d) => ({
+      id: d.id, name: `${d.get("firstName") ?? ""} ${d.get("lastName") ?? ""}`.trim(), className: String(d.get("className") ?? ""),
+      presentAtMs: (d.get("presentAt") as Timestamp | undefined)?.toMillis() ?? 0,
+    })).sort((a, b) => a.name.localeCompare(b.name)));
+    if (leadership) return onSnapshot(query(col, where("status", "==", "active")), toKids, () => setKids([]));
+    if (me.classIds.length > 0) return onSnapshot(query(col, where("status", "==", "active"), where("classId", "in", me.classIds.slice(0, 30))), toKids, () => setKids([]));
+  }, [user, me, schoolId, leadership, presenceOn]);
+
   // Names of the classes this teacher / tablet is responsible for ("Trieda 1A, 1B").
   useEffect(() => {
     if (!me || leadership || me.classIds.length === 0) return;
@@ -80,7 +100,10 @@ export default function ClassPage() {
   const waiting = reqs.filter((r) => r.status === "scanned" && !stale(r));
   // Everything that left the class today stays listed (also after the gate handed the child over).
   const left = today.filter((r) => r.status === "sent_to_locker" || r.status === "handed_over").sort((a, b) => (a.sentMs || a.scannedMs) - (b.sentMs || b.scannedMs));
-  const shown = tab === "scanned" ? waiting : left;
+  const midnight = new Date(now).setHours(0, 0, 0, 0);
+  const isHere = (k: Kid) => k.presentAtMs >= midnight;
+  const present = kids.filter(isHere);
+  const shown = tab === "scanned" ? waiting : tab === "sent_to_locker" ? left : [];
   const time = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
   return (
@@ -93,11 +116,24 @@ export default function ClassPage() {
       <div className="actions">
         <button className={tab === "scanned" ? "btn" : "btn ghost"} onClick={() => setTab("scanned")}>{t("waiting")} ({waiting.length})</button>
         <button className={tab === "sent_to_locker" ? "btn" : "btn ghost"} onClick={() => setTab("sent_to_locker")}>{t("left")} ({left.length})</button>
+        {presenceOn && <button className={tab === "present" ? "btn" : "btn ghost"} onClick={() => setTab("present")}>{t("presentTab", { count: present.length })}</button>}
       </div>
       {error && <p role="alert" className="err">{t("error")}</p>}
-      {shown.length === 0 && <p className="muted">{tab === "scanned" ? t("emptyWaiting") : t("emptyLeft")}</p>}
+      {tab === "present" && presenceOn && (
+        <div className="rows">
+          {kids.length === 0 && <p className="muted">{t("presentEmpty")}</p>}
+          {[...kids].sort((a, b) => Number(isHere(b)) - Number(isHere(a)) || a.name.localeCompare(b.name)).map((k) => (
+            <div className={`row${isHere(k) ? " here" : " away"}`} key={k.id}>
+              <span className="name">{k.name}</span>
+              <span className="cls">{k.className}</span>
+              <button className={isHere(k) ? "btn ghost" : "btn"} onClick={() => { setError(false); setPresence({ schoolId, childId: k.id, present: !isHere(k) }).catch(() => setError(true)); }}>{isHere(k) ? t("markAbsent") : t("markPresent")}</button>
+            </div>
+          ))}
+        </div>
+      )}
+      {tab !== "present" && shown.length === 0 && <p className="muted">{tab === "scanned" ? t("emptyWaiting") : t("emptyLeft")}</p>}
       <div className="rows">
-        {shown.map((r) => (
+        {tab !== "present" && shown.map((r) => (
           <div className={`row${overdue(r) ? " alert" : ""}`} key={r.id}>
             <span className="name">{overdue(r) && <span className="bell" aria-hidden="true">🔔</span>}{r.childName}</span>
             <span className="cls">{r.className}</span>

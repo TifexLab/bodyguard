@@ -217,3 +217,8 @@ details.older > summary { cursor: pointer; min-height: 44px; display: flex; alig
 .hdr .scan input { min-width: 0; width: 100%; }
 .hdr:has(.scan) { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
 .hdr:has(.scan) h1 { white-space: nowrap; }
+
+/* Presence tracking: present children are tinted, absent ones are dimmed */
+.row.here { border-left: 4px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.row.away { opacity: .6; }
+.small { font-size: .8rem; }

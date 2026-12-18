@@ -262,7 +262,8 @@
     "errors": {
       "exists": "Pre toto dieťa už existuje aktívna žiadosť.",
       "generic": "Akcia sa nepodarila. Skúste to znova.",
-      "profile": "Najprv si v profile zvoľte rodinný status."
+      "profile": "Najprv si v profile zvoľte rodinný status.",
+      "notPresent": "Dieťa nie je v zbernej triede ŠKD. Dohodnite sa s vrátničkou."
     },
     "st": {
       "created": "Čaká na naskenovanie ({left})",
@@ -296,7 +297,8 @@
     "advHint": "Príprava platí ešte {left}. Ak nepríde, zruší sa.",
     "info": "Informácie",
     "older": "Staršie udalosti ({count})",
-    "loading": "Načítavam…"
+    "loading": "Načítavam…",
+    "notInClass": "Dieťa nie je v zbernej triede ŠKD"
   },
   "Class": {
     "back": "Späť",
@@ -316,7 +318,12 @@
     "advComing": "Rodič ešte prichádza",
     "advAtGate": "Rodič je pri bráne",
     "returnToClass": "Vrátiť do triedy",
-    "confirmReturn": "Vrátiť dieťa „{name}\" do triedy? Žiadosť sa vráti medzi čakajúce."
+    "confirmReturn": "Vrátiť dieťa „{name}\" do triedy? Žiadosť sa vráti medzi čakajúce.",
+    "present": "Prítomné",
+    "presentEmpty": "Zatiaľ nie je označené žiadne dieťa.",
+    "markPresent": "Označiť ako prítomné",
+    "markAbsent": "Odškrtnúť",
+    "presentTab": "Prítomné ({count})"
   },
   "Gate": {
     "back": "Späť",
@@ -570,7 +577,9 @@
     "minutes": "Platnosť prípravy",
     "minutesValue": "{n} minút",
     "saved": "Uložené.",
-    "error": "Nastavenie sa nepodarilo uložiť."
+    "error": "Nastavenie sa nepodarilo uložiť.",
+    "presence": "Evidencia prítomnosti čipom",
+    "presenceHint": "Prvé priloženie čipu v triede označí dieťa ako prítomné. Rodič môže vyžiadať len dieťa, ktoré je v zbernej triede. Označenie platí do polnoci alebo do odovzdania na vrátnici."
   },
   "Chips": {
     "title": "Čipy detí",
