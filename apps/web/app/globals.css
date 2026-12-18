@@ -172,7 +172,10 @@ details.older > summary { cursor: pointer; min-height: 44px; display: flex; alig
 .duty-bar .btn { min-height: 44px; padding: 8px 14px; }
 .duty-bar .actions { flex-wrap: nowrap; }
 .duty-bar .actions > .btn { flex: 0 0 auto; }
-.duty-bar details.tip > p { right: auto; left: 0; }
+/* The hint spans the whole bar (anchored to it, not to the small "i" button), so it never leaves the screen. */
+.duty-bar { position: relative; }
+.duty-bar details.tip { position: static; }
+.duty-bar details.tip > p { left: 0; right: 0; width: auto; top: calc(100% + 6px); }
 @media (max-width: 560px) {
   .wide { gap: 10px; margin-top: 8px; }
   .hdr h1 { font-size: 1.15rem; }
