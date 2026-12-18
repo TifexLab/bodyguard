@@ -63,6 +63,8 @@ export default function ReadersPage() {
       const r = await createReader({ schoolId, name, location });
       setShown({ name, key: r.key });
       form.reset();
+      const box = form.closest("details");
+      if (box) box.open = false; // the key is shown at the top, the add form folds away
     });
   }
 
@@ -74,8 +76,6 @@ export default function ReadersPage() {
     <main className="wide narrow">
       <BackLink href={`/school/${schoolId}/administration`} />
       <h1>{t("title")}</h1>
-      <p className="muted">{t("hint")}</p>
-      <p className="muted">{t("endpoint")}: <code>{endpoint()}</code></p>
       {error && <p role="alert" className="err">{t("error")}</p>}
       {shown && (
         <div className="card cred" role="status">
@@ -88,34 +88,45 @@ export default function ReadersPage() {
           </div>
         </div>
       )}
-      <form className="card" onSubmit={onCreate}>
-        <label>{t("name")}<input name="name" maxLength={40} placeholder={t("namePlaceholder")} required /></label>
-        <label>{t("location")}
-          <select name="location" defaultValue="auto">
-            <option value="auto">{t("locations.auto")}</option>
-            <option value="class">{t("locations.class")}</option>
-            <option value="gate">{t("locations.gate")}</option>
-          </select>
-        </label>
-        <span className="muted">{t("locationHint")}</span>
-        <button className="btn" disabled={busy}>{t("create")}</button>
-      </form>
+      <details className="acc add">
+        <summary>
+          <span><strong>+ {t("create")}</strong></span>
+          <span className="arrow">›</span>
+        </summary>
+        <form className="acc-body" onSubmit={onCreate}>
+          <p className="muted">{t("hint")}</p>
+          <p className="muted">{t("endpoint")}: <code>{endpoint()}</code></p>
+          <label>{t("name")}<input name="name" maxLength={40} placeholder={t("namePlaceholder")} required /></label>
+          <label>{t("location")}
+            <select name="location" defaultValue="auto">
+              <option value="auto">{t("locations.auto")}</option>
+              <option value="class">{t("locations.class")}</option>
+              <option value="gate">{t("locations.gate")}</option>
+            </select>
+          </label>
+          <span className="muted">{t("locationHint")}</span>
+          <button className="btn" disabled={busy}>{t("create")}</button>
+        </form>
+      </details>
       {readers.length === 0 && <p className="muted">{t("empty")}</p>}
       <div className="list">
         {readers.map((r) => {
           const online = r.lastSeenMs !== null && now - r.lastSeenMs < ONLINE_MS;
           return (
-            <div className="card" key={r.id}>
-              <div className="actions" style={{ justifyContent: "space-between" }}>
-                <strong>{r.name} <span className="muted">· {t(`locations.${r.location}`)}</span></strong>
+            <details className="acc" key={r.id}>
+              <summary>
+                <span><strong>{r.name}</strong> <span className="muted">· {t(`locations.${r.location}`).replace(/ \(.*\)$/, "")}</span></span>
+                <span className="arrow">›</span>
+              </summary>
+              <div className="acc-body">
                 <span className={online ? "ok" : "muted"}>{online ? t("online") : t("offline")}</span>
+                <span className="muted">{r.lastSeenMs ? t("lastSeen", { time: when(r.lastSeenMs) }) : t("neverSeen")}{r.lastResult ? ` · ${t(`results.${r.lastResult}`)}` : ""}</span>
+                <div className="actions">
+                  <button className="btn ghost" disabled={busy} onClick={() => window.confirm(t("confirmRotate")) && run(async () => { const k = await rotateReaderKey({ schoolId, readerId: r.id }); setShown({ name: r.name, key: k.key }); })}>{t("newKey")}</button>
+                  <button className="btn ghost danger" disabled={busy} onClick={() => window.confirm(t("confirmDelete", { name: r.name })) && run(async () => { await deleteReader({ schoolId, readerId: r.id }); })}>{t("delete")}</button>
+                </div>
               </div>
-              <span className="muted">{r.lastSeenMs ? t("lastSeen", { time: when(r.lastSeenMs) }) : t("neverSeen")}{r.lastResult ? ` · ${t(`results.${r.lastResult}`)}` : ""}</span>
-              <div className="actions">
-                <button className="btn ghost" disabled={busy} onClick={() => window.confirm(t("confirmRotate")) && run(async () => { const k = await rotateReaderKey({ schoolId, readerId: r.id }); setShown({ name: r.name, key: k.key }); })}>{t("newKey")}</button>
-                <button className="btn ghost danger" disabled={busy} onClick={() => window.confirm(t("confirmDelete", { name: r.name })) && run(async () => { await deleteReader({ schoolId, readerId: r.id }); })}>{t("delete")}</button>
-              </div>
-            </div>
+            </details>
           );
         })}
       </div>
