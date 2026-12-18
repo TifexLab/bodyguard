@@ -10,7 +10,7 @@ import { useMember } from "@/components/useMember";
 import { DutyBar } from "@/components/DutyBar";
 import { useAlertSound } from "@/components/useAlertSound";
 import { Link } from "@/i18n/navigation";
-import { BackLink } from "@/components/BackLink";
+import { useSwipeBack } from "@/components/useSwipeBack";
 
 type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number; advance: boolean; arrived: boolean; advExpMs: number; sentMs: number; handedMs: number };
 const LEADERSHIP = ["director", "deputy", "assistant"];
@@ -70,6 +70,7 @@ export default function ClassPage() {
   const stale = (r: Req) => r.advance && !r.arrived && r.advExpMs > 0 && r.advExpMs < Date.now(); // the parent did not arrive in time
   const waitingIds = (reqs ?? []).filter((r) => r.status === "scanned" && !stale(r)).map((r) => r.id);
   const sound = useAlertSound(waitingIds);
+  useSwipeBack(`/school/${schoolId}`, me !== null && me.role !== "classroom"); // swipe right = back (a class tablet has no school page)
 
   if (denied || (me && !leadership && me.role !== "teacher" && me.role !== "classroom")) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
   if (!me || !reqs) return null;
@@ -81,9 +82,10 @@ export default function ClassPage() {
 
   return (
     <main className="wide">
-      <BackLink href={`/school/${schoolId}`} />
-      <h1>{t("title")}</h1>
-      {classNames.length > 0 && <p className="muted">{t("classes", { names: classNames.join(", ") })}</p>}
+      <div className="hdr">
+        <h1>{t("title")}</h1>
+        {classNames.length > 0 && <p className="sub">{t("classes", { names: classNames.join(", ") })}</p>}
+      </div>
       <DutyBar sound={sound} />
       <div className="actions">
         <button className={tab === "scanned" ? "btn" : "btn ghost"} onClick={() => setTab("scanned")}>{t("waiting")} ({waiting.length})</button>

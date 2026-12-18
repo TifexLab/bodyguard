@@ -166,3 +166,21 @@ details.tip > p { position: absolute; right: 0; top: 50px; z-index: 4; width: mi
 details.older { border-top: 1px solid var(--line); padding-top: 10px; }
 details.older > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--fg-dim); }
 .dropdown { max-height: calc(100dvh - 72px); overflow-y: auto; }
+
+/* Class and gate screens: slim sound bar, compact rows on phones */
+.duty-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.duty-bar .btn { min-height: 44px; padding: 8px 14px; }
+.duty-bar .actions { flex-wrap: nowrap; }
+.duty-bar .actions > .btn { flex: 0 0 auto; }
+.duty-bar details.tip > p { right: auto; left: 0; }
+@media (max-width: 560px) {
+  .wide { gap: 10px; margin-top: 8px; }
+  .hdr h1 { font-size: 1.15rem; }
+  .rows { gap: 6px; }
+  .rows-head { font-size: 15px; margin-top: 6px; }
+  .row { padding: 10px 12px; gap: 4px 10px; border-left-width: 5px; }
+  .row .name { font-size: 19px; }
+  .row .cls { font-size: 15px; padding: 2px 10px; }
+  .row .meta { font-size: 13px; }
+  .row .btn { font-size: 16px; min-height: 48px; padding: 8px 14px; }
+}
