@@ -120,13 +120,14 @@
     "removeFromFamily": "Remove from family: {family}",
     "confirmRemove": "Really remove {name} from the school? Their membership and data that belongs only to them will be deleted.",
     "search": "Find a member",
-    "searchPlaceholder": "Name, surname or e-mail",
+    "searchPlaceholder": "Name, surname or e-mail – narrows the list",
     "searchHint": "Start typing a name to see suggestions. Options appear after you choose someone.",
     "noMatch": "No member found.",
     "changeRole": "Change role",
     "confirmRemoveFamily": "Really remove {name} from the family of {family}? They will lose access to this family’s children.",
     "confirmYes": "Yes, remove",
-    "confirmNo": "Cancel"
+    "confirmNo": "Cancel",
+    "backToList": "Back to the list"
   },
   "Classes": {
     "title": "Classes",

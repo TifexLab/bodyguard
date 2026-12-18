@@ -229,3 +229,6 @@ details.older > summary { cursor: pointer; min-height: 44px; display: flex; alig
 .suggest button { display: block; width: 100%; text-align: left; padding: 10px 12px; background: none; border: 0; color: var(--fg); font: inherit; cursor: pointer; overflow-wrap: anywhere; }
 .suggest button:hover, .suggest button:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); outline: none; }
 .confirm { border: 1px solid #c0392b; border-radius: 10px; padding: 10px 12px; background: color-mix(in srgb, #c0392b 10%, transparent); }
+.members-list { max-height: 55vh; overflow-y: auto; }
+.members-list .pad { padding: 10px 12px; }
+.members-list button { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }

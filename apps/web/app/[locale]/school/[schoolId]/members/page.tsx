@@ -104,7 +104,8 @@ export default function MembersPage() {
   const canEdit = (m: Member) => m.uid !== user?.uid && m.role !== "classroom" && (m.role !== "director" || admin);
   const chosen = selected ? active.find((m) => m.uid === selected) ?? null : null;
   const q = fold(search.trim());
-  const suggestions = q === "" ? [] : active.filter((m) => fold(`${m.firstName} ${m.lastName} ${m.lastName} ${m.firstName} ${m.email}`).includes(q)).slice(0, 8);
+  // The whole list (names and roles only); typing narrows it down, a click opens the member's options.
+  const suggestions = [...active].sort((x, y) => name(x).localeCompare(name(y))).filter((m) => q === "" || fold(`${m.firstName} ${m.lastName} ${m.lastName} ${m.firstName} ${m.email}`).includes(q));
   const nameOf = (uid: string) => { const m = members.find((x) => x.uid === uid); return m ? name(m) : "?"; };
 
   return (
@@ -134,22 +135,21 @@ export default function MembersPage() {
       <label>{t("search")}
         <input type="search" value={search} placeholder={t("searchPlaceholder")} autoComplete="off" onChange={(e) => { setSearch(e.target.value); setSelected(null); setConfirm(null); }} />
       </label>
-      {suggestions.length > 0 && !chosen && (
-        <ul className="suggest" role="listbox" aria-label={t("search")}>
+      {chosen === null && (
+        <ul className="suggest members-list" aria-label={t("active")}>
           {suggestions.map((m) => (
             <li key={m.uid}>
-              <button type="button" role="option" aria-selected={false} onClick={() => { setSelected(m.uid); setNewRole(null); setConfirm(null); setSearch(name(m)); }}>
-                <strong>{name(m)}</strong> <span className="muted">{m.email} · {m.role ? tr(m.role) : ""}</span>
+              <button type="button" onClick={() => { setSelected(m.uid); setNewRole(null); setConfirm(null); }}>
+                <strong>{name(m)}</strong> <span className="muted">{m.role ? tr(m.role) : ""}</span>
               </button>
             </li>
           ))}
+          {suggestions.length === 0 && <li className="muted pad">{t("noMatch")}</li>}
         </ul>
       )}
-      {search.trim() !== "" && !chosen && suggestions.length === 0 && <p className="muted">{t("noMatch")}</p>}
-      {search.trim() === "" && <p className="muted">{t("searchHint")}</p>}
       {chosen && (
         <div className="card">
-          <div><strong>{name(chosen)}</strong><div className="muted">{chosen.email}</div></div>
+          <div className="actions"><div><strong>{name(chosen)}</strong><div className="muted">{chosen.email}</div></div><button className="btn ghost" onClick={() => { setSelected(null); setConfirm(null); setSearch(""); }}>{t("backToList")}</button></div>
           {canEdit(chosen) ? (
             <>
               <div className="actions">
