@@ -78,7 +78,7 @@ export default function ChipsPage() {
 
   return (
     <main className="wide narrow">
-      <BackLink href={`/school/${schoolId}`} />
+      <BackLink href={`/school/${schoolId}/administration`} />
       <h1>{t("title")}</h1>
       <p className="muted">{t("hint")}</p>
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}

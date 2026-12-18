@@ -54,7 +54,7 @@ export default function ChildrenReviewPage() {
 
   return (
     <main className="wide narrow">
-      <BackLink href={`/school/${schoolId}`} />
+      <BackLink href={`/school/${schoolId}/administration`} />
       <h1>{t("titleReview")}</h1>
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}
       {children.length === 0 && <p className="muted">{t("emptyReview")}</p>}

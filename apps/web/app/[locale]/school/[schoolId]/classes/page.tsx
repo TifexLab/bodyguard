@@ -71,7 +71,7 @@ export default function ClassesPage() {
 
   return (
     <main className="wide narrow">
-      <BackLink href={`/school/${schoolId}`} />
+      <BackLink href={`/school/${schoolId}/administration`} />
       <h1>{t("title")}</h1>
       {!manage && <p className="muted">{t("readOnly")}</p>}
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}

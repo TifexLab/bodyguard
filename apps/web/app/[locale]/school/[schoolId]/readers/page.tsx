@@ -72,7 +72,7 @@ export default function ReadersPage() {
 
   return (
     <main className="wide narrow">
-      <BackLink href={`/school/${schoolId}`} />
+      <BackLink href={`/school/${schoolId}/administration`} />
       <h1>{t("title")}</h1>
       <p className="muted">{t("hint")}</p>
       <p className="muted">{t("endpoint")}: <code>{endpoint()}</code></p>

@@ -111,7 +111,7 @@ export default function MembersPage() {
   return (
     <main className="wide narrow">
       <div className="members-top">
-        <BackLink href={`/school/${schoolId}`} />
+        <BackLink href={`/school/${schoolId}/administration`} />
         <input type="search" value={search} aria-label={t("search")} placeholder={t("searchPlaceholder")} autoComplete="off" onChange={(e) => { setSearch(e.target.value); setSelected(null); setConfirm(null); }} />
       </div>
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}

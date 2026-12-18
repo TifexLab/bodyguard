@@ -75,7 +75,7 @@ export default function PickupSettingsPage() {
   ];
   return (
     <main className="wide">
-      <BackLink href={`/school/${schoolId}`} />
+      <BackLink href={`/school/${schoolId}/administration`} />
       <h1>{t("title")}</h1>
       <p className="muted">{t("intro")}</p>
       <div className="list" role="radiogroup" aria-label={t("title")}>
