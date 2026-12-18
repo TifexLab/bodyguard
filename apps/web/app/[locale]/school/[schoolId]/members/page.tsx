@@ -110,11 +110,12 @@ export default function MembersPage() {
 
   return (
     <main className="wide narrow">
-      <BackLink href={`/school/${schoolId}`} />
-      <h1>{t("title")}</h1>
+      <div className="members-top">
+        <BackLink href={`/school/${schoolId}`} />
+        <input type="search" value={search} aria-label={t("search")} placeholder={t("searchPlaceholder")} autoComplete="off" onChange={(e) => { setSearch(e.target.value); setSelected(null); setConfirm(null); }} />
+      </div>
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}
-      <h2>{t("pending")} ({pending.length})</h2>
-      {pending.length === 0 && <p className="muted">{t("nonePending")}</p>}
+      {pending.length > 0 && <h2>{t("pending")} ({pending.length})</h2>}
       <div className="list">
         {pending.map((m) => (
           <div className="card" key={m.uid}>
@@ -131,16 +132,12 @@ export default function MembersPage() {
           </div>
         ))}
       </div>
-      <h2>{t("active")} ({active.length})</h2>
-      <label>{t("search")}
-        <input type="search" value={search} placeholder={t("searchPlaceholder")} autoComplete="off" onChange={(e) => { setSearch(e.target.value); setSelected(null); setConfirm(null); }} />
-      </label>
       {chosen === null && (
-        <ul className="suggest members-list" aria-label={t("active")}>
+        <ul className="members-list" aria-label={`${t("active")} (${active.length})`}>
           {suggestions.map((m) => (
             <li key={m.uid}>
               <button type="button" onClick={() => { setSelected(m.uid); setNewRole(null); setConfirm(null); }}>
-                <strong>{name(m)}</strong> <span className="muted">{m.role ? tr(m.role) : ""}</span>
+                <strong>{name(m) || t("unnamed")}</strong> <span className="muted">{m.role ? tr(m.role) : ""}</span>
               </button>
             </li>
           ))}

@@ -223,12 +223,13 @@ details.older > summary { cursor: pointer; min-height: 44px; display: flex; alig
 .row.away { opacity: .6; }
 .small { font-size: .8rem; }
 
-/* Members: search suggestions and inline confirmation */
-.suggest { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface-2); }
-.suggest li + li { border-top: 1px solid var(--line); }
-.suggest button { display: block; width: 100%; text-align: left; padding: 10px 12px; background: none; border: 0; color: var(--fg); font: inherit; cursor: pointer; overflow-wrap: anywhere; }
-.suggest button:hover, .suggest button:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); outline: none; }
+/* Members: search row, list and inline confirmation */
+.members-top { display: flex; align-items: center; gap: 12px; }
+.members-top input { flex: 1; min-width: 0; }
+.members-top .back { flex: none; }
+.members-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow-x: hidden; overflow-y: auto; max-height: 70vh; background: var(--surface-2); }
+.members-list li + li { border-top: 1px solid var(--line); }
+.members-list button { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; width: 100%; text-align: left; padding: 12px; background: none; border: 0; color: var(--fg); font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.members-list button:hover, .members-list button:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); outline: none; }
+.members-list .pad { padding: 12px; }
 .confirm { border: 1px solid #c0392b; border-radius: 10px; padding: 10px 12px; background: color-mix(in srgb, #c0392b 10%, transparent); }
-.members-list { max-height: 55vh; overflow-y: auto; }
-.members-list .pad { padding: 10px 12px; }
-.members-list button { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
