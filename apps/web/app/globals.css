@@ -252,3 +252,4 @@ details.older > summary { cursor: pointer; min-height: 44px; display: flex; alig
 .sw.on span { transform: translateX(22px); background: #fff; }
 .sw:disabled { opacity: .55; cursor: default; }
 .sw:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.chipstate { display: flex; align-items: center; gap: 10px; flex: none; }

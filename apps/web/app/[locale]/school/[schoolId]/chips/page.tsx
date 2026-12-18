@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
@@ -12,6 +12,7 @@ import { BackLink } from "@/components/BackLink";
 
 type Child = { id: string; name: string; className: string; chip: string | null };
 const LEADERSHIP = ["director", "deputy", "assistant"];
+const fold = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const errorKey = (e: unknown) => {
   const c = (e as { code?: string })?.code;
   return c === "functions/already-exists" ? "taken" : c === "functions/invalid-argument" ? "invalid" : c === "functions/permission-denied" ? "denied" : "generic";
@@ -23,11 +24,9 @@ export default function ChipsPage() {
   const { schoolId } = useParams<{ schoolId: string }>();
   const { user, me, denied } = useMember(schoolId);
   const [children, setChildren] = useState<Child[] | null>(null);
-  const [active, setActive] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState("");
-  const input = useRef<HTMLInputElement>(null);
 
   const staff = me !== null && (me.admin || LEADERSHIP.includes(me.role));
   const teacher = me !== null && me.role === "teacher";
@@ -44,8 +43,6 @@ export default function ChipsPage() {
     return onSnapshot(query(col, where("status", "==", "active"), where("classId", "in", me.classIds.slice(0, 30))), map, fail);
   }, [user, me, allowed, staff, schoolId]);
 
-  useEffect(() => { if (active) input.current?.focus(); }, [active]);
-
   async function onAssign(e: FormEvent<HTMLFormElement>, childId: string) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -54,11 +51,12 @@ export default function ChipsPage() {
     setBusy(true);
     try {
       await assignChip({ schoolId, childId, chip });
-      setActive(null);
       form.reset();
+      const box = form.closest("details");
+      if (box) box.open = false;
     } catch (err) {
       setError(errorKey(err));
-      input.current?.select();
+      form.querySelector("input")?.select();
     }
     setBusy(false);
   }
@@ -73,37 +71,35 @@ export default function ChipsPage() {
 
   if (denied || (me && !allowed)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
   if (!me || !children) return null;
-  const q = filter.trim().toLowerCase();
-  const shown = q ? children.filter((c) => `${c.name} ${c.className}`.toLowerCase().includes(q)) : children;
+  // "Contains" search over the child's name and class, without regard to case or diacritics.
+  const q = fold(filter.trim());
+  const shown = q ? children.filter((c) => fold(`${c.name} ${c.className}`).includes(q)) : children;
 
   return (
     <main className="wide narrow">
-      <BackLink href={`/school/${schoolId}/administration`} />
-      <h1>{t("title")}</h1>
-      <p className="muted">{t("hint")}</p>
+      <div className="members-top">
+        <BackLink href={`/school/${schoolId}/administration`} />
+        <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("search")} aria-label={t("search")} autoComplete="off" />
+      </div>
+      <details className="tip"><summary aria-label={t("info")}>i</summary><p className="muted">{t("hint")}</p></details>
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}
-      <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("search")} aria-label={t("search")} />
       {children.length === 0 && <p className="muted">{t("empty")}</p>}
+      {children.length > 0 && shown.length === 0 && <p className="muted">{t("noMatch")}</p>}
       <div className="list">
         {shown.map((c) => (
-          <div className="card" key={c.id}>
-            <div className="actions" style={{ justifyContent: "space-between" }}>
-              <strong>{c.name} <span className="muted">· {c.className}</span></strong>
-              <span className={c.chip ? "ok" : "muted"}>{c.chip ? t("assigned", { chip: c.chip }) : t("none")}</span>
-            </div>
-            {active === c.id ? (
-              <form className="actions" onSubmit={(e) => onAssign(e, c.id)}>
-                <input ref={input} name="chip" inputMode="numeric" autoComplete="off" placeholder={t("tapPlaceholder")} aria-label={t("tapPlaceholder")} required />
-                <button className="btn" disabled={busy}>{t("save")}</button>
-                <button type="button" className="btn ghost" onClick={() => { setActive(null); setError(null); }}>{t("cancel")}</button>
-              </form>
-            ) : (
+          <details className="acc" key={c.id} onToggle={(e) => { if (e.currentTarget.open) e.currentTarget.querySelector("input")?.focus(); else setError(null); }}>
+            <summary>
+              <span><strong>{c.name}</strong> <span className="muted">· {c.className}</span></span>
+              <span className="chipstate"><span className={c.chip ? "ok" : "muted"}>{c.chip ? t("assigned", { chip: c.chip }) : t("none")}</span><span className="arrow">›</span></span>
+            </summary>
+            <form className="acc-body" onSubmit={(e) => onAssign(e, c.id)}>
+              <input name="chip" inputMode="numeric" autoComplete="off" placeholder={t("tapPlaceholder")} aria-label={t("tapPlaceholder")} required />
               <div className="actions">
-                <button className="btn ghost" disabled={busy} onClick={() => { setError(null); setActive(c.id); }}>{c.chip ? t("change") : t("assign")}</button>
-                {c.chip && <button className="btn ghost danger" disabled={busy} onClick={() => onRemove(c)}>{t("remove")}</button>}
+                <button className="btn" disabled={busy}>{c.chip ? t("change") : t("assign")}</button>
+                {c.chip && <button type="button" className="btn ghost danger" disabled={busy} onClick={() => onRemove(c)}>{t("remove")}</button>}
               </div>
-            )}
-          </div>
+            </form>
+          </details>
         ))}
       </div>
     </main>

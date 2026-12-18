@@ -618,6 +618,8 @@
       "invalid": "Invalid chip number.",
       "denied": "You are not allowed to make this change.",
       "generic": "The action failed. Please try again."
-    }
+    },
+    "noMatch": "No child found.",
+    "info": "Information"
   }
 }

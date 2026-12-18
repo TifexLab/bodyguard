@@ -618,6 +618,8 @@
       "invalid": "Neplatné číslo čipu.",
       "denied": "Túto zmenu nemáte oprávnenie urobiť.",
       "generic": "Akcia sa nepodarila. Skúste to znova."
-    }
+    },
+    "noMatch": "Nenašlo sa žiadne dieťa.",
+    "info": "Informácie"
   }
 }
