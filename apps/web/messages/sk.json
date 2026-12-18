@@ -462,13 +462,13 @@
   },
   "Duty": {
     "start": "Spustiť službu",
-    "startHint": "Zapne zvuk upozornení a nenechá obrazovku zhasnúť. Pri novej žiadosti zazvoní zvon a kým čaká, každých 30 sekúnd zaznie ponorka.",
+    "startHint": "Zapne zvuk upozornení a nenechá obrazovku zhasnúť. Pri novej žiadosti zazvoní zvon a kým čaká, každých 30 sekúnd zaznie cinknutie triangla.",
     "on": "Služba beží: zvuk je zapnutý.",
     "muted": "Zvuk je stlmený.",
     "mute": "Stlmiť",
     "unmute": "Zapnúť zvuk",
     "testBell": "Vyskúšať zvon",
-    "testSonar": "Vyskúšať ponorku"
+    "testTing": "Vyskúšať cinknutie"
   },
   "Devices": {
     "title": "Triedne zariadenia",

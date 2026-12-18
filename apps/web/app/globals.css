@@ -184,3 +184,9 @@ details.older > summary { cursor: pointer; min-height: 44px; display: flex; alig
   .row .meta { font-size: 13px; }
   .row .btn { font-size: 16px; min-height: 48px; padding: 8px 14px; }
 }
+
+/* A waiting request is repeatedly announced (bell + ting): amber accent and a bell, so it stands out from finished rows */
+.row.alert { border-left-color: #f5b942; background: linear-gradient(90deg, rgba(245, 185, 66, .14), var(--surface) 55%); }
+.row .bell { display: inline-block; margin-right: .4em; font-size: .85em; transform-origin: 50% 0; animation: bell-ring 3s ease-in-out infinite; }
+@keyframes bell-ring { 0%, 70%, 100% { transform: rotate(0); } 74% { transform: rotate(14deg); } 78% { transform: rotate(-12deg); } 82% { transform: rotate(8deg); } 86% { transform: rotate(-5deg); } 90% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .row .bell { animation: none; } }

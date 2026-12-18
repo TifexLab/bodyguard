@@ -462,13 +462,13 @@
   },
   "Duty": {
     "start": "Start duty",
-    "startHint": "Turns on alert sounds and keeps the screen awake. A bell rings on a new request, and while it waits a sonar ping sounds every 30 seconds.",
+    "startHint": "Turns on alert sounds and keeps the screen awake. A bell rings on a new request, and while it waits a triangle ting sounds every 30 seconds.",
     "on": "On duty: sound is on.",
     "muted": "Sound is muted.",
     "mute": "Mute",
     "unmute": "Unmute",
     "testBell": "Test bell",
-    "testSonar": "Test sonar"
+    "testTing": "Test ting"
   },
   "Devices": {
     "title": "Class devices",

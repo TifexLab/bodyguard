@@ -20,7 +20,7 @@ export function DutyBar({ sound }: { sound: AlertSound }) {
       <div className="actions">
         <button className="btn ghost" onClick={() => sound.setMuted(!sound.muted)}>{sound.muted ? t("unmute") : t("mute")}</button>
         <button className="btn ghost" onClick={sound.testBell} aria-label={t("testBell")} title={t("testBell")}>🔔</button>
-        <button className="btn ghost" onClick={sound.testSonar} aria-label={t("testSonar")} title={t("testSonar")}>〰️</button>
+        <button className="btn ghost" onClick={sound.testTing} aria-label={t("testTing")} title={t("testTing")}>🔺</button>
       </div>
     </div>
   );

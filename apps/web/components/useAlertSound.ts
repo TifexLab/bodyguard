@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/** A reminder (sonar ping) sounds this often while requests are still waiting. */
+/** A reminder (triangle ting) sounds this often while requests are still waiting. */
 export const REMIND_MS = 30_000;
 const MUTE_KEY = "bg.alertMuted";
 
@@ -28,32 +28,27 @@ export function playBell(ctx: Ctx) {
   }
 }
 
-/** Submarine sonar ping with a soft echo. */
-function playSonar(ctx: Ctx) {
+/** Triangle "ting": a few inharmonic partials with different decays (warm variant, base 1900 Hz). Synthesised, no audio files. */
+function playTing(ctx: Ctx) {
   const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  const delay = ctx.createDelay(1);
-  const feedback = ctx.createGain();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(1350, now);
-  osc.frequency.exponentialRampToValueAtTime(1180, now + 0.35);
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(0.4, now + 0.012);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
-  delay.delayTime.value = 0.5;
-  feedback.gain.value = 0.35;
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  gain.connect(delay);
-  delay.connect(feedback).connect(delay);
-  delay.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 1.6);
+  // [frequency ratio, level, decay scale]
+  const partials: [number, number, number][] = [[1, 1, 1], [2.4, 0.55, 0.6], [4.16, 0.4, 0.4], [6.8, 0.25, 0.25], [9.6, 0.12, 0.15]];
+  for (const [ratio, level, decay] of partials) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = 1900 * ratio;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.34 * level, now + 0.002);
+    gain.gain.setTargetAtTime(0, now + 0.002, 0.55 * decay + 0.04);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 2.4);
+  }
 }
 
 /**
- * Sound alerts for a screen that stays open (class tablet, gate): a bell when a new request appears and a sonar ping
+ * Sound alerts for a screen that stays open (class tablet, gate): a bell when a new request appears and a triangle ting
  * every 30 s as a reminder while requests are still waiting. Browsers allow sound only after a tap, so the screen
  * shows a "start duty" button first (`arm`). Also keeps the display awake while on duty.
  */
@@ -76,10 +71,10 @@ export function useAlertSound(pendingIds: string[]) {
     }
   }, []);
 
-  const play = useCallback((kind: "bell" | "sonar") => {
+  const play = useCallback((kind: "bell" | "ting") => {
     const ctx = ctxRef.current;
     if (!ctx) return;
-    void ctx.resume().then(() => (kind === "bell" ? playBell(ctx) : playSonar(ctx))).catch(() => undefined);
+    void ctx.resume().then(() => (kind === "bell" ? playBell(ctx) : playTing(ctx))).catch(() => undefined);
     lastSound.current = Date.now();
   }, []);
 
@@ -121,11 +116,11 @@ export function useAlertSound(pendingIds: string[]) {
     }
   }, [key, armed, muted, play]);
 
-  // Reminder: sonar every 30 s while something is still waiting.
+  // Reminder: ting every 30 s while something is still waiting.
   useEffect(() => {
     if (!armed) return;
     const t = setInterval(() => {
-      if (!muted && pending.current.length > 0 && Date.now() - lastSound.current >= REMIND_MS) play("sonar");
+      if (!muted && pending.current.length > 0 && Date.now() - lastSound.current >= REMIND_MS) play("ting");
     }, 2000);
     return () => clearInterval(t);
   }, [armed, muted, play]);
@@ -154,7 +149,7 @@ export function useAlertSound(pendingIds: string[]) {
     return () => { document.title = base; };
   }, [pendingIds.length]);
 
-  return { armed, muted, arm, setMuted, testBell: () => play("bell"), testSonar: () => play("sonar") };
+  return { armed, muted, arm, setMuted, testBell: () => play("bell"), testTing: () => play("ting") };
 }
 
 export type AlertSound = ReturnType<typeof useAlertSound>;
