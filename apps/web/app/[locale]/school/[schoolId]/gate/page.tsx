@@ -70,6 +70,7 @@ export default function GatePage() {
   if (!me || !reqs) return null;
   const stale = (r: Req) => r.advance && !r.arrived && r.advExpMs > 0 && r.advExpMs < now; // the parent did not arrive in time
   const live = reqs.filter((r) => !stale(r));
+  const colors = mode !== "off"; // colour coding only where the school allows advance pickup
   // Colour = what the gatekeeper may do. Grey: still in the class. Green: the parent is verified by QR. Orange: the parent is at the gate
   // (or showing the QR) and must still be verified. Red: requested in advance, the parent has not arrived.
   const tone = (r: Req): Tone => r.status !== "sent_to_locker" ? "grey"
@@ -88,13 +89,13 @@ export default function GatePage() {
   const time = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
   const Row = ({ r }: { r: Req }) => {
     const tn = tone(r);
-    const d = detail(r);
+    const d = colors ? detail(r) : null;
     return (
-      <div className={`row tone-${tn}`}>
+      <div className={colors ? `row tone-${tn}` : r.status === "sent_to_locker" ? "row" : "row dim"}>
         <span className="name">{r.childName}</span>
         <span className="cls">{r.className}</span>
         <button className={tn === "green" ? "btn" : "btn ghost"} disabled={needsQr(r)} onClick={() => hand(r.id)}>{t("handover")}</button>
-        <span className="meta"><strong className={`tag tag-${tn}`}>{t(`tone.${tn}`)}</strong>{d ? <> · {t(d)}</> : null} · {t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)}</span>
+        <span className="meta">{colors && <><strong className={`tag tag-${tn}`}>{t(`tone.${tn}`)}</strong> · </>}{d ? <>{t(d)} · </> : null}{t("pickedBy", { who: tr(r.relation), name: r.requesterName })} · {time(r.scannedMs)}</span>
       </div>
     );
   };
@@ -108,9 +109,9 @@ export default function GatePage() {
         </form>
       </div>
       {notice && <p role={notice.kind === "err" ? "alert" : "status"} className={notice.kind === "err" ? "err" : "ok"}>{notice.text}</p>}
-      <div className="legend" aria-label={t("legend")}>
+      {colors && <div className="legend" aria-label={t("legend")}>
         {(["green", "orange", "red", "grey"] as Tone[]).map((k) => <span key={k}><i className={`dot dot-${k}`} aria-hidden="true" />{t(`tone.${k}`)}</span>)}
-      </div>
+      </div>}
       <div className="actions">
         <button className={tab === "active" ? "btn" : "btn ghost"} onClick={() => setTab("active")}>{t("tabActive")} ({reqs.length})</button>
         <button className={tab === "passed" ? "btn" : "btn ghost"} onClick={() => setTab("passed")}>{t("tabPassed")} ({passed.length})</button>
@@ -120,7 +121,7 @@ export default function GatePage() {
           {passed.length === 0 && <p className="muted">{t("emptyPassed")}</p>}
           <div className="rows">
             {passed.map((r) => (
-              <div className="row tone-green" key={r.id}>
+              <div className={colors ? "row tone-green" : "row"} key={r.id}>
                 <span className="name">{r.childName}</span>
                 <span className="cls">{r.className}</span>
                 {r.received ? <span className="ok">{t("received")}</span> : <button className="btn ghost" onClick={() => takeBack(r)}>{t("returnToGate")}</button>}
