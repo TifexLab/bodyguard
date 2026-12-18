@@ -114,7 +114,7 @@ export default function GatePage() {
         <form onSubmit={onScan} className="scan">
           <input ref={input} name="code" autoComplete="off" aria-label={t("scanLabel")} placeholder={t("scanPlaceholder")} />
         </form>
-        <button className="btn" onClick={() => { setNotice(null); setCamera(true); }}>📷 {t("scanCamera")}</button>
+        <button className="btn icon" aria-label={t("scanCamera")} title={t("scanCamera")} onClick={() => { setNotice(null); setCamera(true); }}>📷</button>
       </div>
       {camera && <QrCameraScanner onCode={(code) => { setCamera(false); void submit(code); }} onClose={() => setCamera(false)} />}
       {notice && <p role={notice.kind === "err" ? "alert" : "status"} className={notice.kind === "err" ? "err" : "ok"}>{notice.text}</p>}

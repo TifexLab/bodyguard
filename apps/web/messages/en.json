@@ -360,7 +360,10 @@
     "cameraTitle": "Point the camera at the parent’s QR code",
     "cameraClose": "Close",
     "cameraDenied": "Camera access is blocked. Allow it in the browser settings and try again.",
-    "cameraNone": "No camera is available on this device."
+    "cameraNone": "No camera is available on this device.",
+    "cameraFront": "Front",
+    "cameraBack": "Back",
+    "cameraWhich": "Which camera"
   },
   "Reader": {
     "back": "Back",
