@@ -118,7 +118,15 @@
     "role": "Rola",
     "removeFromSchool": "Odstrániť zo školy",
     "removeFromFamily": "Odobrať z rodiny: {family}",
-    "confirmRemove": "Naozaj odstrániť {name} zo školy? Zmaže sa jeho členstvo a údaje, ktoré patria len jemu."
+    "confirmRemove": "Naozaj odstrániť {name} zo školy? Zmaže sa jeho členstvo a údaje, ktoré patria len jemu.",
+    "search": "Vyhľadať člena",
+    "searchPlaceholder": "Meno, priezvisko alebo e-mail",
+    "searchHint": "Začnite písať meno, zobrazia sa návrhy. Po výbere sa objavia možnosti.",
+    "noMatch": "Nenašiel sa žiadny člen.",
+    "changeRole": "Zmeniť rolu",
+    "confirmRemoveFamily": "Naozaj odobrať {name} z rodiny: {family}? Stratí prístup k deťom tejto rodiny.",
+    "confirmYes": "Áno, odstrániť",
+    "confirmNo": "Zrušiť"
   },
   "Classes": {
     "title": "Triedy",

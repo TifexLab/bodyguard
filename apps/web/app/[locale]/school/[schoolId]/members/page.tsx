@@ -11,6 +11,7 @@ import { useIsAdmin } from "@/components/useIsAdmin";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
 
+const fold = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 type Family = { id: string; guardianIds: string[]; memberIds: string[] };
 type Member = { uid: string; firstName: string; lastName: string; email: string; status: string; role?: string };
 const ROLES = ["parent", "teacher", "assistant", "deputy", "gate"] as const;
@@ -30,6 +31,10 @@ export default function MembersPage() {
   const [roles, setRoles] = useState<Record<string, string>>({});
   const [families, setFamilies] = useState<Family[]>([]);
   const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [newRole, setNewRole] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<{ kind: "school" | "family"; uid: string; familyId?: string } | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -82,9 +87,13 @@ export default function MembersPage() {
     setBusy(false);
   }
 
-  async function remove(m: Member) {
-    if (!window.confirm(t("confirmRemove", { name: name(m) }))) return;
-    await guarded(() => removeMember({ schoolId, uid: m.uid }));
+  // Every removal asks for confirmation inside the page first; nothing runs on the first click.
+  async function runConfirmed() {
+    if (!confirm) return;
+    const c = confirm;
+    await guarded(() => (c.kind === "school" ? removeMember({ schoolId, uid: c.uid }) : removeFamilyMember({ schoolId, familyId: c.familyId!, uid: c.uid })));
+    setConfirm(null);
+    if (c.kind === "school") setSelected(null);
   }
 
   if (denied) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
@@ -92,6 +101,10 @@ export default function MembersPage() {
   const pending = members.filter((m) => m.status === "pending");
   const active = members.filter((m) => m.status === "active");
   const name = (m: Member) => `${m.firstName} ${m.lastName}`.trim() || m.email;
+  const canEdit = (m: Member) => m.uid !== user?.uid && m.role !== "classroom" && (m.role !== "director" || admin);
+  const chosen = selected ? active.find((m) => m.uid === selected) ?? null : null;
+  const q = fold(search.trim());
+  const suggestions = q === "" ? [] : active.filter((m) => fold(`${m.firstName} ${m.lastName} ${m.lastName} ${m.firstName} ${m.email}`).includes(q)).slice(0, 8);
   const nameOf = (uid: string) => { const m = members.find((x) => x.uid === uid); return m ? name(m) : "?"; };
 
   return (
@@ -118,32 +131,58 @@ export default function MembersPage() {
         ))}
       </div>
       <h2>{t("active")} ({active.length})</h2>
-      <div className="list">
-        {active.map((m) => (
-          <div className="card" key={m.uid}>
-            <div><strong>{name(m)}</strong><div className="muted">{m.email}</div></div>
-            {m.uid === user?.uid || m.role === "classroom" || (m.role === "director" && !admin) ? (
-              <span className="muted">{m.role ? tr(m.role) : ""}</span>
-            ) : (
-              <label>{t("role")}
-                <select value={m.role} onChange={(e) => change(m.uid, e.target.value)}>
-                  {roleList.map((r) => <option key={r} value={r}>{tr(r)}</option>)}
-                </select>
-              </label>
-            )}
-            {m.uid !== user?.uid && (m.role !== "director" || admin) && (
+      <label>{t("search")}
+        <input type="search" value={search} placeholder={t("searchPlaceholder")} autoComplete="off" onChange={(e) => { setSearch(e.target.value); setSelected(null); setConfirm(null); }} />
+      </label>
+      {suggestions.length > 0 && !chosen && (
+        <ul className="suggest" role="listbox" aria-label={t("search")}>
+          {suggestions.map((m) => (
+            <li key={m.uid}>
+              <button type="button" role="option" aria-selected={false} onClick={() => { setSelected(m.uid); setNewRole(null); setConfirm(null); setSearch(name(m)); }}>
+                <strong>{name(m)}</strong> <span className="muted">{m.email} · {m.role ? tr(m.role) : ""}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {search.trim() !== "" && !chosen && suggestions.length === 0 && <p className="muted">{t("noMatch")}</p>}
+      {search.trim() === "" && <p className="muted">{t("searchHint")}</p>}
+      {chosen && (
+        <div className="card">
+          <div><strong>{name(chosen)}</strong><div className="muted">{chosen.email}</div></div>
+          {canEdit(chosen) ? (
+            <>
               <div className="actions">
-                {families.filter((f) => f.guardianIds.includes(m.uid) || f.memberIds.includes(m.uid)).map((f) => (
-                  <button key={f.id} className="btn ghost" disabled={busy} onClick={() => guarded(() => removeFamilyMember({ schoolId, familyId: f.id, uid: m.uid }))}>
+                <label>{t("role")}
+                  <select value={newRole ?? chosen.role} onChange={(e) => setNewRole(e.target.value)}>
+                    {roleList.map((r) => <option key={r} value={r}>{tr(r)}</option>)}
+                  </select>
+                </label>
+                <button className="btn" disabled={busy || newRole === null || newRole === chosen.role} onClick={() => { void change(chosen.uid, newRole!); setNewRole(null); }}>{t("changeRole")}</button>
+              </div>
+              <div className="actions">
+                {families.filter((f) => f.guardianIds.includes(chosen.uid) || f.memberIds.includes(chosen.uid)).map((f) => (
+                  <button key={f.id} className="btn ghost" disabled={busy} onClick={() => setConfirm({ kind: "family", uid: chosen.uid, familyId: f.id })}>
                     {t("removeFromFamily", { family: nameOf(f.guardianIds[0] ?? "") })}
                   </button>
                 ))}
-                <button className="btn ghost danger" disabled={busy} onClick={() => remove(m)}>{t("removeFromSchool")}</button>
+                <button className="btn ghost danger" disabled={busy} onClick={() => setConfirm({ kind: "school", uid: chosen.uid })}>{t("removeFromSchool")}</button>
               </div>
-            )}
-          </div>
-        ))}
-      </div>
+              {confirm && confirm.uid === chosen.uid && (
+                <div className="confirm" role="alertdialog" aria-live="assertive">
+                  <p>{confirm.kind === "school" ? t("confirmRemove", { name: name(chosen) }) : t("confirmRemoveFamily", { name: name(chosen), family: nameOf(families.find((f) => f.id === confirm.familyId)?.guardianIds[0] ?? "") })}</p>
+                  <div className="actions">
+                    <button className="btn danger" disabled={busy} onClick={() => void runConfirmed()}>{t("confirmYes")}</button>
+                    <button className="btn ghost" disabled={busy} onClick={() => setConfirm(null)}>{t("confirmNo")}</button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <span className="muted">{chosen.role ? tr(chosen.role) : ""}</span>
+          )}
+        </div>
+      )}
     </main>
   );
 }
