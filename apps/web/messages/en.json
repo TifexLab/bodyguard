@@ -594,7 +594,8 @@
     "presenceHint": "The first chip tap in the class marks the child as present. A parent can request only a child that is in the collection class. The mark lasts until midnight or until the gate hands the child over.",
     "from": "Pickup from a set time",
     "fromHint": "Before this time a parent cannot request a child. Useful when requests arrive during after-school clubs, while the child is not yet in the ŠKD.",
-    "fromTime": "From"
+    "fromTime": "From",
+    "minutesHint": "How long a prepared pickup stays valid while the parent is on the way. After that the request cancels itself. Applies only when advance pickup is on."
   },
   "Chips": {
     "title": "Children's chips",

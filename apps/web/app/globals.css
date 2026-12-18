@@ -235,3 +235,20 @@ details.older > summary { cursor: pointer; min-height: 44px; display: flex; alig
 .confirm { border: 1px solid #c0392b; border-radius: 10px; padding: 10px 12px; background: color-mix(in srgb, #c0392b 10%, transparent); }
 
 .acc-body { padding: 0 14px 14px; display: grid; gap: 12px; }
+
+/* Settings as a list: name (tap for the description) on the left, switch on the right */
+.settings-list { display: grid; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); overflow: hidden; }
+.setting + .setting { border-top: 1px solid var(--line); }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 14px; min-height: 56px; }
+.setting-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; background: none; border: 0; color: var(--fg); font: inherit; font-weight: 600; padding: 10px 0; cursor: pointer; overflow-wrap: anywhere; }
+.setting-name .arrow { color: var(--fg-dim); transition: transform .15s; }
+.setting-name[aria-expanded="true"] .arrow { transform: rotate(90deg); }
+.setting-ctl { display: flex; align-items: center; gap: 10px; flex: none; }
+.setting-ctl select, .setting-ctl input[type="time"] { width: auto; min-height: 40px; padding: 6px 10px; }
+.setting-hint { margin: 0; padding: 0 14px 12px; }
+.sw { position: relative; width: 52px; height: 30px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; padding: 0; flex: none; transition: background .15s; }
+.sw span { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--fg-dim); transition: transform .15s, background .15s; }
+.sw.on { background: var(--accent); border-color: var(--accent); }
+.sw.on span { transform: translateX(22px); background: #fff; }
+.sw:disabled { opacity: .55; cursor: default; }
+.sw:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { doc, getDoc } from "firebase/firestore";
@@ -22,6 +22,7 @@ export default function PickupSettingsPage() {
   const [mode, setMode] = useState<Mode>("off");
   const [minutes, setMinutes] = useState(30);
   const [presence, setPresence] = useState(false);
+  const [openRow, setOpenRow] = useState<string | null>(null);
   const [fromOn, setFromOn] = useState(false);
   const [fromTime, setFromTime] = useState("14:30");
   const [loaded, setLoaded] = useState(false);
@@ -68,49 +69,43 @@ export default function PickupSettingsPage() {
 
   if (denied || (me && !allowed)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
   if (!me || !loaded) return null;
-  const options: { id: Mode; label: string; hint: string }[] = [
-    { id: "off", label: t("off"), hint: t("offHint") },
-    { id: "gate", label: t("gate"), hint: t("gateHint") },
-    { id: "qr", label: t("qr"), hint: t("qrHint") },
+  const modeToggle = (id: Mode) => ({ on: mode === id, set: (on: boolean) => pick(on ? id : "off"), disabled: id === "off" && mode === "off" });
+  const rows: { id: string; label: string; hint: string; toggle?: { on: boolean; set: (on: boolean) => void; disabled?: boolean }; extra?: ReactNode }[] = [
+    { id: "off", label: t("off"), hint: t("offHint"), toggle: modeToggle("off") },
+    { id: "gate", label: t("gate"), hint: t("gateHint"), toggle: modeToggle("gate") },
+    { id: "qr", label: t("qr"), hint: t("qrHint"), toggle: modeToggle("qr") },
+    { id: "presence", label: t("presence"), hint: t("presenceHint"), toggle: { on: presence, set: (on) => void togglePresence(on) } },
+    { id: "minutes", label: t("minutes"), hint: t("minutesHint"), extra: (
+      <select aria-label={t("minutes")} disabled={mode === "off"} value={minutes} onChange={(e) => pickMinutes(Number(e.target.value))}>
+        {MINUTES.map((n) => <option key={n} value={n}>{t("minutesValue", { n })}</option>)}
+      </select>
+    ) },
+    { id: "from", label: t("from"), hint: t("fromHint"), toggle: { on: fromOn, set: (on) => void saveFrom(on, fromTime) }, extra: fromOn ? (
+      <input type="time" aria-label={t("fromTime")} value={fromTime} onChange={(e) => void saveFrom(true, e.target.value)} />
+    ) : null },
   ];
   return (
-    <main className="wide">
+    <main className="wide narrow">
       <BackLink href={`/school/${schoolId}/administration`} />
       <h1>{t("title")}</h1>
       <p className="muted">{t("intro")}</p>
-      <div className="list" role="radiogroup" aria-label={t("title")}>
-        {options.map((o) => (
-          <label key={o.id} className={`pick${mode === o.id ? " on" : ""}`} style={{ alignItems: "flex-start" }}>
-            <input type="radio" name="mode" checked={mode === o.id} onChange={() => pick(o.id)} />
-            <span><strong>{o.label}</strong><br /><span className="muted">{o.hint}</span></span>
-          </label>
+      <div className="settings-list">
+        {rows.map((r) => (
+          <div className="setting" key={r.id}>
+            <div className="setting-row">
+              <button type="button" className="setting-name" aria-expanded={openRow === r.id} onClick={() => setOpenRow(openRow === r.id ? null : r.id)}>
+                {r.label}<span className="arrow" aria-hidden="true">›</span>
+              </button>
+              <span className="setting-ctl">
+                {r.extra}
+                {r.toggle && (
+                  <button type="button" role="switch" aria-checked={r.toggle.on} aria-label={r.label} className={`sw${r.toggle.on ? " on" : ""}`} disabled={r.toggle.disabled} onClick={() => r.toggle!.set(!r.toggle!.on)}><span /></button>
+                )}
+              </span>
+            </div>
+            {openRow === r.id && <p className="muted setting-hint">{r.hint}</p>}
+          </div>
         ))}
-      </div>
-      {mode !== "off" && (
-        <div className="card">
-          <label>{t("minutes")}
-            <select value={minutes} onChange={(e) => pickMinutes(Number(e.target.value))}>
-              {MINUTES.map((n) => <option key={n} value={n}>{t("minutesValue", { n })}</option>)}
-            </select>
-          </label>
-        </div>
-      )}
-      <div className="card">
-        <label className="pick" style={{ alignItems: "flex-start" }}>
-          <input type="checkbox" checked={presence} onChange={(e) => void togglePresence(e.target.checked)} />
-          <span><strong>{t("presence")}</strong><br /><span className="muted">{t("presenceHint")}</span></span>
-        </label>
-      </div>
-      <div className="card">
-        <label className="pick" style={{ alignItems: "flex-start" }}>
-          <input type="checkbox" checked={fromOn} onChange={(e) => void saveFrom(e.target.checked, fromTime)} />
-          <span><strong>{t("from")}</strong><br /><span className="muted">{t("fromHint")}</span></span>
-        </label>
-        {fromOn && (
-          <label>{t("fromTime")}
-            <input type="time" value={fromTime} onChange={(e) => void saveFrom(true, e.target.value)} />
-          </label>
-        )}
       </div>
       {state === "saved" && <p role="status" className="ok">{t("saved")}</p>}
       {state === "error" && <p role="alert" className="err">{t("error")}</p>}

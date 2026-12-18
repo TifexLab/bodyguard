@@ -594,7 +594,8 @@
     "presenceHint": "Prvé priloženie čipu v triede označí dieťa ako prítomné. Rodič môže vyžiadať len dieťa, ktoré je v zbernej triede. Označenie platí do polnoci alebo do odovzdania na vrátnici.",
     "from": "Vyzdvihnutie od určitej hodiny",
     "fromHint": "Pred touto hodinou rodič nemôže vyžiadať dieťa. Hodí sa, keď žiadosti chodia už počas krúžkov a dieťa ešte nie je v ŠKD.",
-    "fromTime": "Od hodiny"
+    "fromTime": "Od hodiny",
+    "minutesHint": "Ako dlho platí pripravené vyzdvihnutie, kým rodič nepríde. Potom sa žiadosť sama zruší. Platí len pri zapnutom predstihovom vyzdvihnutí."
   },
   "Chips": {
     "title": "Čipy detí",
