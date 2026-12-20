@@ -26,6 +26,12 @@ export const addChild = onCall(async (req) => {
   if (mine.docs.filter((d) => d.data().status !== "rejected").length >= MAX_CHILDREN_PER_PARENT) {
     throw new HttpsError("resource-exhausted", "Too many children.");
   }
+  // The same child twice (a double tap on the add button) is never intended: same name and class among this parent's children.
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  if (mine.docs.some((d) => d.data().status !== "rejected" && d.data().classId === classId
+    && same(String(d.data().firstName ?? ""), firstName) && same(String(d.data().lastName ?? ""), lastName))) {
+    throw new HttpsError("already-exists", "This child is already added.");
+  }
   const ref = db.collection(`schools/${schoolId}/children`).doc();
   const batch = db.batch();
   batch.set(ref, {

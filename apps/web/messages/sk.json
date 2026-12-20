@@ -175,7 +175,8 @@
       "invalid": "Vyplňte meno, priezvisko a triedu.",
       "limit": "Dosiahli ste maximálny počet detí.",
       "generic": "Akcia sa nepodarila. Skúste to znova.",
-      "own": "Vlastné dieťa nemôžete schváliť."
+      "own": "Vlastné dieťa nemôžete schváliť.",
+      "duplicate": "Toto dieťa už máte pridané."
     },
     "ownChild": "Vlastné dieťa schváli niekto iný.",
     "noSchool": "Nie ste členom žiadnej školy. Najprv sa pripojte ku škole kódom.",

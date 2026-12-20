@@ -364,6 +364,8 @@ describe("children", () => {
     expect(await code(call("addChild", { schoolId, firstName: "Ema", lastName: "Nová", classId: "missing" }))).toBe("functions/not-found");
     const r = await call<{ childId: string }>("addChild", { schoolId, firstName: "Ema", lastName: "Nová", classId: classA });
     expect((await adminDb().doc(`schools/${schoolId}/children/${r.childId}`).get()).data()).toMatchObject({ status: "pending", addedBy: parentUid, classId: classA, className: "1A" });
+    // the same child again (a double tap on the add button) is refused, also with other letter case
+    expect(await code(call("addChild", { schoolId, firstName: "ema", lastName: "NOVÁ", classId: classA }))).toBe("functions/already-exists");
   });
 
   it("the class teacher or leadership approves; another class's teacher and the parent cannot", async () => {

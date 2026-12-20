@@ -19,6 +19,7 @@ export function MyChildren({ schoolId, schoolName }: { schoolId: string; schoolN
   const children = useMyChildren(schoolId, user?.uid, !!me);
   const [classes, setClasses] = useState<Klass[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!me) return;
@@ -28,15 +29,19 @@ export function MyChildren({ schoolId, schoolName }: { schoolId: string; schoolN
 
   async function onAdd(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;  // a double tap must not add the child twice
     const form = e.currentTarget;
     const f = new FormData(form);
     setError(null);
+    setBusy(true);
     try {
       await addChild({ schoolId, firstName: String(f.get("firstName")), lastName: String(f.get("lastName")), classId: String(f.get("classId")) });
       form.reset();
     } catch (err) {
       const c = (err as { code?: string }).code;
-      setError(c === "functions/invalid-argument" ? "invalid" : c === "functions/resource-exhausted" ? "limit" : "generic");
+      setError(c === "functions/invalid-argument" ? "invalid" : c === "functions/resource-exhausted" ? "limit" : c === "functions/already-exists" ? "duplicate" : "generic");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -69,7 +74,7 @@ export function MyChildren({ schoolId, schoolName }: { schoolId: string; schoolN
               {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </label>
-          <button className="btn">{t("add")}</button>
+          <button className="btn" disabled={busy}>{t("add")}</button>
           <p className="muted">{t("approvalNote")}</p>
         </form>
       </details>

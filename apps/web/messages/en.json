@@ -175,7 +175,8 @@
       "invalid": "Enter first name, last name and class.",
       "limit": "You reached the maximum number of children.",
       "generic": "The action failed. Try again.",
-      "own": "You cannot approve your own child."
+      "own": "You cannot approve your own child.",
+      "duplicate": "You have already added this child."
     },
     "ownChild": "Someone else approves your own child.",
     "noSchool": "You are not a member of any school. Join a school with a code first.",
