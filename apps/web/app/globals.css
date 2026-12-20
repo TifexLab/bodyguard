@@ -258,3 +258,5 @@ details.older > summary { cursor: pointer; min-height: 44px; display: flex; alig
 .chipstate { display: flex; align-items: center; gap: 10px; flex: none; }
 h1.inline { margin: 0; font-size: 1.15rem; }
 .members-top h1.inline { flex: 1; min-width: 0; }
+
+.danger-link { color: #c0392b; cursor: pointer; font-size: 14px; }

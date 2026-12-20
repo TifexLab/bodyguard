@@ -9,6 +9,7 @@ import { useMember } from "./useMember";
 import { useMyChildren } from "./useMyChildren";
 import { FamilyPanel } from "./FamilyPanel";
 import { FamilyJoin } from "./FamilyJoin";
+import { DeleteChild } from "./DeleteChild";
 
 type Klass = { id: string; name: string };
 
@@ -60,6 +61,7 @@ export function MyChildren({ schoolId, schoolName }: { schoolId: string; schoolN
               <span className="muted">{c.className}</span>
             </div>
             <span className="muted">{t(`status.${c.status}`)}</span>
+            <DeleteChild schoolId={schoolId} uid={user!.uid} child={c} />
           </div>
         ))}
       </div>

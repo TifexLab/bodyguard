@@ -10,7 +10,7 @@ export const ping = onCall(() => ({ ok: true, time: new Date().toISOString() }))
 export { createSchool, regenerateJoinCode, claimInvites } from "./schools";
 export { requestJoin, reviewMember, changeMemberRole } from "./members";
 export { createClass, renameClass, assignTeacher } from "./classes";
-export { addChild, reviewChild } from "./children";
+export { addChild, reviewChild, deleteChild } from "./children";
 export { setPresence } from "./presence";
 export { createPickup, cancelPickup, scanPickup, markSentToLocker, returnToClass, returnToGate, confirmHandover, confirmReceived } from "./pickup";
 export { createFamilyCode, revokeFamilyCode, claimFamilyCode, reviewFamilyRequest, removeFamilyMember } from "./family";

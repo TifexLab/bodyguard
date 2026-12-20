@@ -181,7 +181,19 @@
     "ownChild": "Someone else approves your own child.",
     "noSchool": "You are not a member of any school. Join a school with a code first.",
     "addAnother": "Add a child",
-    "pendingChildren": "Children waiting for approval"
+    "pendingChildren": "Children waiting for approval",
+    "delete": {
+      "open": "Delete child",
+      "warning": "Permanently delete {name}?",
+      "what": "All data of the child is deleted: name, chip number, pickup history and the links to you and the other family members. You would have to add the child again and have it approved. This cannot be undone.",
+      "typeName": "To confirm, type the child's name: {name}",
+      "confirm": "Delete permanently",
+      "errors": {
+        "mismatch": "The typed name does not match the child's name.",
+        "denied": "Only a guardian can delete the child.",
+        "generic": "The action failed. Please try again."
+      }
+    }
   },
   "AdminHome": {
     "title": "Schools",

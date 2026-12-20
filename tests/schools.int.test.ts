@@ -1302,3 +1302,71 @@ describe("chips (RFID tap on the reader)", () => {
     expect(await msg(call("announcePickup", { schoolId, childIds: [miaId2] }))).toBe("ok");
   });
 });
+
+describe("deleting a child", () => {
+  let schoolId = "", classA = "", miaId = "", tomId = "", familyId = "";
+  const exists = async (path: string) => (await adminDb().doc(path).get()).exists;
+
+  beforeAll(async () => {
+    await login("root@example.com");
+    const r = await call<{ schoolId: string; joinCode: string }>("createSchool", { name: "ZŠ Mazanie", directorEmail: "dc.dir@example.com" });
+    schoolId = r.schoolId;
+    await signOut(auth);
+    await signUp("dc.dir@example.com", { verified: true });
+    await call("claimInvites");
+    classA = (await call<{ classId: string }>("createClass", { schoolId, name: "2A" })).classId;
+    const uids: Record<string, string> = {};
+    for (const e of ["dc.parent@example.com", "dc.other@example.com"]) {
+      await signOut(auth);
+      uids[e] = await signUp(e, { verified: true });
+      await adminDb().doc(`users/${uids[e]}`).set({ relation: "mother" }, { merge: true });
+      await call("requestJoin", { code: r.joinCode });
+    }
+    await login("dc.dir@example.com");
+    for (const e of Object.keys(uids)) await call("reviewMember", { schoolId, uid: uids[e], decision: "approve", role: "parent" });
+    await login("dc.parent@example.com");
+    miaId = (await call<{ childId: string }>("addChild", { schoolId, firstName: "Mia", lastName: "Mazaná", classId: classA })).childId;
+    tomId = (await call<{ childId: string }>("addChild", { schoolId, firstName: "Tom", lastName: "Mazaný", classId: classA })).childId;
+    await login("dc.dir@example.com");
+    for (const id of [miaId, tomId]) await call("reviewChild", { schoolId, childId: id, decision: "approve" });
+    familyId = (await adminDb().doc(`schools/${schoolId}/children/${miaId}`).get()).data()!.familyId;
+    await call("assignChip", { schoolId, childId: miaId, chip: "4957158" });
+    await login("dc.parent@example.com");
+    await call("createPickup", { schoolId, childIds: [miaId, tomId] });
+  });
+
+  it("needs the typed name and a guardian", async () => {
+    await login("dc.parent@example.com");
+    expect(await code(call("deleteChild", { schoolId, childId: miaId, confirmName: "Mia" }))).toBe("functions/invalid-argument");
+    await login("dc.other@example.com");
+    expect(await code(call("deleteChild", { schoolId, childId: miaId, confirmName: "Mia Mazaná" }))).toBe("functions/permission-denied");
+    expect(await exists(`schools/${schoolId}/children/${miaId}`)).toBe(true);
+  });
+
+  it("deletes the child with its chip and pickup history, keeps the family while it has another child", async () => {
+    await login("dc.parent@example.com");
+    expect(await code(call("deleteChild", { schoolId, childId: miaId, confirmName: "  mia   MAZANÁ " }))).toBe("ok");
+    expect(await exists(`schools/${schoolId}/children/${miaId}`)).toBe(false);
+    expect(await exists(`schools/${schoolId}/chips/4957158`)).toBe(false);
+    expect((await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", miaId).get()).size).toBe(0);
+    expect((await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", tomId).get()).size).toBe(1);
+    // the QR batch still holds Tom, so its secret stays
+    const tomReq = (await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", tomId).get()).docs[0].data();
+    expect(await exists(`schools/${schoolId}/pickupSecrets/${tomReq.batchId}`)).toBe(true);
+    const fam = (await adminDb().doc(`schools/${schoolId}/families/${familyId}`).get()).data()!;
+    expect(fam.childIds).toEqual([tomId]);
+  });
+
+  it("deleting the last child deletes the family and the QR secrets", async () => {
+    await login("dc.parent@example.com");
+    const tomReq = (await adminDb().collection(`schools/${schoolId}/pickupRequests`).where("childId", "==", tomId).get()).docs[0].data();
+    expect(await code(call("deleteChild", { schoolId, childId: tomId, confirmName: "Tom Mazaný" }))).toBe("ok");
+    expect(await exists(`schools/${schoolId}/children/${tomId}`)).toBe(false);
+    expect(await exists(`schools/${schoolId}/families/${familyId}`)).toBe(false);
+    expect(await exists(`schools/${schoolId}/pickupSecrets/${tomReq.batchId}`)).toBe(false);
+    expect((await adminDb().collection(`schools/${schoolId}/pickupRequests`).get()).size).toBe(0);
+    const audit = await adminDb().collection(`schools/${schoolId}/auditLog`).where("action", "==", "child.deleted").get();
+    expect(audit.size).toBe(2);
+    expect(JSON.stringify(audit.docs.map((d) => d.data()))).not.toMatch(/Mia|Tom|Maza/);
+  });
+});

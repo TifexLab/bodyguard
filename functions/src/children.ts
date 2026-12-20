@@ -90,3 +90,75 @@ export const reviewChild = onCall(async (req) => {
   await batch.commit();
   return { status: decision === "approve" ? "active" : "rejected" };
 });
+
+/**
+ * A guardian (or the person who added a not yet approved child, or the school leadership) deletes a child for good.
+ * The typed full name must match (a guard against a stray call). Everything about the child goes: the record with its name,
+ * the chip number, the pickup history and its QR secrets, and the links to the family. A family left without children is deleted
+ * (its members lose the link); a family with other children only loses this child (pending requests drop its name).
+ * The audit log keeps only opaque ids.
+ */
+export const deleteChild = onCall({ timeoutSeconds: 120 }, async (req) => {
+  if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  const db = getFirestore();
+  const uid = req.auth.uid;
+  const schoolId = str(req.data?.schoolId, "schoolId", 1, 128);
+  const childId = str(req.data?.childId, "childId", 1, 128);
+  const confirmName = str(req.data?.confirmName, "confirmName", 1, 130);
+  const base = `schools/${schoolId}`;
+
+  const childRef = db.doc(`${base}/children/${childId}`);
+  const childSnap = await childRef.get();
+  if (!childSnap.exists) throw new HttpsError("not-found", "Child not found.");
+  const child = childSnap.data()!;
+
+  const admin = req.auth.token.admin === true;
+  const member = await activeMember(db, schoolId, uid);
+  if (!admin && !member) throw new HttpsError("permission-denied", "Not allowed.");
+  const leadership = admin || STAFF_ADMIN_ROLES.includes(member?.role);
+  const famRef = child.familyId ? db.doc(`${base}/families/${child.familyId}`) : null;
+  const famSnap = famRef ? await famRef.get() : null;
+  const fam = famSnap?.exists ? famSnap.data()! : null;
+  const isGuardian = !!fam && ((fam.guardianIds ?? []) as string[]).includes(uid);
+  const isOwner = !fam && child.addedBy === uid;
+  if (!leadership && !isGuardian && !isOwner) throw new HttpsError("permission-denied", "Only a guardian may delete the child.");
+
+  const fullName = `${child.firstName ?? ""} ${child.lastName ?? ""}`.trim();
+  const norm = (v: string) => v.trim().replace(/\s+/g, " ").toLowerCase();
+  if (norm(confirmName) !== norm(fullName)) throw new HttpsError("invalid-argument", "The typed name does not match.");
+
+  const writer = db.bulkWriter();
+  const del = (ref: FirebaseFirestore.DocumentReference) => { void writer.delete(ref); };
+
+  // Pickup history of the child, and the QR secrets of batches nobody else is in.
+  const requests = await db.collection(`${base}/pickupRequests`).where("childId", "==", childId).get();
+  const batchIds = new Set<string>();
+  for (const r of requests.docs) { del(r.ref); if (r.data().batchId) batchIds.add(r.data().batchId as string); }
+  for (const b of batchIds) {
+    const others = await db.collection(`${base}/pickupRequests`).where("batchId", "==", b).get();
+    if (others.docs.every((d) => d.data().childId === childId)) del(db.doc(`${base}/pickupSecrets/${b}`));
+  }
+  if (child.chip) del(db.doc(`${base}/chips/${child.chip}`));
+
+  let deletedFamily = false;
+  if (famRef && fam) {
+    const remaining = ((fam.childIds ?? []) as string[]).filter((id) => id !== childId);
+    if (remaining.length === 0) {
+      deletedFamily = true;
+      for (const r of (await db.collection(`${base}/familyRequests`).where("familyId", "==", famRef.id).get()).docs) del(r.ref);
+      for (const c of (await db.collection("familyCodes").where("familyId", "==", famRef.id).get()).docs) if (c.data().schoolId === schoolId) del(c.ref);
+    } else {
+      void writer.update(famRef, { childIds: FieldValue.arrayRemove(childId) });
+      for (const r of (await db.collection(`${base}/familyRequests`).where("familyId", "==", famRef.id).get()).docs) {
+        void writer.update(r.ref, { childNames: FieldValue.arrayRemove(fullName) });
+      }
+    }
+  }
+  del(childRef);
+  void writer.create(db.collection(`${base}/auditLog`).doc(), {
+    action: "child.deleted", actorId: uid, targetId: childId, details: {}, createdAt: FieldValue.serverTimestamp(),
+  });
+  await writer.close();
+  if (deletedFamily && famRef) await db.recursiveDelete(famRef);
+  return { deleted: true, familyDeleted: deletedFamily };
+});

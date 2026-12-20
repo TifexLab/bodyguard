@@ -181,7 +181,19 @@
     "ownChild": "Vlastné dieťa schváli niekto iný.",
     "noSchool": "Nie ste členom žiadnej školy. Najprv sa pripojte ku škole kódom.",
     "addAnother": "Pridať dieťa",
-    "pendingChildren": "Deti čakajúce na schválenie"
+    "pendingChildren": "Deti čakajúce na schválenie",
+    "delete": {
+      "open": "Zmazať dieťa",
+      "warning": "Natrvalo zmazať dieťa {name}?",
+      "what": "Zmažú sa všetky údaje dieťaťa: meno, číslo čipu, história vyzdvihnutí a prepojenia na vás a ostatných členov rodiny. Dieťa si budete musieť pridať a nechať schváliť znova. Túto akciu nemožno vrátiť.",
+      "typeName": "Na potvrdenie napíšte meno dieťaťa: {name}",
+      "confirm": "Zmazať natrvalo",
+      "errors": {
+        "mismatch": "Napísané meno nesedí s menom dieťaťa.",
+        "denied": "Dieťa môže zmazať len zákonný zástupca.",
+        "generic": "Akcia sa nepodarila. Skúste to znova."
+      }
+    }
   },
   "AdminHome": {
     "title": "Zoznam škôl",
