@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """BodyGuard reader carrier board (single sided, through hole, traces only) for toner transfer.
 
-Generates a 1:1 PDF (mirrored copper artwork, assembly view, notes) and PNG artwork, after checking the layout
+Generates a 1:1 PDF (copper artwork for toner transfer, assembly view, notes) and PNG artwork, after checking the layout
 (clearances and connectivity) in continuous geometry. Units are millimetres. Run: python3 make_pcb.py
 """
 import math, os, sys
@@ -155,7 +155,7 @@ def check():
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-def render_png(path, mirrored=True, dpi=600, ss=3):
+def render_png(path, mirrored=False, dpi=600, ss=3, onebit=False):
     px = dpi / 25.4 * ss
     pad_m = 4.0   # white margin (mm)
     Wp, Hp = int((W + 2 * pad_m) * px), int((H + 2 * pad_m) * px)
@@ -181,7 +181,7 @@ def render_png(path, mirrored=True, dpi=600, ss=3):
         x0, y0 = ((W - cx) if mirrored else cx), cy
         d.line([(pad_m + x0 + sx * 0.6) * px, (pad_m + y0 + sy * 0.6) * px, (pad_m + x0 + sx * 3.0) * px, (pad_m + y0 + sy * 0.6) * px], fill=0, width=max(1, int(0.15 * px)))
         d.line([(pad_m + x0 + sx * 0.6) * px, (pad_m + y0 + sy * 0.6) * px, (pad_m + x0 + sx * 0.6) * px, (pad_m + y0 + sy * 3.0) * px], fill=0, width=max(1, int(0.15 * px)))
-    img = img.resize((Wp // ss, Hp // ss), Image.LANCZOS).convert("1", dither=Image.NONE) if mirrored else img.resize((Wp // ss, Hp // ss), Image.LANCZOS)
+    img = img.resize((Wp // ss, Hp // ss), Image.LANCZOS).convert("1", dither=Image.NONE) if onebit else img.resize((Wp // ss, Hp // ss), Image.LANCZOS)
     img.save(path, dpi=(dpi, dpi))
 
 # ---------------------------------------------------------------- PDF (vector, 1:1)
@@ -222,21 +222,23 @@ def render_pdf(path):
             c.setFillColorRGB(1, 1, 1); c.circle(fx(pd["x"]) * mm, fy(pd["y"]) * mm, 0.25 * mm, stroke=0, fill=1)
         return fx, fy
 
-    # ---- page 1: copper artwork, mirrored (for toner transfer)
+    # ---- page 1: copper artwork for toner transfer. The pad coordinates are in the component side view. The paper is pressed face down
+    # onto the copper, which flips it once, so the print itself must NOT be mirrored: it is the component side view, and the transferred
+    # copper then reads correctly when you look at the copper side (as a mirror image of the component side).
     ox, oy = (PW - W) / 2, 165.0
     text(PW / 2, 280, "BodyGuard čítačka: cesty na plošný spoj", 15, True, align="c")
-    text(PW / 2, 273, "ZRKADLOVO, na prenos tonera žehličkou. Tlačte v mierke 100 % (Skutočná veľkosť), laserová tlačiareň.", 9, align="c")
+    text(PW / 2, 273, "NEZRKADLENE, na prenos tonera žehličkou (pri prenose sa obrázok otočí). Tlačte v mierke 100 % (Skutočná veľkosť), laserová tlačiareň.", 9, align="c")
     text(PW / 2, 268, "Toner patrí na medenú stranu. Rozmer dosky %.1f × %.1f mm. Jednostranná doska, len cesty (žiadne plochy medi)." % (W, H), 9, align="c")
-    board_frame(ox, oy, True)
+    board_frame(ox, oy, False)
     c.setLineWidth(0.15 * mm); c.setStrokeColorRGB(0, 0, 0)
     for cx, cy, sx, sy in [(0, 0, -1, -1), (W, 0, 1, -1), (0, H, -1, 1), (W, H, 1, 1)]:
-        x0 = ox + (W - cx); y0 = oy + (H - cy)
+        x0 = ox + cx; y0 = oy + (H - cy)
         c.line((x0 + sx * 0.6) * mm, (y0 - sy * 0.6) * mm, (x0 + sx * 3.0) * mm, (y0 - sy * 0.6) * mm)
         c.line((x0 + sx * 0.6) * mm, (y0 - sy * 0.6) * mm, (x0 + sx * 0.6) * mm, (y0 - sy * 3.0) * mm)
     c.setStrokeColorRGB(0, 0, 0); c.setLineWidth(0.3 * mm)
     c.line(55 * mm, 125 * mm, 155 * mm, 125 * mm); c.line(55 * mm, 123 * mm, 55 * mm, 127 * mm); c.line(155 * mm, 123 * mm, 155 * mm, 127 * mm)
     text(PW / 2, 128, "Kontrola mierky: táto čiara musí mať presne 100 mm (a nepoužívajte „prispôsobiť stránke“).", 8.5, align="c")
-    text(PW / 2, 112, "Pred leptaním: po vytlačení priložte päty ESP32 a lišty k papieru a overte rozstup otvorov.", 9, align="c")
+    text(PW / 2, 112, "Pred leptaním: výtlačok je pohľad zo strany súčiastok. Priložte k nemu päty ESP32 a lišty zo strany tonera a overte rozstup.", 9, align="c")
     text(PW / 2, 106, "Rozstup radov pätíc ESP32 je %.2f mm (zmerajte svoju dosku, pozri strana 3)." % ROW, 9, align="c")
     c.showPage()
 
@@ -357,7 +359,7 @@ def render_pdf(path):
         "Dolná hrana dosky je %.1f mm pod posledným párom pinov (5V a CLK), USB konektor ESP32 má byť pri tejto hrane." % (H - Y(18)),
         "Ak je konektor ďalej alebo bližšie, napíšte mi vzdialenosť od posledného páru pinov po koniec konektora a hranu upravím."])
     para("Prenos tonera žehličkou (stručne)", [
-        "1. Vytlačte stranu 1 laserovo na lesklý fotopapier alebo stranu z lesklého časopisu, bez šetrenia tonera, v mierke 100 %.",
+        "1. Vytlačte stranu 1 laserovo na lesklý fotopapier alebo stranu z lesklého časopisu, bez šetrenia tonera, v mierke 100 %. Výtlačok NIE JE zrkadlový: pri prítlaku tonerom na meď sa otočí.",
         "2. Medenú dosku očistite jemným brúsnym papierom a odmastite acetónom. Nedotýkajte sa medi prstami.",
         "3. Papier položte tonerom na med, zafixujte páskou. Žehlite pri maximálnej teplote bez pary 3 až 5 minút, silno pritláčajte.",
         "4. Nechajte vychladnúť a ponorte do vody, papier opatrne zrolujte preč. Chyby prekreslite lakom na nechty alebo permanentkou.",
@@ -376,6 +378,6 @@ if __name__ == "__main__":
     if "--render" in sys.argv:
         out = os.path.join(HERE, "out"); os.makedirs(out, exist_ok=True)
         render_pdf(os.path.join(out, "bodyguard-reader-pcb.pdf"))
-        render_png(os.path.join(out, "cesty-zrkadlovo-600dpi.png"), True, 600)
+        render_png(os.path.join(out, "cesty-na-tlac-600dpi.png"), False, 600, onebit=True)
         render_png(os.path.join(out, "nahlad-zhora-300dpi.png"), False, 300)
         print("rendered into", out)
