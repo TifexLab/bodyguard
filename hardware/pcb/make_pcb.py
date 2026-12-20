@@ -371,6 +371,52 @@ def render_pdf(path):
     c.showPage()
     c.save()
 
+# ---------------------------------------------------------------- A4 sheets of the print artwork (no text, many copies per sheet)
+def a4_layout(gap=4.0, margin=5.0):
+    """Grid of copies on A4 (210 x 297 mm), unrotated; returns (cols, rows, [(x, y)]) of the copies' top-left corners."""
+    PW, PH = 210.0, 297.0
+    cols = int((PW - 2 * margin + gap) // (W + gap)); rows = int((PH - 2 * margin + gap) // (H + gap))
+    gw, gh = cols * W + (cols - 1) * gap, rows * H + (rows - 1) * gap
+    x0, y0 = (PW - gw) / 2, (PH - gh) / 2
+    return cols, rows, [(x0 + c * (W + gap), y0 + r * (H + gap)) for r in range(rows) for c in range(cols)]
+
+def render_a4(path, per_page=None):
+    """per_page=None: one page with every copy. Otherwise one page for each copy (a single copy in its slot)."""
+    from reportlab.pdfgen import canvas
+    from reportlab.lib.units import mm
+    PW, PH = 210.0, 297.0
+    cols, rows, slots = a4_layout()
+    c = canvas.Canvas(path, pagesize=(PW * mm, PH * mm))
+    c.setTitle("BodyGuard PCB, print artwork")
+    def draw(ox, oy):
+        fx = lambda x: ox + x            # not mirrored: pressing the paper on the copper flips it once
+        fy = lambda y: PH - (oy + y)
+        c.setLineCap(1); c.setLineJoin(1); c.setStrokeColorRGB(0, 0, 0)
+        for t in traces:
+            c.setLineWidth(t["w"] * mm)
+            pth = c.beginPath(); pth.moveTo(fx(t["pts"][0][0]) * mm, fy(t["pts"][0][1]) * mm)
+            for x, y in t["pts"][1:]: pth.lineTo(fx(x) * mm, fy(y) * mm)
+            c.drawPath(pth, stroke=1, fill=0)
+        for pd in pads:
+            c.setFillColorRGB(0, 0, 0); c.circle(fx(pd["x"]) * mm, fy(pd["y"]) * mm, pd["d"] / 2 * mm, stroke=0, fill=1)
+            c.setFillColorRGB(1, 1, 1); c.circle(fx(pd["x"]) * mm, fy(pd["y"]) * mm, 0.25 * mm, stroke=0, fill=1)
+        for hx, hy in HOLES:   # drill centre of a mounting hole: tiny dot in a thin ring
+            c.setFillColorRGB(0, 0, 0); c.circle(fx(hx) * mm, fy(hy) * mm, 0.25 * mm, stroke=0, fill=1)
+            c.setLineWidth(0.1 * mm); c.circle(fx(hx) * mm, fy(hy) * mm, 0.4 * mm, stroke=1, fill=0)
+        c.setLineWidth(0.15 * mm)          # small corner marks in the gaps (cut guides)
+        for cx, cy, sx, sy in [(0, 0, -1, -1), (W, 0, 1, -1), (0, H, -1, 1), (W, H, 1, 1)]:
+            x0, y0 = fx(cx), fy(cy)
+            c.line((x0 + sx * 0.6) * mm, (y0 - sy * 0.6) * mm, (x0 + sx * 2.6) * mm, (y0 - sy * 0.6) * mm)
+            c.line((x0 + sx * 0.6) * mm, (y0 - sy * 0.6) * mm, (x0 + sx * 0.6) * mm, (y0 - sy * 2.6) * mm)
+    if per_page is None:
+        for ox, oy in slots: draw(ox, oy)
+        c.showPage()
+    else:
+        for ox, oy in slots:
+            draw(ox, oy); c.showPage()
+    c.save()
+    return len(slots), cols, rows
+
 if __name__ == "__main__":
     e = check()
     print("DRC:", "OK" if not e else "\n".join(e))
@@ -380,4 +426,7 @@ if __name__ == "__main__":
         render_pdf(os.path.join(out, "bodyguard-reader-pcb.pdf"))
         render_png(os.path.join(out, "cesty-na-tlac-600dpi.png"), False, 600, onebit=True)
         render_png(os.path.join(out, "nahlad-zhora-300dpi.png"), False, 300)
+        n, cols, rows = render_a4(os.path.join(out, "cesty-A4-vsetky-kopie.pdf"))
+        render_a4(os.path.join(out, "cesty-A4-po-jednej-kopii.pdf"), per_page=True)
+        print(f"A4: {n} copies ({cols} x {rows})")
         print("rendered into", out)
