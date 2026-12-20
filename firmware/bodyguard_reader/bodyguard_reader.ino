@@ -1,10 +1,10 @@
-// BodyGuard reader (Arduino IDE sketch): ESP32 + GM65 QR scanner + optional RDM6300 chip reader (125 kHz EM4100).
+// BodyGuard reader (Arduino IDE sketch): ESP32 + GM65 QR scanner + optional chip reader (7941W 125 kHz / 13.56 MHz, or RDM6300 125 kHz).
 // Sends every scanned QR code or tapped chip number to the BodyGuard server and signals the result with two LEDs and a buzzer.
 // The server only ever receives the code or chip number and the reader key; the device holds no other data.
 //
 // Wiring (38-pin ESP32 DevKit):
 //   GM65 VCC -> 5V (VIN)     GM65 GND -> GND     GM65 TX -> GPIO16 (RX2)     GM65 RX -> GPIO17 (TX2)
-//   RDM6300 5V -> 5V (VIN)   RDM6300 GND -> GND  RDM6300 TX -> GPIO32 (receive only; if its TX is 5 V use a 1k + 2k divider)
+//   chip reader (7941W or RDM6300): power per its label, GND -> GND, TX -> GPIO32 (receive only; if its TX is 5 V use a 1k + 2k divider)
 //   green LED + 220 ohm -> GPIO25, red LED + 220 ohm -> GPIO26, active buzzer -> GPIO27 (all to GND)
 #include <Arduino.h>
 #include <HTTPClient.h>
@@ -52,8 +52,10 @@ static const int BUZZER_B = 14;                  // the second buzzer pin in bri
 static const int BUZZER_B = 33;
 #endif
 
-// Set to 0 when no RDM6300 is connected.
+// Set to 0 when no chip reader is connected.
 #define CHIP_READER_ENABLED 1
+// Which chip reader is connected: 1 = 7941W (UART 9600, reads 125 kHz and 13.56 MHz), 0 = RDM6300 (125 kHz only).
+#define CHIP_MODULE_7941W 1
 
 // Set to 1 only for a first test at home if the certificate check fails. Never leave it on at school.
 #define ALLOW_INSECURE_TLS 0
@@ -206,6 +208,39 @@ static void handleChip(const String &chip) {
   if (status == 200) indicateChip(response); else indicate(false);
 }
 
+#if CHIP_MODULE_7941W
+// 7941W frame: 0x02, LEN (whole frame, 9 for a 4 byte id), TYPE (1 = 13.56 MHz, 2 = 125 kHz), id bytes, XOR of LEN..id, 0x03.
+// The id bytes as one decimal number are the chip number (same number as the RDM6300 gave for 125 kHz cards).
+static void readChip() {
+  static uint8_t buf[24];
+  static int n = 0;
+  static uint32_t lastByteAt = 0;
+  while (Serial1.available()) {
+    int c = Serial1.read();
+    uint32_t now = millis();
+    if (n > 0 && now - lastByteAt > 100) n = 0;  // a gap inside a frame: start over
+    lastByteAt = now;
+    if (n == 0) {
+      if (c == 0x02) buf[n++] = (uint8_t)c;
+      continue;
+    }
+    buf[n++] = (uint8_t)c;
+    if (n == 2 && (buf[1] < 8 || buf[1] > sizeof(buf))) { n = 0; continue; }  // implausible length
+    if (n >= 2 && n == buf[1]) {
+      uint8_t x = 0;
+      for (int i = 1; i < n - 2; i++) x ^= buf[i];
+      if (buf[n - 1] == 0x03 && x == buf[n - 2] && n - 5 <= 4) {
+        uint32_t id = 0;
+        for (int i = 3; i < n - 2; i++) id = (id << 8) | buf[i];
+        char out[16];
+        snprintf(out, sizeof(out), "%010lu", (unsigned long)id);
+        handleChip(String(out));
+      }
+      n = 0;
+    }
+  }
+}
+#else
 // RDM6300 frame: 0x02, 10 hex characters (1 version byte + 4 id bytes), 2 hex checksum characters (XOR of the 5 bytes), 0x03.
 // The id bytes as one decimal number are what is printed on most 125 kHz cards.
 static void readChip() {
@@ -232,6 +267,7 @@ static void readChip() {
   }
 }
 #endif
+#endif
 
 void setup() {
   Serial.begin(115200);
@@ -242,7 +278,7 @@ void setup() {
   Serial2.setRxBufferSize(1024);  // must be set before begin()
   Serial2.begin(SCANNER_BAUD, SERIAL_8N1, SCANNER_RX, SCANNER_TX);
 #if CHIP_READER_ENABLED
-  Serial1.begin(9600, SERIAL_8N1, CHIP_RX, -1);  // RDM6300 is fixed at 9600 baud
+  Serial1.begin(9600, SERIAL_8N1, CHIP_RX, -1);  // both chip modules talk at 9600 baud
 #endif
   if (connectWifi()) syncClock();
   lastOnline = millis();
