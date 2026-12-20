@@ -17,8 +17,8 @@ Y = lambda i: round(Y0 + PITCH * i, 3)
 # ESP32 NodeMCU-32S, view from the component side (antenna at the top, USB at the bottom)
 LEFT = ["3V3", "EN", "SVP", "SVN", "P34", "P35", "P32", "P33", "P25", "P26", "P27", "P14", "P12", "GND", "P13", "SD2", "SD3", "CMD", "5V"]
 RIGHT = ["GND", "P23", "P22", "TX", "RX", "P21", "GND", "P19", "P18", "P5", "P17", "P16", "P4", "P0", "P2", "P15", "SD1", "SD0", "CLK"]
-NETOF = {("L", 6): "LEDG", ("L", 10): "BZA", ("L", 11): "BZB", ("L", 13): "GND", ("L", 14): "LEDR", ("L", 18): "5V",
-         ("R", 5): "RDMTX", ("R", 6): "GND", ("R", 10): "G17", ("R", 11): "G16"}
+NETOF = {("L", 0): "3V3", ("L", 6): "LEDG", ("L", 10): "BZA", ("L", 11): "BZB", ("L", 13): "GND", ("L", 14): "LEDR", ("L", 18): "5V",
+         ("R", 5): "CHIPTX", ("R", 6): "GND", ("R", 10): "G17", ("R", 11): "G16"}
 
 pads = []   # dict(name, x, y, d, net, drill)
 def pad(name, x, y, net, d=1.9, drill=1.0):
@@ -29,26 +29,10 @@ for i, n in enumerate(LEFT):
 for i, n in enumerate(RIGHT):
     pad(f"ESP.R{i}:{n}", XR, Y(i), NETOF.get(("R", i), f"NC.R{i}"))
 
-# ---- RDM6300 (38.5 x 19.0 mm). Mounted on the COMPONENT side between the ESP32 rows, upside down (its components face the
-# board, pins through the board), soldered from the copper side. Coordinates (u along the long edge, v across) are from the
-# datasheet top view; the module is mirrored when it is turned over.
-MOD_L, MOD_W = 38.5, 19.0
-U1, P1V, P3V = 35.55, 17.6, 1.34
-YM = Y(5) - (MOD_L - U1)                      # P1 pin 1 (TX) lines up with the ESP32 pin P21
-def mxy(u, v): return XC + (v - MOD_W / 2), YM + MOD_L - u
-P1 = ["TX", "RX", "NC", "GND", "5V"]
-for k, nm in enumerate(P1):
-    x, y = mxy(U1 - PITCH * k, P1V)
-    net = {"TX": "RDMTX", "GND": "GND", "5V": "5V"}.get(nm, f"NC.P1.{k + 1}")
-    pad(f"RDM.P1.{k + 1}:{nm}", x, y, net)
-for k, nm in enumerate(["LED", "5V", "GND"]):
-    x, y = mxy(U1 - PITCH * k, P3V); pad(f"RDM.P3.{k + 1}:{nm}", x, y, f"NC.P3.{k + 1}")
-for k, u in enumerate([2.23, 4.77]):
-    x, y = mxy(u, P3V); pad(f"RDM.P2.{k + 1}:ANT{k + 1}", x, y, f"ANT{k + 1}")
-XA = 12.4                                      # antenna wire pads (solder the coil wires here)
-ANT1Y, ANT2Y = mxy(2.23, P3V)[1], mxy(4.77, P3V)[1]
-pad("ANT1.wire", XA, ANT1Y, "ANT1"); pad("ANT2.wire", XA, ANT2Y, "ANT2")
-XP3 = mxy(0, P3V)[0]; XP1 = mxy(0, P1V)[0]
+# ---- chip reader 7941W: it has its own antenna coil, so it is NOT on this board. It sits at the box wall (hot glue) and three wires
+# (3V3, TX, GND) go to this 1x3 header (3V3 comes from the ESP32 3V3 pin, so its TX never goes above 3.3 V).
+XJ = XC
+pad("JC.3V3", XJ, Y(4), "3V3"); pad("JC.TX", XJ, Y(5), "CHIPTX"); pad("JC.GND", XJ, Y(6), "GND")
 
 # ---- left strip: LED + resistor chains (standing resistors), buzzer wire pads
 XC1 = 6.8
@@ -79,12 +63,9 @@ tr("LEDRR", [(XC1, Y(15)), (XC1, Y(16))])
 tr("GND", [(XC1, Y(9)), (2.8, Y(9)), (2.8, Y(17)), (XC1, Y(17))], RAIL)
 tr("GND", [(XL, Y(13)), (2.8, Y(13))], RAIL)
 # inside, between the ESP32 rows
-tr("RDMTX", [(XP1, mxy(U1, P1V)[1]), (XR, Y(5))])
-gy = pads[[p["name"] for p in pads].index("RDM.P1.4:GND")]["y"]
-tr("GND", [(XP1, gy), (XR - 2.5, gy), (XR - 2.5, Y(6)), (XR, Y(6))], RAIL)
-v5y = pads[[p["name"] for p in pads].index("RDM.P1.5:5V")]["y"]
-tr("5V", [(XP1, v5y), (XP1, LANE)], RAIL)
-tr("ANT1", [(XA, ANT1Y), (XP3, ANT1Y)]); tr("ANT2", [(XA, ANT2Y), (XP3, ANT2Y)])
+tr("3V3", [(XL, Y(0)), (XJ, Y(0)), (XJ, Y(4))], RAIL)
+tr("CHIPTX", [(XJ, Y(5)), (XR, Y(5))])
+tr("GND", [(XJ, Y(6)), (XR, Y(6))], RAIL)
 # 5 V rail under the ESP32 pins
 tr("5V", [(XL, Y(18)), (XL, LANE), (XV, LANE), (XV, Y(12)), (XH, Y(12))], RAIL)
 # right strip
@@ -255,7 +236,7 @@ def render_pdf(path):
     c.setStrokeColorRGB(0, 0, 0); c.setLineWidth(0.3 * mm)
     c.line(55 * mm, 125 * mm, 155 * mm, 125 * mm); c.line(55 * mm, 123 * mm, 55 * mm, 127 * mm); c.line(155 * mm, 123 * mm, 155 * mm, 127 * mm)
     text(PW / 2, 128, "Kontrola mierky: táto čiara musí mať presne 100 mm (a nepoužívajte „prispôsobiť stránke“).", 8.5, align="c")
-    text(PW / 2, 112, "Pred leptaním: po vytlačení priložte päty ESP32, lišty a RDM6300 k papieru a overte rozstup otvorov.", 9, align="c")
+    text(PW / 2, 112, "Pred leptaním: po vytlačení priložte päty ESP32 a lišty k papieru a overte rozstup otvorov.", 9, align="c")
     text(PW / 2, 106, "Rozstup radov pätíc ESP32 je %.2f mm (zmerajte svoju dosku, pozri strana 3)." % ROW, 9, align="c")
     c.showPage()
 
@@ -286,13 +267,12 @@ def render_pdf(path):
     text(fx(XC), fy(Y(1)) - 1, "ESP32", 11, True, blue, "c", bg=True)
     text(fx(XC), fy(Y(1)) - 5.4, "anténa hore, USB dole", 8, False, blue, "c", bg=True)
     text(fx(XC), fy(Y(1)) - 9.4, "(päty zasuňte do pätíc)", 7.5, False, blue, "c", bg=True)
-    # RDM6300 outline (under the ESP32, turned over)
-    c.setStrokeColorRGB(*orange); c.setLineWidth(0.5 * mm); c.setDash(2, 2)
-    c.rect(fx(XC - MOD_W / 2) * mm, fy(YM + MOD_L) * mm, MOD_W * S * mm, MOD_L * S * mm, stroke=1, fill=0)
-    c.setDash()
-    text(fx(XC), fy(YM + MOD_L * 0.55) + 1, "RDM6300", 10, True, orange, "c", bg=True)
-    text(fx(XC), fy(YM + MOD_L * 0.55) - 3.4, "otočený súčiastkami k doske,", 7.2, False, orange, "c", bg=True)
-    text(fx(XC), fy(YM + MOD_L * 0.55) - 6.6, "piny dnu, spájkovať zospodu", 7.2, False, orange, "c", bg=True)
+    # 7941W cable header
+    for key, nm in [("JC.3V3", "3V3"), ("JC.TX", "TX"), ("JC.GND", "GND")]:
+        pj = pad_of(key); text(fx(pj["x"]) + 1.6 * S, fy(pj["y"]) - 0.9, nm, 7.2, True, orange, "l", bg=True)
+    pj = pad_of("JC.3V3")
+    text(fx(pj["x"]) - 1.6 * S, fy(pj["y"]) - 0.9 + 1.3, "čítačka 7941W:", 7.2, True, orange, "r", bg=True)
+    text(fx(pj["x"]) - 1.6 * S, fy(pj["y"]) - 0.9 - 2.2, "3 drôty z modulu", 6.6, False, orange, "r", bg=True)
     # ESP pin names next to the used pins
     for (side, i), net in NETOF.items():
         nm = (LEFT if side == "L" else RIGHT)[i]
@@ -313,10 +293,6 @@ def render_pdf(path):
     pa = pad_of("BZ.A")
     text(fx(pa["x"]) - 1.6 * S, fy(pa["y"]) - 0.9 + 1.2 * S, "bzučiak:", 7, True, (0, 0, 0), "r", bg=True)
     text(fx(pa["x"]) - 1.6 * S, fy(pa["y"]) - 0.9 - 0.2, "2 drôty na meď", 6.6, False, (0, 0, 0), "r", bg=True)
-    # antenna pads
-    pa = pad_of("ANT1.wire"); pb = pad_of("ANT2.wire")
-    text(fx(pa["x"]) + 1.4 * S, fy(pb["y"]) + 2.4 * S, "anténa RDM6300:", 7, True, orange, "l", bg=True)
-    text(fx(pa["x"]) + 1.4 * S, fy(pb["y"]) + 2.4 * S - 3.4, "2 drôty cievky", 6.6, False, orange, "l", bg=True)
     # right strip
     for nm, key in [("GM65 GND", "JG.GND"), ("GM65 RX", "JG.RX"), ("GM65 TX", "JG.TX"), ("GM65 VCC", "JG.VCC")]:
         p = pad_of(key); text(fx(p["x"]) + 1.6 * S, fy(p["y"]) - 0.9, nm, 7.2, True, (0, 0, 0), "l", bg=True)
@@ -336,9 +312,9 @@ def render_pdf(path):
         p = pad_of(key); text(fx(p["x"]), fy(p["y"]) - 0.9 - 1.25 * S, nm, 6.6, True, (0, 0, 0), "c", bg=True)
     p = pad_of("J1.GND"); text(fx(p["x"]) - 1.5 * S, fy(p["y"]) - 0.9, "J1", 7.2, True, (0, 0, 0), "r", bg=True)
     text(PW / 2, oy - 7, "Súčiastky (všetko cez otvor, zapájkované zo spodnej strany):", 10, True, align="c", bg=True)
-    bom = ["2× pätica 1×19 pinov 2,54 mm (ESP32, rozstup radov %.2f mm). RDM6300 so svojimi 10 pinmi (P1, P2, P3) sa zapájkuje do dosky." % ROW,
+    bom = ["2× pätica 1×19 pinov 2,54 mm (ESP32, rozstup radov %.2f mm). Čítačka 7941W sa na dosku nesadá, pripojí sa tromi drôtmi." % ROW,
            "2× rezistor 220 Ω (R1, R2) postavené nastojato + LED 3 mm zelená a červená (dlhšia nôžka = +).",
-           "Lišty 2,54 mm: 1×4 (GM65), 1×2 (J1 napájanie 5 V). Bzučiak a cievku RDM6300 pripojte drôtikmi na medenú stranu.",
+           "Lišty 2,54 mm: 1×4 (GM65), 1×3 (JC čítačka 7941W), 1×2 (J1 napájanie 5 V). Bzučiak pripojte drôtikmi na medenú stranu.",
            "C1 470 µF/10 V (6,3 mm, rozstup 2,5 mm, polarita!), D1 1N5819. Bez diódy dajte drôt medzi pady D1 (A a K).",
            "Mostík (drôt na hornej strane) prepojí dve časti GND cez vodiče GM65. Dva zdroje naraz (USB aj J1) pripájajte len s diódou D1."]
     for i, l in enumerate(bom): text(PW / 2, oy - 14 - 4.9 * i, l, 7.9, align="c", bg=True)
@@ -364,18 +340,18 @@ def render_pdf(path):
         "Ľavý rad zhora: 3V3, EN, SVP, SVN, P34, P35, P32, P33, P25, P26, P27, P14, P12, GND, P13, SD2, SD3, CMD, 5V",
         "Pravý rad zhora: GND, P23, P22, TX, RX, P21, GND, P19, P18, P5, P17, P16, P4, P0, P2, P15, SD1, SD0, CLK",
         "Používané piny: P32 zelená LED, P13 červená LED, P27 a P14 bzučiak, 5V a GND napájanie,",
-        "P17 → RX čítačky GM65, P16 ← TX čítačky GM65, P21 ← TX čítačky RDM6300 (pravý rad).",
+        "P17 → RX čítačky GM65, P16 ← TX čítačky GM65, P21 ← TX čítačky čipov 7941W (pravý rad), 3V3 → napájanie 7941W (ľavý rad).",
         "Pred leptaním porovnajte popisy na svojej doske s týmto zoznamom (doska ESP32 môže mať iné poradie)."])
     para("Firmvér pre túto dosku", [
-        "V bodyguard_reader.ino nastavte BOARD_PCB na 1. Potom platí: zelená LED GPIO32, červená LED GPIO13, RDM6300 číta z GPIO21,",
+        "V bodyguard_reader.ino nastavte BOARD_PCB na 1. Potom platí: zelená LED GPIO32, červená LED GPIO13, čítačka čipov číta z GPIO21,",
         "bzučiak je medzi GPIO27 a GPIO14 (zapojenie v protifáze, hlasnejšie). GM65 ostáva na GPIO16 a GPIO17.",
         "Pozor: ak je bzučiak magnetický (odpor desiatky Ω), dajte k nemu do série rezistor 47 až 100 Ω alebo ho spínajte tranzistorom."])
-    para("RDM6300: ako sa osadzuje", [
-        "Pady má doska len na strane medi, preto sa modul osadzuje zhora, medzi rady ESP32: otočený súčiastkami k doske, dlhými pinmi dnu.",
-        "Plastové puzdra pinov ho držia asi 2,5 mm nad doskou, pod ESP32 zostane rezerva (ESP32 v pätici je asi 11 mm nad doskou).",
-        "Zapájkujete ho zo spodnej strany. Všetkých 10 pinov (P1, P2, P3) fixuje modul, zapojené sú len TX, 5V a GND (P1 pin 1, 5, 4).",
-        "Cievku (anténu) zapájkujte do dvoch padov vľavo dole (ANT1, ANT2), poradie nehrá rolu. Držte ju mimo kovu, čipy sa prikladajú k nej.",
-        "Overte pred spájkovaním: modul sedí na pady v tvare ako na výtlačku (modul je otočený, preto je zrkadlový oproti datasheetu)."])
+    para("Čítačka čipov 7941W: ako sa pripája", [
+        "Modul má vlastnú anténu (cievka na doske), preto sa na túto dosku nesadá. Prilepte ho tavnou pištoľou na stenu krabičky, ku ktorej sa",
+        "prikladajú čipy (najďalej od skla), cievkou k stene, mimo kovu. Dosah je približne 3 až 5 cm.",
+        "Na dosku idú len tri drôty, do lišty JC (1×3, zhora): 3V3 (napájanie modulu, pin 3.3-5V), TX (pin TX/D0), GND.",
+        "RX a ostatné piny modulu (CST, RX/D1) nezapájajte. Pri zapájaní overte popis na module a multimetrom GND a napájanie.",
+        "Modul je napájaný z pinu 3V3 ESP32, takže jeho TX nikdy neprekročí 3,3 V (merané 3,1 V). Žiadny delič netreba."])
     para("Rozstup radov pätíc ESP32 a koniec s USB", [
         "Zadaný rozstup radov je %.2f mm (stred pinu k stredu pinu). Overte ho na výtlačku, zmena je parameter ROW_SPACING v skripte." % ROW,
         "Dolná hrana dosky je %.1f mm pod posledným párom pinov (5V a CLK), USB konektor ESP32 má byť pri tejto hrane." % (H - Y(18)),

@@ -108,13 +108,13 @@ Odpoveď `{"result":"pong"}` znamená, že kľúč platí. Na sken pošlite `{"c
 - Používajte samostatnú Wi-Fi sieť pre zariadenia (nie hosťovskú sieť s prihlásením cez portál).
 
 ## Vlastná doska (plošný spoj)
-Návrh jednostrannej dosky (ESP32 v pätici, RDM6300 pod ním, GM65, dve LED, bzučiak, napájanie) je v `hardware/pcb/`: tlačiteľné PDF `out/bodyguard-reader-pcb.pdf` a skript `make_pcb.py`. Pre túto dosku nastavte v `bodyguard_reader.ino` `BOARD_PCB` na `1`:
+Návrh jednostrannej dosky (ESP32 v pätici, lišta pre čítačku čipov 7941W, GM65, dve LED, bzučiak, napájanie) je v `hardware/pcb/`: tlačiteľné PDF `out/bodyguard-reader-pcb.pdf` a skript `make_pcb.py`. Pre túto dosku nastavte v `bodyguard_reader.ino` `BOARD_PCB` na `1`:
 
 | Funkcia | Breadboard (`BOARD_PCB 0`) | Doska (`BOARD_PCB 1`) |
 |---|---|---|
 | zelená LED | GPIO25 | **GPIO32** |
 | červená LED | GPIO26 | **GPIO13** |
-| RDM6300 TX | GPIO32 | **GPIO21** |
+| čítačka čipov TX (7941W) | GPIO32 | **GPIO21** |
 | bzučiak, druhý vývod | GPIO33 | **GPIO14** |
 
-Ostatné piny sú rovnaké: GM65 TX → GPIO16, GM65 RX → GPIO17, bzučiak GPIO27. RDM6300 sa na dosku osadzuje zhora, otočený súčiastkami k doske (popis je na strane 3 PDF).
+Ostatné piny sú rovnaké: GM65 TX → GPIO16, GM65 RX → GPIO17, bzučiak GPIO27. Čítačka 7941W má vlastnú anténu a na dosku sa nesadá: prilepí sa k stene krabičky a na dosku idú tri drôty, 3V3, TX a GND (lišta JC, popis je na strane 3 PDF). Modul sa napája z pinu 3V3 ESP32, takže jeho TX neprekročí 3,3 V.
