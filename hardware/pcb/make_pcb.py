@@ -6,11 +6,13 @@ Generates a 1:1 PDF (copper artwork for toner transfer, assembly view, notes) an
 """
 import math, os, sys
 
-W, H = 50.6, 53.3              # board size (rectangle); the ESP32 USB end is the bottom edge
-ROW = float(os.environ.get("ROW_SPACING", "28.0"))   # distance between the two ESP32 socket rows (measure your board!)
+H = 53.3                       # board height; the ESP32 USB end is the bottom edge (width W is derived below)
+ROW = float(os.environ.get("ROW_SPACING", "23.0"))   # distance between the two ESP32 socket rows (measure your board!)
 PITCH = 2.54
-XL, Y0 = 9.5, 3.0
+XL, Y0 = 18.0, 3.0            # XL leaves room on the left for the horizontal 10 mm resistors
 XR = XL + ROW
+W = round(XR + 10.6 + 2.5 + 0.0, 1)   # board width (rectangle)
+RPITCH = 10.0                  # hole spacing of the axial 220 ohm resistors
 XC = XL + ROW / 2
 Y = lambda i: round(Y0 + PITCH * i, 3)
 
@@ -35,10 +37,12 @@ XJ = XC
 pad("JC.3V3", XJ, Y(4), "3V3"); pad("JC.TX", XJ, Y(5), "CHIPTX"); pad("JC.GND", XJ, Y(6), "GND")
 
 # ---- left strip: LED + resistor chains (standing resistors), buzzer wire pads
-XC1 = 6.8
-pad("R1.a", XC1, Y(6), "LEDG"); pad("R1.b", XC1, Y(7), "LEDGR"); pad("LEDG.A", XC1, Y(8), "LEDGR"); pad("LEDG.K", XC1, Y(9), "GND")
-pad("BZ.A", XC1, Y(10), "BZA"); pad("BZ.B", XC1, Y(11), "BZB")
-pad("R2.a", XC1, Y(14), "LEDR"); pad("R2.b", XC1, Y(15), "LEDRR"); pad("LEDR.A", XC1, Y(16), "LEDRR"); pad("LEDR.K", XC1, Y(17), "GND")
+XA1 = 5.0
+XB1 = XA1 + RPITCH
+LGX = 2.2                                      # GND rail on the far left
+pad("R1.b", XB1, Y(6), "LEDG"); pad("R1.a", XA1, Y(6), "LEDGR"); pad("LEDG.A", XA1, Y(7), "LEDGR"); pad("LEDG.K", XA1, Y(8), "GND")
+pad("BZ.A", XA1, Y(10), "BZA"); pad("BZ.B", XA1, Y(11), "BZB")
+pad("R2.b", XB1, Y(14), "LEDR"); pad("R2.a", XA1, Y(14), "LEDRR"); pad("LEDR.A", XA1, Y(15), "LEDRR"); pad("LEDR.K", XA1, Y(16), "GND")
 
 # ---- right strip: GM65 header, power section
 XH, XV, XG = XR + 5.8, XR + 10.6, XR + 2.8
@@ -54,14 +58,14 @@ SIG, RAIL = 1.0, 1.5
 traces = []   # dict(net, w, pts)
 def tr(net, pts, w=SIG): traces.append(dict(net=net, w=w, pts=[(round(x, 3), round(y, 3)) for x, y in pts]))
 
-tr("LEDG", [(XL, Y(6)), (XC1, Y(6))])
-tr("LEDGR", [(XC1, Y(7)), (XC1, Y(8))])
-tr("BZA", [(XL, Y(10)), (XC1, Y(10))])
-tr("BZB", [(XL, Y(11)), (XC1, Y(11))])
-tr("LEDR", [(XL, Y(14)), (XC1, Y(14))])
-tr("LEDRR", [(XC1, Y(15)), (XC1, Y(16))])
-tr("GND", [(XC1, Y(9)), (2.8, Y(9)), (2.8, Y(17)), (XC1, Y(17))], RAIL)
-tr("GND", [(XL, Y(13)), (2.8, Y(13))], RAIL)
+tr("LEDG", [(XL, Y(6)), (XB1, Y(6))])
+tr("LEDGR", [(XA1, Y(6)), (XA1, Y(7))])
+tr("BZA", [(XL, Y(10)), (XA1, Y(10))])
+tr("BZB", [(XL, Y(11)), (XA1, Y(11))])
+tr("LEDR", [(XL, Y(14)), (XB1, Y(14))])
+tr("LEDRR", [(XA1, Y(14)), (XA1, Y(15))])
+tr("GND", [(XA1, Y(8)), (LGX, Y(8)), (LGX, Y(16)), (XA1, Y(16))], RAIL)
+tr("GND", [(XL, Y(13)), (LGX, Y(13))], RAIL)
 # inside, between the ESP32 rows
 tr("3V3", [(XL, Y(0)), (XJ, Y(0)), (XJ, Y(4))], RAIL)
 tr("CHIPTX", [(XJ, Y(5)), (XR, Y(5))])
@@ -286,8 +290,8 @@ def render_pdf(path):
     # left strip: resistors, LEDs, buzzer pads
     for (r1, r2, la, lk, col, nm, rn) in [("R1.a", "R1.b", "LEDG.A", "LEDG.K", green, "zelená LED", "R1"), ("R2.a", "R2.b", "LEDR.A", "LEDR.K", red, "červená LED", "R2")]:
         pa, pb, pla, plk = pad_of(r1), pad_of(r2), pad_of(la), pad_of(lk)
-        rbox(pa["x"], (pa["y"] + pb["y"]) / 2, 1.8, 3.6)
-        text(fx(pa["x"]) - 1.8 * S, fy((pa["y"] + pb["y"]) / 2) - 0.9, rn + " 220 Ω", 7, True, (0, 0, 0), "r", bg=True)
+        rbox((pa["x"] + pb["x"]) / 2, pa["y"], abs(pb["x"] - pa["x"]) - 2.6, 2.4)
+        text(fx((pa["x"] + pb["x"]) / 2), fy(pa["y"]) - 0.9 - 2.2 * S, rn + " 220 Ω", 7, True, (0, 0, 0), "c", bg=True)
         c.setStrokeColorRGB(*col); c.setLineWidth(0.5 * mm)
         c.circle(fx(pla["x"]) * mm, fy((pla["y"] + plk["y"]) / 2) * mm, 1.9 * S * mm, stroke=1, fill=0)
         text(fx(pla["x"]) - 1.8 * S, fy((pla["y"] + plk["y"]) / 2) - 0.9, nm, 7, True, col, "r", bg=True)
@@ -315,7 +319,7 @@ def render_pdf(path):
     p = pad_of("J1.GND"); text(fx(p["x"]) - 1.5 * S, fy(p["y"]) - 0.9, "J1", 7.2, True, (0, 0, 0), "r", bg=True)
     text(PW / 2, oy - 7, "Súčiastky (všetko cez otvor, zapájkované zo spodnej strany):", 10, True, align="c", bg=True)
     bom = ["2× pätica 1×19 pinov 2,54 mm (ESP32, rozstup radov %.2f mm). Čítačka 7941W sa na dosku nesadá, pripojí sa tromi drôtmi." % ROW,
-           "2× rezistor 220 Ω (R1, R2) postavené nastojato + LED 3 mm zelená a červená (dlhšia nôžka = +).",
+           "2× rezistor 220 Ω (R1, R2) s drôtovými vývodmi, ležiace, rozstup dier %.0f mm + LED 3 mm zelená a červená (dlhšia nôžka = +)." % RPITCH,
            "Lišty 2,54 mm: 1×4 (GM65), 1×3 (JC čítačka 7941W), 1×2 (J1 napájanie 5 V). Bzučiak pripojte drôtikmi na medenú stranu.",
            "C1 470 µF/10 V (6,3 mm, rozstup 2,5 mm, polarita!), D1 1N5819. Bez diódy dajte drôt medzi pady D1 (A a K).",
            "Mostík (drôt na hornej strane) prepojí dve časti GND cez vodiče GM65. Dva zdroje naraz (USB aj J1) pripájajte len s diódou D1."]
