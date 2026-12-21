@@ -384,7 +384,7 @@ def a4_layout(gap=4.0, margin=5.0):
     x0, y0 = (PW - gw) / 2, (PH - gh) / 2
     return cols, rows, [(x0 + c * (W + gap), y0 + r * (H + gap)) for r in range(rows) for c in range(cols)]
 
-def render_a4(path, per_page=None):
+def render_a4(path, per_page=None, mirrored=False):
     """per_page=None: one page with every copy. Otherwise one page for each copy (a single copy in its slot)."""
     from reportlab.pdfgen import canvas
     from reportlab.lib.units import mm
@@ -393,7 +393,7 @@ def render_a4(path, per_page=None):
     c = canvas.Canvas(path, pagesize=(PW * mm, PH * mm))
     c.setTitle("BodyGuard PCB, print artwork")
     def draw(ox, oy):
-        fx = lambda x: ox + x            # not mirrored: pressing the paper on the copper flips it once
+        fx = (lambda x: ox + (W - x)) if mirrored else (lambda x: ox + x)   # default not mirrored: pressing the paper on the copper flips it once
         fy = lambda y: PH - (oy + y)
         c.setLineCap(1); c.setLineJoin(1); c.setStrokeColorRGB(0, 0, 0)
         for t in traces:
@@ -433,4 +433,7 @@ if __name__ == "__main__":
         n, cols, rows = render_a4(os.path.join(out, "cesty-A4-vsetky-kopie.pdf"))
         render_a4(os.path.join(out, "cesty-A4-po-jednej-kopii.pdf"), per_page=True)
         print(f"A4: {n} copies ({cols} x {rows})")
+        if "--also-mirrored" in sys.argv:   # fallback for a transfer method that does not flip the image
+            render_png(os.path.join(out, "ZRKADLOVO-cesty-600dpi.png"), True, 600, onebit=True)
+            render_a4(os.path.join(out, "ZRKADLOVO-cesty-A4-vsetky-kopie.pdf"), mirrored=True)
         print("rendered into", out)
