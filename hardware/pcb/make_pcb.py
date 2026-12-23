@@ -9,20 +9,23 @@ import math, os, sys
 H = 53.3                       # board height; the ESP32 USB end is the bottom edge (width W is derived below)
 ROW = float(os.environ.get("ROW_SPACING", "23.0"))   # distance between the two ESP32 socket rows (measure your board!)
 PITCH = 2.54
-XL, Y0 = 7.5, 3.0              # everything else sits between the two ESP32 rows, so only a margin is left outside
+XL, Y0 = 13.0, 3.0             # the wire pads sit between the two ESP32 rows; the left strip (x < XL) holds the external 5 V power section
 XR = XL + ROW
-W = round(XR + XL, 1)           # board width (rectangle), symmetrical margins
+W = round(XR + 7.5, 1)          # board width (rectangle)
 XC = XL + ROW / 2
 XB = XR - 3.5                   # signal pads next to the right row (soldered wires)
 XB2 = XB - PITCH                # GND bus column (and 3V3 pad of the chip reader)
 XB3 = XB2 - PITCH               # 5 V bus column
 XA = XL + 3.5                   # buzzer pads next to the left row
+XS2 = XL - 3.5                  # left power strip: GND column
+XS = XS2 - PITCH                # 5 V column
+XSS = XS - PITCH                # external 5 V input column
 Y = lambda i: round(Y0 + PITCH * i, 3)
 
 # ESP32 NodeMCU-32S, view from the component side (antenna at the top, USB at the bottom)
 LEFT = ["3V3", "EN", "SVP", "SVN", "P34", "P35", "P32", "P33", "P25", "P26", "P27", "P14", "P12", "GND", "P13", "SD2", "SD3", "CMD", "5V"]
 RIGHT = ["GND", "P23", "P22", "TX", "RX", "P21", "GND", "P19", "P18", "P5", "P17", "P16", "P4", "P0", "P2", "P15", "SD1", "SD0", "CLK"]
-NETOF = {("L", 0): "3V3", ("L", 10): "BZA", ("L", 11): "BZB", ("L", 18): "5V",
+NETOF = {("L", 0): "3V3", ("L", 10): "BZA", ("L", 11): "BZB", ("L", 13): "GND", ("L", 18): "5V",
          ("R", 5): "CHIPTX", ("R", 6): "GND", ("R", 7): "G19", ("R", 8): "G18", ("R", 12): "LEDOUT", ("R", 14): "LEDIN"}
 
 pads = []   # dict(name, x, y, d, net, drill)
@@ -44,10 +47,10 @@ pad("JL1.5V", XB3, Y(12), "5V"); pad("JL1.GND", XB2, Y(12), "GND"); pad("JL1.DAT
 pad("JL2.5V", XB3, Y(14), "5V"); pad("JL2.GND", XB2, Y(14), "GND"); pad("JL2.DATA", XB, Y(14), "LEDIN")
 # Passive buzzer between GPIO27 and GPIO14.
 pad("BZ.A", XA, Y(10), "BZA"); pad("BZ.B", XA, Y(11), "BZB")
-# Power: C1 across 5 V and GND, D1 from the external 5 V input J1 to the 5 V rail.
-pad("C1.+", XB3, Y(16), "5V"); pad("C1.-", XB2, Y(16), "GND")
-pad("D1.K", XB3, Y(17), "5V"); pad("D1.A", XB3 - PITCH, Y(17), "5VIN")
-pad("J1.GND", XB2, Y(17), "GND"); pad("J1.5V", XB3 - PITCH, Y(15), "5VIN")
+# Power section in the left strip, beside the ESP32 (nothing fits under it): J1 = external 5 V input, D1 = diode into the 5 V rail, C1 = 470 uF.
+pad("J1.5V", XSS, Y(15), "5VIN"); pad("J1.GND", XS2, Y(15), "GND")
+pad("C1.+", XS, Y(16), "5V"); pad("C1.-", XS2, Y(16), "GND")
+pad("D1.A", XSS, Y(17), "5VIN"); pad("D1.K", XS, Y(17), "5V")
 LINKS = []
 
 SIG, RAIL = 1.0, 1.5
@@ -58,11 +61,13 @@ tr("BZA", [(XL, Y(10)), (XA, Y(10))])
 tr("BZB", [(XL, Y(11)), (XA, Y(11))])
 tr("3V3", [(XL, Y(0)), (XB2, Y(0)), (XB2, Y(4))], RAIL)
 tr("CHIPTX", [(XB, Y(5)), (XR, Y(5))])
-tr("GND", [(XR, Y(6)), (XB2, Y(6)), (XB2, Y(17))], RAIL)   # GND bus: GND pin of the ESP32 and all GND pads
+tr("GND", [(XR, Y(6)), (XB2, Y(6)), (XB2, Y(14))], RAIL)   # GND bus: GND pin of the ESP32 and all GND pads
 tr("G19", [(XB, Y(7)), (XR, Y(7))]); tr("G18", [(XB, Y(8)), (XR, Y(8))])
 tr("LEDOUT", [(XB, Y(12)), (XR, Y(12))]); tr("LEDIN", [(XB, Y(14)), (XR, Y(14))])
 tr("5V", [(XL, Y(18)), (XB3, Y(18)), (XB3, Y(8))], RAIL)   # 5 V bus: 5 V pin of the ESP32 and all 5 V pads
-tr("5VIN", [(XB3 - PITCH, Y(15)), (XB3 - PITCH, Y(17))], RAIL)
+tr("5VIN", [(XSS, Y(15)), (XSS, Y(17))], RAIL)
+tr("GND", [(XL, Y(13)), (XS2, Y(13)), (XS2, Y(16))], RAIL)   # GND pin of the ESP32 to J1 and C1
+tr("5V", [(XL, Y(18)), (XS, Y(18)), (XS, Y(16))], RAIL)       # 5 V pin of the ESP32 to D1 and C1
 HOLES = [(3.5, 3.5), (W - 3.5, 3.5), (3.5, 50.3), (W - 3.5, 50.3)]   # M3 mounting holes
 HOLE_D, HOLE_KEEPOUT = 3.2, 3.0
 
@@ -274,10 +279,9 @@ def render_pdf(path):
     # buzzer
     pa, pb = pad_of("BZ.A"), pad_of("BZ.B")
     text(fx(pa["x"]) + 1.6 * S, fy(pa["y"]) - 0.9 + 0.3 * S, "bzučiak 2 drôty", 6.2, True, black, "l", bg=True)
-    # power
-    lab("C1.+", "C1 470 µF", -1.6 * S, 0, align="r", size=6.4); lab("C1.-", "−", 1.6 * S, 0)
-    lab("D1.K", "D1", 1.6 * S, 0, size=6.4); lab("D1.A", "1N5819", -1.6 * S, 0, align="r", size=6.0)
-    lab("J1.GND", "J1 GND", 0, -1.2 * S, size=6.0); lab("J1.5V", "5V IN", -1.6 * S, 0, align="r")
+    # power section: labelled in the page margin to the left of the board
+    for key, nm in [("J1.5V", "J1: 5V IN | GND"), ("C1.+", "C1: + | −"), ("D1.A", "D1: A | K (prúžok)")]:
+        p = pad_of(key); text(fx(0) - 2.0, fy(p["y"]) - 0.9, nm, 6.6, True, black, "r", bg=True)
     # ESP pin names next to the used pins, outside the board rows
     for (side, i), net in NETOF.items():
         nm = (LEFT if side == "L" else RIGHT)[i]
@@ -288,8 +292,8 @@ def render_pdf(path):
     text(PW / 2, oy - 7, "Súčiastky (všetko cez otvor, zapájkované zo spodnej strany):", 10, True, align="c", bg=True)
     bom = ["2× pätica 1×19 pinov 2,54 mm (ESP32, rozstup radov %.2f mm). GM65, čítačka 7941W a LED pásiky sa pripájajú drôtmi do padov." % ROW,
            "LED pásiky WS2812B 5 V, dva po 4 diódy na reťazec. Do dátového vodiča každého reťazca dajte rezistor 220 Ω (v kábli, nie na doske).",
-           "Pasívny bzučiak: 2 drôty do padov BZ. C1 470 µF/10 V (6,3 mm, rozstup 2,5 mm, polarita!, naležato). D1 1N5819. J1 = záložný zdroj 5 V.",
-           "Pod ESP32 je len asi 8 mm voľného miesta, súčiastky pod ním musia byť nízke. Bez diódy dajte drôt medzi pady D1 (A a K).",
+           "Pasívny bzučiak: 2 drôty do padov BZ. Vľavo vedľa ESP32: J1 záložný zdroj 5 V, D1 1N5819, C1 470 µF/10 V (6,3 mm, polarita!).",
+           "Pod ESP32 je len asi 8 mm voľného miesta, preto je napájanie vľavo vedľa neho. Bez diódy dajte drôt medzi pady D1 (A a K).",
            "Dva zdroje naraz (USB aj J1) pripájajte len s diódou D1."]
     for i, l in enumerate(bom): text(PW / 2, oy - 14 - 4.9 * i, l, 7.9, align="c", bg=True)
     c.showPage()
