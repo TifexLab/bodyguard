@@ -118,3 +118,26 @@ Návrh jednostrannej dosky (ESP32 v pätici, lišta pre čítačku čipov 7941W,
 | bzučiak, druhý vývod | GPIO33 | **GPIO14** |
 
 Ostatné piny sú rovnaké: GM65 TX → GPIO16, GM65 RX → GPIO17, bzučiak GPIO27. Čítačka 7941W má vlastnú anténu a na dosku sa nesadá: prilepí sa k stene krabičky a na dosku idú tri drôty, 3V3, TX a GND (lišta JC, popis je na strane 3 PDF). Modul sa napája z pinu 3V3 ESP32, takže jeho TX neprekročí 3,3 V.
+
+### Nová malá doska s LED pásikmi (`BOARD_PCB 2`)
+Druhý návrh dosky (38 × 53,3 mm) nesie len ESP32 v päticiach. GM65, čítačka čipov, LED pásiky, bzučiak a napájanie sa pripájajú drôtmi do padov medzi radmi ESP32. Druhá doska nad ESP32 je len mechanická (preglejka 2 mm bez medi) a drží GM65 a pásiky.
+
+Nastavte `BOARD_PCB` na `2` a v Arduino IDE doinštalujte knižnicu **Adafruit NeoPixel** (Správca knižníc).
+
+| Funkcia | Pin ESP32 |
+|---|---|
+| GM65 RX (ESP32 vysiela) | GPIO19 |
+| GM65 TX (ESP32 prijíma) | GPIO18 |
+| čítačka čipov TX (7941W) | GPIO21 |
+| bzučiak | GPIO27 a GPIO14 |
+| LED pásiky k sklu (QR, Wi-Fi: červená) | GPIO4 |
+| LED pásiky do vrátnice (čip, Wi-Fi: oranžová) | GPIO2 |
+
+Každý reťazec tvoria dva pásiky po 4 diódy zapojené do série (`LEDS_PER_STRIP`). Do dátového vodiča každého reťazca zapojte rezistor 220 Ω a pásiky napájajte z 5 V.
+
+Svetelné signály:
+- **Prečítaný platný QR kód** (pásiky k sklu): zelená „stúpajúca hladina" zdola nahor na oboch pásikoch naraz, potom zhasne.
+- **Prečítaný čip** (pásiky do vrátnice): rovnaká zelená. Neznámy alebo neplatný kód alebo čip: červená bliká.
+- **Bez Wi-Fi alebo pri pripájaní:** vonku bliká červená, vnútri oranžová. Keď je pripojené, nebliká nič.
+- `QR_ALSO_INSIDE` a `CHIP_ALSO_OUTSIDE` zobrazia výsledok aj na druhej strane. `STRIP_B_REVERSED` prepne smer druhého pásika, ak „hladina" nestúpa na oboch stranách rovnako. `LED_BRIGHTNESS` mení jas.
+- Spotreba: 16 diód pri 60 z 255 je rádovo desiatky mA. Pri USB napájaní ESP32, GM65, čítačky čipov a pásikov spolu hrozí hranica 500 mA, preto je záložný zdroj 5 V (J1) vhodný.

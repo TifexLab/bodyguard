@@ -1,5 +1,6 @@
 // BodyGuard reader (Arduino IDE sketch): ESP32 + GM65 QR scanner + optional chip reader (7941W 125 kHz / 13.56 MHz, or RDM6300 125 kHz).
-// Sends every scanned QR code or tapped chip number to the BodyGuard server and signals the result with two LEDs and a buzzer.
+// Sends every scanned QR code or tapped chip number to the BodyGuard server and signals the result with LEDs (two single LEDs, or
+// four WS2812B strips on the newest board) and a buzzer.
 // The server only ever receives the code or chip number and the reader key; the device holds no other data.
 //
 // Wiring (38-pin ESP32 DevKit):
@@ -17,17 +18,30 @@
 
 static const char ENDPOINT[] = "https://europe-west1-bodyguard-5a327.cloudfunctions.net/scanPickupToken";
 
-static const int SCANNER_RX = 16;  // ESP32 receives from the scanner's TX
-static const int SCANNER_TX = 17;
-static const int BUZZER = 27;
-// 0 = breadboard wiring (LEDs on GPIO25/26, RDM6300 TX on GPIO32, buzzer partner pin GPIO33),
-// 1 = the BodyGuard circuit board in hardware/pcb (LEDs on GPIO32/13, RDM6300 TX on GPIO21, buzzer partner pin GPIO14).
+// 0 = breadboard wiring (LEDs on GPIO25/26, chip reader TX on GPIO32, buzzer partner pin GPIO33),
+// 1 = first BodyGuard circuit board (LEDs on GPIO32/13, chip reader TX on GPIO21, buzzer partner pin GPIO14),
+// 2 = new small board with WS2812B light strips (hardware/pcb): GM65 on GPIO18/19, chip reader TX on GPIO21, buzzer GPIO27 + GPIO14,
+//     strips: GPIO4 = the two strips facing the glass, GPIO2 = the two strips facing the gate house. Needs the Adafruit NeoPixel library.
 #define BOARD_PCB 0
-#if BOARD_PCB
+static const int BUZZER = 27;
+#if BOARD_PCB == 2
+#define LED_STRIPS 1
+static const int SCANNER_RX = 18;  // ESP32 receives from the scanner's TX
+static const int SCANNER_TX = 19;
+static const int PIN_LED_OUT = 4;  // chain of two strips facing the glass (QR result, Wi-Fi down = red)
+static const int PIN_LED_IN = 2;   // chain of two strips facing the gate house (chip result, Wi-Fi down = orange)
+static const int CHIP_RX = 21;     // chip reader TX; the reader never receives anything from us, so no TX pin
+#elif BOARD_PCB == 1
+#define LED_STRIPS 0
+static const int SCANNER_RX = 16;
+static const int SCANNER_TX = 17;
 static const int LED_GREEN = 32;
 static const int LED_RED = 13;
-static const int CHIP_RX = 21;     // RDM6300 TX; the reader never receives anything from us, so no TX pin
+static const int CHIP_RX = 21;
 #else
+#define LED_STRIPS 0
+static const int SCANNER_RX = 16;  // ESP32 receives from the scanner's TX
+static const int SCANNER_TX = 17;
 static const int LED_GREEN = 25;
 static const int LED_RED = 26;
 static const int CHIP_RX = 32;
@@ -46,7 +60,7 @@ static const uint32_t SAME_CHIP_MS = 3000;       // a chip held at the antenna i
 // Connect the buzzer's second wire to GPIO33 instead of GND. Wired to GND it still works as before.
 #define BUZZER_BRIDGE 1
 static const int BUZZER_HZ = 2700;               // near the resonance of most passive buzzers; try 2000-4000 Hz to find the loudest
-#if BOARD_PCB
+#if BOARD_PCB >= 1
 static const int BUZZER_B = 14;                  // the second buzzer pin in bridge mode
 #else
 static const int BUZZER_B = 33;
@@ -87,36 +101,104 @@ static void buzzerBegin() {}
 static void beep(int ms) { digitalWrite(BUZZER, HIGH); delay(ms); digitalWrite(BUZZER, LOW); }
 #endif
 
-static void indicate(bool ok) {
-  digitalWrite(ok ? LED_GREEN : LED_RED, HIGH);
-  if (ok) {
-    beep(400);
-  } else {
-    for (int i = 0; i < 3; i++) { beep(120); delay(100); }
+// ---- Lights. Zones are bit flags: the side facing the glass (QR result) and the side facing the gate house (chip result, Wi-Fi).
+enum { ZONE_OUT = 1, ZONE_IN = 2 };
+enum LedColor { C_GREEN, C_RED, C_ORANGE };
+// Which zones show which result. QR codes are scanned through the glass, chips are tapped inside.
+#define QR_ALSO_INSIDE 0     // 1 = show the QR result on the inside strips too
+#define CHIP_ALSO_OUTSIDE 0  // 1 = show the chip result on the outside strips too
+static const int QR_ZONES = ZONE_OUT | (QR_ALSO_INSIDE ? ZONE_IN : 0);
+static const int CHIP_ZONES = ZONE_IN | (CHIP_ALSO_OUTSIDE ? ZONE_OUT : 0);
+
+#if LED_STRIPS
+#include <Adafruit_NeoPixel.h>
+static const int LEDS_PER_STRIP = 4;          // LEDs on one strip; two strips are chained on each data pin
+#define STRIP_B_REVERSED 1                    // 1 = the second strip of a chain is fed at its top (data wire goes from the top of strip A to the top of strip B)
+static const uint8_t LED_BRIGHTNESS = 60;     // 0..255; about 25 % keeps the current low and the light comfortable
+static const int FILL_STEP_MS = 70;           // speed of the rising "water level"
+static Adafruit_NeoPixel chainOut(2 * LEDS_PER_STRIP, PIN_LED_OUT, NEO_GRB + NEO_KHZ800);
+static Adafruit_NeoPixel chainIn(2 * LEDS_PER_STRIP, PIN_LED_IN, NEO_GRB + NEO_KHZ800);
+
+static uint32_t colorOf(LedColor c) {
+  if (c == C_GREEN) return Adafruit_NeoPixel::Color(0, 255, 0);
+  if (c == C_RED) return Adafruit_NeoPixel::Color(255, 0, 0);
+  return Adafruit_NeoPixel::Color(255, 110, 0);
+}
+static int idxA(int step) { return step; }
+static int idxB(int step) { return LEDS_PER_STRIP + (STRIP_B_REVERSED ? LEDS_PER_STRIP - 1 - step : step); }
+
+static void lightsBegin() {
+  chainOut.begin(); chainOut.setBrightness(LED_BRIGHTNESS); chainOut.clear(); chainOut.show();
+  chainIn.begin(); chainIn.setBrightness(LED_BRIGHTNESS); chainIn.clear(); chainIn.show();
+}
+static void lightsOff() {
+  chainOut.clear(); chainOut.show();
+  chainIn.clear(); chainIn.show();
+}
+// Every LED of the chosen zones in one colour.
+static void lightsSolid(int zones, LedColor c) {
+  if (zones & ZONE_OUT) { chainOut.fill(colorOf(c)); chainOut.show(); }
+  if (zones & ZONE_IN) { chainIn.fill(colorOf(c)); chainIn.show(); }
+}
+// The colour rises from the bottom to the top on both strips of a chain at the same time, then stays on.
+static void lightsFill(int zones, LedColor c) {
+  for (int step = 0; step < LEDS_PER_STRIP; step++) {
+    if (zones & ZONE_OUT) { chainOut.setPixelColor(idxA(step), colorOf(c)); chainOut.setPixelColor(idxB(step), colorOf(c)); chainOut.show(); }
+    if (zones & ZONE_IN) { chainIn.setPixelColor(idxA(step), colorOf(c)); chainIn.setPixelColor(idxB(step), colorOf(c)); chainIn.show(); }
+    delay(FILL_STEP_MS);
   }
-  delay(ok ? 600 : 900);
-  digitalWrite(LED_GREEN, LOW);
-  digitalWrite(LED_RED, LOW);
+}
+// Wi-Fi is down: the outside strips blink red, the inside strips blink orange.
+static void lightsWifiPhase(bool on) {
+  if (on) { chainOut.fill(colorOf(C_RED)); chainIn.fill(colorOf(C_ORANGE)); } else { chainOut.clear(); chainIn.clear(); }
+  chainOut.show(); chainIn.show();
+}
+static void lightsWifiIdle() {
+  static uint32_t at = 0;
+  static bool phase = false, dark = true;
+  if (WiFi.status() == WL_CONNECTED) { if (!dark) { lightsOff(); dark = true; } return; }
+  if (millis() - at < 500) return;
+  at = millis(); phase = !phase; dark = false;
+  lightsWifiPhase(phase);
+}
+#else
+static void lightsBegin() { pinMode(LED_GREEN, OUTPUT); pinMode(LED_RED, OUTPUT); }
+static void lightsOff() { digitalWrite(LED_GREEN, LOW); digitalWrite(LED_RED, LOW); }
+static void lightsSolid(int, LedColor c) { digitalWrite(c == C_GREEN ? LED_GREEN : LED_RED, HIGH); }  // orange = the red LED
+static void lightsFill(int zones, LedColor c) { lightsSolid(zones, c); }
+static void lightsWifiPhase(bool on) { digitalWrite(LED_RED, on ? HIGH : LOW); }  // blinking red while connecting
+static void lightsWifiIdle() {}
+#endif
+
+static void indicate(bool ok, int zones = QR_ZONES) {
+  if (ok) {
+    lightsFill(zones, C_GREEN);
+    beep(400);
+    delay(300);
+  } else {
+    for (int i = 0; i < 3; i++) { lightsSolid(zones, C_RED); beep(120); lightsOff(); delay(100); }
+  }
+  lightsOff();
 }
 
 // Chip taps: one short beep = child sent to the locker room, one long beep = child passed the gate.
 static void indicateChip(const String &response) {
   if (response.indexOf("\"result\":\"sent_to_locker\"") >= 0) {
-    digitalWrite(LED_GREEN, HIGH); beep(120); delay(100); beep(120); delay(500);
+    lightsFill(CHIP_ZONES, C_GREEN); beep(120); delay(100); beep(120); delay(400);
   } else if (response.indexOf("\"result\":\"handed_over\"") >= 0) {
-    digitalWrite(LED_GREEN, HIGH); beep(600); delay(400);
+    lightsFill(CHIP_ZONES, C_GREEN); beep(600); delay(300);
   } else if (response.indexOf("\"result\":\"checked_in\"") >= 0) {
     // The child arrived in the class (presence tracking): one short friendly beep.
-    digitalWrite(LED_GREEN, HIGH); beep(150); delay(350);
+    lightsFill(CHIP_ZONES, C_GREEN); beep(150); delay(300);
   } else if (response.indexOf("\"result\":\"duplicate\"") >= 0) {
     // The same chip read again within 10 s: a quiet short red blink instead of the alarming error signal.
-    digitalWrite(LED_RED, HIGH); beep(40); delay(250); digitalWrite(LED_RED, LOW);
+    lightsSolid(CHIP_ZONES, C_RED); beep(40); delay(250); lightsOff();
     return;
   } else {
-    indicate(false);
+    indicate(false, CHIP_ZONES);
     return;
   }
-  digitalWrite(LED_GREEN, LOW);
+  lightsOff();
 }
 
 static bool connectWifi() {
@@ -124,10 +206,10 @@ static bool connectWifi() {
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) {
-    digitalWrite(LED_RED, !digitalRead(LED_RED));  // blinking red while connecting
+    lightsWifiPhase(i % 2 == 0);  // blinking while connecting
     delay(250);
   }
-  digitalWrite(LED_RED, LOW);
+  lightsOff();
   return WiFi.status() == WL_CONNECTED;
 }
 
@@ -181,14 +263,14 @@ static void handleCode(String code) {
   lastCode = code;
   lastCodeAt = now;
   Serial.printf("scan (%u chars)\n", (unsigned)code.length());  // never print the code or the key
-  if (!plausible(code)) { indicate(false); return; }
-  if (!connectWifi()) { indicate(false); return; }
+  if (!plausible(code)) { indicate(false, QR_ZONES); return; }
+  if (!connectWifi()) { indicate(false, QR_ZONES); return; }
   String response;
   int status = post(String("{\"code\":\"") + code + "\"}", response);
   bool ok = status == 200 && response.indexOf("\"result\":\"ok\"") >= 0;
   Serial.printf("server: %d %s\n", status, ok ? "ok" : response.c_str());
   if (status > 0) lastOnline = millis();
-  indicate(ok);
+  indicate(ok, QR_ZONES);
 }
 
 #if CHIP_READER_ENABLED
@@ -200,12 +282,12 @@ static void handleChip(const String &chip) {
   lastChip = chip;
   lastChipAt = now;
   Serial.printf("chip %s\n", chip.c_str());  // a chip number is not secret
-  if (!connectWifi()) { indicate(false); return; }
+  if (!connectWifi()) { indicate(false, CHIP_ZONES); return; }
   String response;
   int status = post(String("{\"chip\":\"") + chip + "\"}", response);
   Serial.printf("server: %d %s\n", status, response.c_str());
   if (status > 0) lastOnline = millis();
-  if (status == 200) indicateChip(response); else indicate(false);
+  if (status == 200) indicateChip(response); else indicate(false, CHIP_ZONES);
 }
 
 #if CHIP_MODULE_7941W
@@ -271,8 +353,7 @@ static void readChip() {
 
 void setup() {
   Serial.begin(115200);
-  pinMode(LED_GREEN, OUTPUT);
-  pinMode(LED_RED, OUTPUT);
+  lightsBegin();
   pinMode(BUZZER, OUTPUT);
   buzzerBegin();
   Serial2.setRxBufferSize(1024);  // must be set before begin()
@@ -282,9 +363,9 @@ void setup() {
 #endif
   if (connectWifi()) syncClock();
   lastOnline = millis();
-  digitalWrite(LED_GREEN, HIGH);  // short start-up signal
+  lightsFill(ZONE_OUT | ZONE_IN, C_GREEN);  // short start-up signal
   beep(80);
-  digitalWrite(LED_GREEN, LOW);
+  lightsOff();
   Serial.println("BodyGuard reader ready");
 }
 
@@ -308,6 +389,10 @@ void loop() {
 #if CHIP_READER_ENABLED
   readChip();
 #endif
+
+  lightsWifiIdle();  // strips: blink while Wi-Fi is down
+  static uint32_t lastWifiTry = 0;
+  if (WiFi.status() != WL_CONNECTED && millis() - lastWifiTry > 20000) { lastWifiTry = millis(); connectWifi(); }
 
   // Heartbeat: lets the app show the reader as online, and tells us whether the server is reachable.
   if (millis() - lastHeartbeat > HEARTBEAT_MS) {
