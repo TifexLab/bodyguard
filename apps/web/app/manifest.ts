@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-/** PWA manifest: installable app with the BodyGuard icon. */
+/** PWA manifest: installable app with the KidGate icon. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "BodyGuard",
-    short_name: "BodyGuard",
+    name: "KidGate",
+    short_name: "KidGate",
     description: "Safe pickup of children from school and kindergarten.",
     start_url: "/",
     scope: "/",

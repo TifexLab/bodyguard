@@ -79,7 +79,7 @@ export function AppHeader() {
 
   return (
     <header className="topbar">
-      <Link href="/" className="brand">BodyGuard</Link>
+      <Link href="/" className="brand">KidGate</Link>
       <div className="menus" ref={box}>
         {verified && (
           <div className="menu">

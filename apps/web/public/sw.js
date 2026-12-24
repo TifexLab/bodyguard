@@ -1,4 +1,4 @@
-// BodyGuard service worker: shows push notifications (data-only messages sent by the Cloud Functions).
+// KidGate service worker: shows push notifications (data-only messages sent by the Cloud Functions).
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
@@ -7,11 +7,11 @@ self.addEventListener("push", (event) => {
   try { d = event.data ? event.data.json() : {}; } catch { /* not JSON */ }
   const data = d.data || d; // FCM wraps custom data in "data"
   event.waitUntil(
-    self.registration.showNotification(data.title || "BodyGuard", {
+    self.registration.showNotification(data.title || "KidGate", {
       body: data.body || "",
       icon: "/icons/icon-192.png",
       badge: "/icons/badge-96.png",
-      tag: data.tag || "bodyguard",
+      tag: data.tag || "kidgate",
       renotify: true,
       data: { link: data.link || "/" },
     }),
