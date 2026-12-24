@@ -6,12 +6,11 @@ Generates a 1:1 PDF (copper artwork for toner transfer, assembly view, notes) an
 """
 import math, os, sys
 
-H = 53.3                       # board height; the ESP32 USB end is the bottom edge (width W is derived below)
+H = 55.0                       # board height; the ESP32 USB end is (almost) the bottom edge (width W is derived below)
 ROW = float(os.environ.get("ROW_SPACING", "23.0"))   # distance between the two ESP32 socket rows (measure your board!)
 PITCH = 2.54
-XL, Y0 = 13.0, 3.0             # the wire pads sit between the two ESP32 rows; the left strip (x < XL) holds the external 5 V power section
+XL, Y0 = 13.0, 4.7             # the wire pads sit between the two ESP32 rows; the left strip (x < XL) holds the external 5 V power section
 XR = XL + ROW
-W = round(XR + 7.5, 1)          # board width (rectangle)
 XC = XL + ROW / 2
 XB = XR - 3.5                   # signal pads next to the right row (soldered wires)
 XB2 = XB - PITCH                # GND bus column (and 3V3 pad of the chip reader)
@@ -21,6 +20,20 @@ XS2 = XL - 3.5                  # left power strip: GND column
 XS = XS2 - PITCH                # 5 V column
 XSS = XS - PITCH                # external 5 V input column
 Y = lambda i: round(Y0 + PITCH * i, 3)
+
+# ---- GM65 QR scanner (board + camera head on a flat cable) and 7941W chip reader, both mounted on the board on stand-offs.
+# All values are measured by the owner except the 7941W hole positions (estimated from a photo: check them on the printout).
+GM_W, GM_L, GM_HEAD = 28.0, 36.0, 14.0                # board width/length, the camera head sticks out beyond the far end
+GM_HOLE_X, GM_HOLE_NEAR, GM_HOLE_FAR = 25.0, 7.0, 35.0 # hole spacing across, distance of the near/far holes from the connector edge
+HEAD_CUT_W, HEAD_CUT_L = 22.0, 15.0                    # cut-out in the board for the camera head (head 20 x 12 x 15 mm)
+RW_L, RW_W = 48.0, 25.0                                # 7941W size (thickness 5 mm)
+RW_HOLES = [(6.0, 4.8), (43.6, 18.2)]                  # (along the length, along the width) from the top-left corner, landscape
+RW_X0 = XR + 2.5 + 4.0 - RW_HOLES[0][0]                # the left hole sits 4 mm right of the ESP32 edge, the long side runs across the board
+GMX = RW_X0 + RW_L / 2                                 # the GM65 and the 7941W share the same centre line
+GM_Y0 = 1.0                                            # connector edge of the GM65
+RW_Y0 = GM_Y0 + GM_L / 2 - RW_W / 2
+W = round(RW_X0 + RW_L + 0.5, 1)                       # board width (rectangle): reaches the far end of the 7941W
+CUT = (GMX - HEAD_CUT_W / 2, GM_Y0 + GM_L, HEAD_CUT_W, HEAD_CUT_L)   # x, y (top), width, height
 
 # ESP32 NodeMCU-32S, view from the component side (antenna at the top, USB at the bottom)
 LEFT = ["3V3", "EN", "SVP", "SVN", "P34", "P35", "P32", "P33", "P25", "P26", "P27", "P14", "P12", "GND", "P13", "SD2", "SD3", "CMD", "5V"]
@@ -50,7 +63,13 @@ pad("BZ.A", XA, Y(10), "BZA"); pad("BZ.B", XA, Y(11), "BZB")
 # Power section in the left strip, beside the ESP32 (nothing fits under it): J1 = external 5 V input, D1 = diode into the 5 V rail, C1 = 470 uF.
 pad("J1.5V", XSS, Y(15), "5VIN"); pad("J1.GND", XS2, Y(15), "GND")
 pad("C1.+", XS, Y(16), "5V"); pad("C1.-", XS2, Y(16), "GND")
+pad("PL.+", XS, Y(13), "5V"); pad("PL.-", XS2, Y(13), "GND")   # power indicator LED (1 kohm in its wire)
 pad("D1.A", XSS, Y(17), "5VIN"); pad("D1.K", XS, Y(17), "5V")
+# Stand-off pads (M3): GM65 on four 5 mm stand-offs, 7941W on two tall stand-offs. Drilled 3.2 mm, no electrical function.
+MOUNT = [("GM.H1", GMX - GM_HOLE_X / 2, GM_Y0 + GM_HOLE_NEAR), ("GM.H2", GMX + GM_HOLE_X / 2, GM_Y0 + GM_HOLE_NEAR),
+         ("GM.H3", GMX - GM_HOLE_X / 2, GM_Y0 + GM_HOLE_FAR), ("GM.H4", GMX + GM_HOLE_X / 2, GM_Y0 + GM_HOLE_FAR),
+         ("RW.H1", RW_X0 + RW_HOLES[0][0], RW_Y0 + RW_HOLES[0][1]), ("RW.H2", RW_X0 + RW_HOLES[1][0], RW_Y0 + RW_HOLES[1][1])]
+for nm, mx, my in MOUNT: pad(nm, mx, my, "NC." + nm, d=4.4, drill=3.2)
 LINKS = []
 
 SIG, RAIL = 1.0, 1.5
@@ -67,9 +86,9 @@ tr("LEDOUT", [(XB, Y(12)), (XR, Y(12))]); tr("LEDIN", [(XB, Y(14)), (XR, Y(14))]
 tr("5V", [(XL, Y(18)), (XB3, Y(18)), (XB3, Y(8))], RAIL)   # 5 V bus: 5 V pin of the ESP32 and all 5 V pads
 tr("5VIN", [(XSS, Y(15)), (XSS, Y(17))], RAIL)
 tr("GND", [(XL, Y(13)), (XS2, Y(13)), (XS2, Y(16))], RAIL)   # GND pin of the ESP32 to J1 and C1
-tr("5V", [(XL, Y(18)), (XS, Y(18)), (XS, Y(16))], RAIL)       # 5 V pin of the ESP32 to D1 and C1
-HOLES = [(3.5, 3.5), (W - 3.5, 3.5), (3.5, 50.3), (W - 3.5, 50.3)]   # M3 mounting holes
-HOLE_D, HOLE_KEEPOUT = 3.2, 3.0
+tr("5V", [(XL, Y(18)), (XS, Y(18)), (XS, Y(13))], RAIL)       # 5 V pin of the ESP32 to D1, C1 and the indicator LED
+HOLES = [(3.5, 3.5), (W - 3.5, 3.5), (3.5, H - 3.5), (W - 3.5, H - 3.5)]   # M3 mounting holes
+HOLE_D, HOLE_KEEPOUT = 3.2, 2.75
 
 # ---------------------------------------------------------------- checks (continuous geometry)
 GAP = 0.6
@@ -104,6 +123,19 @@ def check():
             if d_pp(hp, p) < 0: errs.append(f"hole near {p['name']}")
         for t in traces:
             if d_tp(t, hp) < 0: errs.append(f"hole near trace {t['net']}")
+    # the cut-out for the camera head must stay free of copper (and keep 1 mm from every pad and trace)
+    cx0, cy0, cw, ch = CUT
+    def in_cut(x, y, r): return cx0 - 1 - r < x < cx0 + cw + 1 + r and cy0 - 1 - r < y < cy0 + ch + 1 + r
+    for p in pads:
+        if not p["name"].startswith("GM.H") and in_cut(p["x"], p["y"], p["d"] / 2): errs.append(f"pad {p['name']} in the cut-out")
+    for t in traces:
+        for (xa, ya), (xb, yb) in segs(t):
+            for k in range(21):
+                x, y = xa + (xb - xa) * k / 20, ya + (yb - ya) * k / 20
+                if in_cut(x, y, t["w"] / 2): errs.append(f"trace {t['net']} in the cut-out"); break
+    for nm, mx, my in MOUNT:     # drilling a stand-off hole right at the cut-out edge would break the board
+        dx = max(cx0 - mx, 0, mx - (cx0 + cw)); dy = max(cy0 - my, 0, my - (cy0 + ch))
+        if math.hypot(dx, dy) < 1.2 and not (nm.startswith("GM.H") and my < cy0): errs.append(f"mount hole {nm} too close to the cut-out")
     # edges
     for p in pads:
         if min(p["x"], p["y"], W - p["x"], H - p["y"]) < p["d"] / 2 + 1.0: errs.append(f"pad {p['name']} too close to the edge")
@@ -167,6 +199,9 @@ def render_png(path, mirrored=False, dpi=600, ss=3, onebit=False):
     for p in pads:
         disc(p["x"], p["y"], p["d"] / 2, 0)
         disc(p["x"], p["y"], 0.25, 255)        # centre mark for the drill
+    cx0, cy0, cw, ch = CUT                      # cut-out for the camera head: thin outline, saw it out after etching
+    xa, xb = sorted([X(cx0), X(cx0 + cw)])
+    d.rectangle([xa, Yy(cy0), xb, Yy(cy0 + ch)], outline=0, width=max(1, int(0.15 * px)))
     for hx, hy in HOLES:
         disc(hx, hy, 0.25, 0)                  # tiny dot only: drill centre of a mounting hole, no copper ring
         d.ellipse([X(hx) - 0.4 * px, Yy(hy) - 0.4 * px, X(hx) + 0.4 * px, Yy(hy) + 0.4 * px], outline=0, width=max(1, int(0.1 * px)))
@@ -221,9 +256,12 @@ def render_pdf(path):
     # copper then reads correctly when you look at the copper side (as a mirror image of the component side).
     ox, oy = (PW - W) / 2, 165.0
     text(PW / 2, 280, "BodyGuard čítačka: cesty na plošný spoj", 15, True, align="c")
-    text(PW / 2, 273, "NEZRKADLENE, na prenos tonera žehličkou (pri prenose sa obrázok otočí). Tlačte v mierke 100 % (Skutočná veľkosť), laserová tlačiareň.", 9, align="c")
-    text(PW / 2, 268, "Toner patrí na medenú stranu. Rozmer dosky %.1f × %.1f mm. Jednostranná doska, len cesty (žiadne plochy medi)." % (W, H), 9, align="c")
-    board_frame(ox, oy, False)
+    text(PW / 2, 273.5, "NEZRKADLENE, na prenos tonera žehličkou (pri prenose sa obrázok otočí).", 9, align="c")
+    text(PW / 2, 269.3, "Tlačte v mierke 100 % (Skutočná veľkosť), laserová tlačiareň.", 9, align="c")
+    text(PW / 2, 264.2, "Toner patrí na medenú stranu. Rozmer dosky %.1f × %.1f mm. Jednostranná doska, len cesty (žiadne plochy medi)." % (W, H), 9, align="c")
+    fx1, fy1 = board_frame(ox, oy, False)
+    c.setLineWidth(0.15 * mm); c.setStrokeColorRGB(0, 0, 0)
+    c.rect(fx1(CUT[0]) * mm, fy1(CUT[1] + CUT[3]) * mm, CUT[2] * mm, CUT[3] * mm, stroke=1, fill=0)   # cut-out outline
     c.setLineWidth(0.15 * mm); c.setStrokeColorRGB(0, 0, 0)
     for cx, cy, sx, sy in [(0, 0, -1, -1), (W, 0, 1, -1), (0, H, -1, 1), (W, H, 1, 1)]:
         x0 = ox + cx; y0 = oy + (H - cy)
@@ -237,10 +275,10 @@ def render_pdf(path):
     c.showPage()
 
     # ---- page 2: assembly (component side, copper shown through the board), enlarged
-    S = 3.0
+    S = min(3.0, 190.0 / W)
     ox, oy = (PW - W * S) / 2, 297 - 38 - H * S
     text(PW / 2, 283, "Osadenie (pohľad zhora, strana súčiastok)", 15, True, align="c")
-    text(PW / 2, 276.5, "Šedé cesty sú na spodnej strane dosky (zväčšené %.0f×, nie na tlač). Všetko sa zapájkuje zo spodnej strany." % S, 9, align="c")
+    text(PW / 2, 276.5, "Šedé cesty sú na spodnej strane dosky (zväčšené %.1f×, nie na tlač). Súčiastky a moduly sa zapájkujú zo spodnej strany." % S, 9, align="c")
     fx = lambda x: ox + x * S
     fy = lambda y: oy + (H - y) * S
     c.setStrokeColorRGB(0.2, 0.2, 0.2); c.setLineWidth(0.4 * mm); c.rect(ox * mm, oy * mm, W * S * mm, H * S * mm, stroke=1, fill=0)
@@ -255,7 +293,25 @@ def render_pdf(path):
         c.setFillColorRGB(1, 1, 1); c.circle(fx(pd["x"]) * mm, fy(pd["y"]) * mm, 0.3 * S * mm, stroke=0, fill=1)
     for hx, hy in HOLES:
         c.setStrokeColorRGB(0.2, 0.2, 0.2); c.setLineWidth(0.25 * mm); c.circle(fx(hx) * mm, fy(hy) * mm, HOLE_D / 2 * S * mm, stroke=1, fill=0)
+    for nm, mx, my in MOUNT:
+        c.setStrokeColorRGB(0.2, 0.2, 0.2); c.setLineWidth(0.25 * mm); c.circle(fx(mx) * mm, fy(my) * mm, 3.2 / 2 * S * mm, stroke=1, fill=0)
     blue, orange, green, red = (0.1, 0.35, 0.7), (0.85, 0.4, 0.0), (0, 0.5, 0.1), (0.8, 0, 0)
+    # GM65 (board + camera head), 7941W and the head cut-out
+    gmx0, gmx1 = GMX - GM_W / 2, GMX + GM_W / 2
+    c.setStrokeColorRGB(*green); c.setLineWidth(0.5 * mm); c.setDash(3, 2)
+    c.rect(fx(gmx0) * mm, fy(GM_Y0 + GM_L) * mm, GM_W * S * mm, GM_L * S * mm, stroke=1, fill=0)
+    c.setDash(); c.setStrokeColorRGB(*red); c.setLineWidth(0.5 * mm)
+    c.rect(fx(CUT[0]) * mm, fy(CUT[1] + CUT[3]) * mm, CUT[2] * S * mm, CUT[3] * S * mm, stroke=1, fill=0)
+    c.setStrokeColorRGB(*orange); c.setLineWidth(0.5 * mm); c.setDash(4, 2)
+    c.rect(fx(RW_X0) * mm, fy(RW_Y0 + RW_W) * mm, RW_L * S * mm, RW_W * S * mm, stroke=1, fill=0)
+    c.setDash()
+    text(fx(GMX), fy(GM_Y0 + 5), "GM65", 10, True, green, "c", bg=True)
+    text(fx(GMX), fy(GM_Y0 + 5) - 4.0, "objektív k sklu, bzučiak odpájkovať", 6.4, False, green, "c", bg=True)
+    text(fx(GMX), fy(GM_Y0 + GM_L + CUT[3] / 2) - 1.2, "výrez pre kameru", 6.8, True, red, "c", bg=True)
+    text(fx(GMX), fy(GM_Y0 + 5) - 14.5, "7941W (cievka k zadnej stene)", 6.8, True, orange, "c", bg=True)
+    for nm, mx, my in MOUNT:
+        col = orange if nm.startswith("RW") else green
+        text(fx(mx), fy(my) + 2.6 * S * 0.4 + 0.2, "5 mm" if nm.startswith("GM") else "~20 mm", 5.6, True, col, "c", bg=True)
     # ESP32 outline
     c.setStrokeColorRGB(*blue); c.setLineWidth(0.5 * mm); c.setDash(3, 2)
     c.rect(fx(XL - 1.7) * mm, fy(Y(18) + 3.9) * mm, (ROW + 3.4) * S * mm, (Y(18) - Y(0) + 3.9 + 4.5) * S * mm, stroke=1, fill=0)
@@ -279,22 +335,20 @@ def render_pdf(path):
     # buzzer
     pa, pb = pad_of("BZ.A"), pad_of("BZ.B")
     text(fx(pa["x"]) + 1.6 * S, fy(pa["y"]) - 0.9 + 0.3 * S, "bzučiak 2 drôty", 6.2, True, black, "l", bg=True)
-    # power section: labelled in the page margin to the left of the board
-    for key, nm in [("J1.5V", "J1: 5V IN | GND"), ("C1.+", "C1: + | −"), ("D1.A", "D1: A | K (prúžok)")]:
-        p = pad_of(key); text(fx(0) - 2.0, fy(p["y"]) - 0.9, nm, 6.6, True, black, "r", bg=True)
     # ESP pin names next to the used pins, outside the board rows
     for (side, i), net in NETOF.items():
         nm = (LEFT if side == "L" else RIGHT)[i]
         if side == "L": text(fx(XL) - 1.5 * S, fy(Y(i)) - 0.9, nm, 7.2, False, black, "r", bg=True)
         else:
-            fn = {5: "← 7941W TX", 6: "(GND pre 7941W a GM65)", 7: "→ GM65 RX", 8: "← GM65 TX", 12: "→ LED pásiky von (sklo)", 14: "→ LED pásiky dnu (vrátnica)"}.get(i, "")
-            text(fx(XR) + 1.5 * S, fy(Y(i)) - 0.9, (nm + " " + fn).strip(), 7.2, False, black, "l", bg=True)
+            text(fx(XR) + 1.5 * S, fy(Y(i)) - 0.9, nm, 6.6, False, black, "l", bg=True)
     text(PW / 2, oy - 7, "Súčiastky (všetko cez otvor, zapájkované zo spodnej strany):", 10, True, align="c", bg=True)
     bom = ["2× pätica 1×19 pinov 2,54 mm (ESP32, rozstup radov %.2f mm). GM65, čítačka 7941W a LED pásiky sa pripájajú drôtmi do padov." % ROW,
-           "LED pásiky WS2812B 5 V, dva po 4 diódy na reťazec. Do dátového vodiča každého reťazca dajte rezistor 220 Ω (v kábli, nie na doske).",
-           "Pasívny bzučiak: 2 drôty do padov BZ. Vľavo vedľa ESP32: J1 záložný zdroj 5 V, D1 1N5819, C1 470 µF/10 V (6,3 mm, polarita!).",
-           "Pod ESP32 je len asi 8 mm voľného miesta, preto je napájanie vľavo vedľa neho. Bez diódy dajte drôt medzi pady D1 (A a K).",
-           "Dva zdroje naraz (USB aj J1) pripájajte len s diódou D1."]
+           "Vľavo od ESP32 zhora nadol: LED (+, −: kontrolka zapnutia s rezistorom 1 kΩ v drôte), J1 (5V IN, GND: zdierka, vypínač v plusovom drôte),",
+           "C1 470 µF/10 V (+ vľavo, − vpravo, 6,3 mm), D1 1N5819 (A vľavo, K = prúžok vpravo). Bez diódy dajte drôt medzi A a K.",
+           "GM65: 4 stĺpiky 5 mm do zelených padov, objektív smeruje k sklu a hlava kamery prechádza výrezom. Bzučiak GM65 odpájkujte.",
+           "7941W: 2 stĺpiky asi 20 mm do oranžových padov, cievka k zadnej stene. Polohu dier overte na výtlačku (odhad z fotky).",
+           "LED pásiky WS2812B 5 V: dva po 4 diódy na reťazec, do dátového drôtu každého reťazca rezistor 220 Ω.",
+           "Pasívny bzučiak: 2 drôty do padov BZ."]
     for i, l in enumerate(bom): text(PW / 2, oy - 14 - 4.9 * i, l, 7.9, align="c", bg=True)
     c.showPage()
 
@@ -325,16 +379,19 @@ def render_pdf(path):
         "Dva pásiky sú vo vnútri každého reťazca zapojené do série. Ak sa pri prečítaní zelená \"hladina\" nehýbe na oboch stranách rovnako,",
         "prepnite STRIP_B_REVERSED. Jas upravuje LED_BRIGHTNESS (predvolene 60 z 255). Pozor: magnetický bzučiak (odpor desiatky Ω) potrebuje v sérii 47 až 100 Ω."])
     para("Čítačka čipov 7941W: ako sa pripája", [
-        "Modul má vlastnú anténu (cievka na doske), preto sa na túto dosku nesadá. Prilepte ho tavnou pištoľou na stenu krabičky, ku ktorej sa",
-        "prikladajú čipy (najďalej od skla), cievkou k stene, mimo kovu. Dosah je približne 3 až 5 cm.",
+        "Modul má vlastnú anténu (cievka na doske), nesmie byť pri kovových stĺpikoch. Použite plastové stĺpiky a cievku nasmerujte k stene,",
+        "ku ktorej sa prikladajú čipy (najďalej od skla). Dosah je približne 3 až 5 cm.",
         "Do padov idú tri drôty: 3V3 (pin 3.3-5V modulu), TX (pin TX/D0) a GND. RX a ostatné piny modulu nezapájajte.",
         "Modul je napájaný z pinu 3V3 ESP32, takže jeho TX nikdy neprekročí 3,3 V (merané 3,1 V). Žiadny delič netreba."])
-    para("Dve vrstvy: doska a preglejka", [
-        "Hlavná doska nesie len ESP32 a pady. Druhá doska je mechanická: preglejka 2 mm bez medi nad ESP32 s GM65 a LED pásikmi.",
+    para("Moduly na doske", [
+        "GM65 sa priskrutkuje na štyri stĺpiky 5 mm (zelené pady, rozostup dier %.0f × %.0f mm). Hlava kamery (20 × 12 × 15 mm) prejde výrezom v doske," % (GM_HOLE_X, GM_HOLE_FAR - GM_HOLE_NEAR),
+        "výrez %.0f × %.0f mm vypíľte po leptaní (jeho obrys je v tlači). Objektív sa pozerá k sklu, bzučiak GM65 odpájkujte, zvuk robí bzučiak na doske." % (CUT[2], CUT[3]),
+        "7941W (48 × 25 × 5 mm) je na dvoch stĺpikoch, ktoré musia byť dosť vysoké, aby doska prešla nad ESP32 (asi 16 mm) a GM65, rádovo 20 mm.",
+        "Dierky pre 7941W sú odhad z fotky. Pred leptaním ich porovnajte s modulom priloženým k výtlačku, prípadne posuňte parametre RW_HOLES v skripte.",
         "Pásiky: dva vyžarujú k sklu (výsledok QR kódu a Wi-Fi: červená), dva do vrátnice (výsledok čipu a Wi-Fi: oranžová)."])
     para("Rozstup radov pätíc ESP32 a koniec s USB", [
         "Zadaný rozstup radov je %.2f mm (stred pinu k stredu pinu). Overte ho na výtlačku, zmena je parameter ROW_SPACING v skripte." % ROW,
-        "Dolná hrana dosky je %.1f mm pod posledným párom pinov (5V a CLK), USB konektor ESP32 má byť pri tejto hrane." % (H - Y(18)),
+        "Dolná hrana dosky je %.1f mm pod posledným párom pinov (5V a CLK), USB konektor ESP32 má byť pri tejto hrane. Doska stojí na 10 mm nôžkach v rohoch." % (H - Y(18)),
         "Ak je konektor ďalej alebo bližšie, napíšte mi vzdialenosť od posledného páru pinov po koniec konektora a hranu upravím."])
     para("Prenos tonera žehličkou (stručne)", [
         "1. Vytlačte stranu 1 laserovo na lesklý fotopapier alebo stranu z lesklého časopisu, bez šetrenia tonera, v mierke 100 %. Výtlačok NIE JE zrkadlový: pri prítlaku tonerom na meď sa otočí.",
@@ -344,7 +401,7 @@ def render_pdf(path):
         "5. Leptajte, opláchnite, toner zmyte acetónom, navŕtajte otvory 1,0 mm (väčšie pre kondenzátor a lišty podľa potreby), montážne 3,2 mm."])
     para("Návrh a kontrola", [
         "Šírka ciest 1,0 mm (signály) a 1,5 mm (napájanie), medzera medzi meďou aspoň 0,6 mm, pad 1,9 mm.",
-        "Skript make_pcb.py skontroloval medzery, skraty a prepojenia v presnej geometrii. Doska sa nevyrobila a výtlačok nebol overený.",
+        "Skript make_pcb.py skontroloval medzery, skraty, výrez a prepojenia v presnej geometrii. Doska sa nevyrobila a výtlačok nebol overený.",
         "GND piny ESP32 sú vnútri dosky spojené, preto sú ľavé a pravé GND cesty samostatné a prepája ich ESP32."])
     c.showPage()
     c.save()
@@ -378,6 +435,8 @@ def render_a4(path, per_page=None, mirrored=False):
         for pd in pads:
             c.setFillColorRGB(0, 0, 0); c.circle(fx(pd["x"]) * mm, fy(pd["y"]) * mm, pd["d"] / 2 * mm, stroke=0, fill=1)
             c.setFillColorRGB(1, 1, 1); c.circle(fx(pd["x"]) * mm, fy(pd["y"]) * mm, 0.25 * mm, stroke=0, fill=1)
+        cxa, cxb = sorted([fx(CUT[0]), fx(CUT[0] + CUT[2])])
+        c.setLineWidth(0.15 * mm); c.rect(cxa * mm, fy(CUT[1] + CUT[3]) * mm, (cxb - cxa) * mm, CUT[3] * mm, stroke=1, fill=0)   # cut-out
         for hx, hy in HOLES:   # drill centre of a mounting hole: tiny dot in a thin ring
             c.setFillColorRGB(0, 0, 0); c.circle(fx(hx) * mm, fy(hy) * mm, 0.25 * mm, stroke=0, fill=1)
             c.setLineWidth(0.1 * mm); c.circle(fx(hx) * mm, fy(hy) * mm, 0.4 * mm, stroke=1, fill=0)
