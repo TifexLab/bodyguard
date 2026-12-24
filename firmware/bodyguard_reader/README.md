@@ -120,7 +120,7 @@ Návrh jednostrannej dosky (ESP32 v pätici, lišta pre čítačku čipov 7941W,
 Ostatné piny sú rovnaké: GM65 TX → GPIO16, GM65 RX → GPIO17, bzučiak GPIO27. Čítačka 7941W má vlastnú anténu a na dosku sa nesadá: prilepí sa k stene krabičky a na dosku idú tri drôty, 3V3, TX a GND (lišta JC, popis je na strane 3 PDF). Modul sa napája z pinu 3V3 ESP32, takže jeho TX neprekročí 3,3 V.
 
 ### Nová malá doska s LED pásikmi (`BOARD_PCB 2`)
-Tretí návrh dosky (85 × 55 mm, jedna doska na všetko) nesie ESP32 v päticiach, napájanie vľavo (zdierka, kondenzátor, dióda, kontrolka) a **GM65 aj 7941W namontované na stĺpikoch**. GM65 je na štyroch stĺpikoch 5 mm a hlava jeho kamery prechádza výrezom v doske. 7941W je na dvoch vysokých stĺpikoch (asi 20 mm) nad nimi. Vodiče modulov, LED pásikov a bzučiaka idú do padov medzi radmi ESP32. Bzučiak GM65 treba odpájkovať.
+Štvrtý návrh dosky (asi 87 × 55 mm, jedna doska na všetko): ESP32 v päticiach vľavo, uprostred **GM65** (kamera hore, na štyroch stĺpikoch 5 mm, hlava prechádza výrezom v doske) a priamo nad ním **7941W** (na dvoch stĺpikoch asi 20 mm), napájanie vpravo (zdierka, kondenzátor, dióda, kontrolka). Vodiče modulov, LED pásikov a bzučiaka idú do padov medzi radmi ESP32. Bzučiak GM65 treba odpájkovať.
 
 Nastavte `BOARD_PCB` na `2` a v Arduino IDE doinštalujte knižnicu **Adafruit NeoPixel** (Správca knižníc).
 

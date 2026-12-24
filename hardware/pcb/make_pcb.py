@@ -9,16 +9,13 @@ import math, os, sys
 H = 55.0                       # board height; the ESP32 USB end is (almost) the bottom edge (width W is derived below)
 ROW = float(os.environ.get("ROW_SPACING", "23.0"))   # distance between the two ESP32 socket rows (measure your board!)
 PITCH = 2.54
-XL, Y0 = 13.0, 4.7             # the wire pads sit between the two ESP32 rows; the left strip (x < XL) holds the external 5 V power section
+XL, Y0 = 7.5, 4.7             # the wire pads sit between the two ESP32 rows; the left strip (x < XL) holds the external 5 V power section
 XR = XL + ROW
 XC = XL + ROW / 2
 XB = XR - 3.5                   # signal pads next to the right row (soldered wires)
 XB2 = XB - PITCH                # GND bus column (and 3V3 pad of the chip reader)
 XB3 = XB2 - PITCH               # 5 V bus column
 XA = XL + 3.5                   # buzzer pads next to the left row
-XS2 = XL - 3.5                  # left power strip: GND column
-XS = XS2 - PITCH                # 5 V column
-XSS = XS - PITCH                # external 5 V input column
 Y = lambda i: round(Y0 + PITCH * i, 3)
 
 # ---- GM65 QR scanner (board + camera head on a flat cable) and 7941W chip reader, both mounted on the board on stand-offs.
@@ -30,10 +27,17 @@ RW_L, RW_W = 48.0, 25.0                                # 7941W size (thickness 5
 RW_HOLES = [(6.0, 4.8), (43.6, 18.2)]                  # (along the length, along the width) from the top-left corner, landscape
 RW_X0 = XR + 2.5 + 4.0 - RW_HOLES[0][0]                # the left hole sits 4 mm right of the ESP32 edge, the long side runs across the board
 GMX = RW_X0 + RW_L / 2                                 # the GM65 and the 7941W share the same centre line
-GM_Y0 = 1.0                                            # connector edge of the GM65
-RW_Y0 = GM_Y0 + GM_L / 2 - RW_W / 2
-W = round(RW_X0 + RW_L + 0.5, 1)                       # board width (rectangle): reaches the far end of the 7941W
-CUT = (GMX - HEAD_CUT_W / 2, GM_Y0 + GM_L, HEAD_CUT_W, HEAD_CUT_L)   # x, y (top), width, height
+GM_SOUTH = H - 2.0                                     # connector edge of the GM65 (south), the camera head points north
+GM_NORTH = GM_SOUTH - GM_L
+RW_Y0 = GM_NORTH + GM_L / 2 - RW_W / 2
+CUT = (GMX - HEAD_CUT_W / 2, GM_NORTH - HEAD_CUT_L, HEAD_CUT_W, HEAD_CUT_L)   # x, y (top), width, height
+# power section on the right of the 7941W: three columns GND | 5 V rail | external 5 V input
+XQ1 = RW_X0 + RW_HOLES[1][0] + 4.15
+XQ2 = XQ1 + PITCH
+XQ3 = XQ2 + PITCH
+W = round(XQ3 + 3.0, 1)                                # board width (rectangle)
+LANE = round(Y(18) + 2.5, 3)                           # 5 V trunk runs under the last pin row of the ESP32
+GNDY = 23.5                                            # GND trunk runs across the board between the camera cut-out and the mount pads
 
 # ESP32 NodeMCU-32S, view from the component side (antenna at the top, USB at the bottom)
 LEFT = ["3V3", "EN", "SVP", "SVN", "P34", "P35", "P32", "P33", "P25", "P26", "P27", "P14", "P12", "GND", "P13", "SD2", "SD3", "CMD", "5V"]
@@ -60,14 +64,15 @@ pad("JL1.5V", XB3, Y(12), "5V"); pad("JL1.GND", XB2, Y(12), "GND"); pad("JL1.DAT
 pad("JL2.5V", XB3, Y(14), "5V"); pad("JL2.GND", XB2, Y(14), "GND"); pad("JL2.DATA", XB, Y(14), "LEDIN")
 # Passive buzzer between GPIO27 and GPIO14.
 pad("BZ.A", XA, Y(10), "BZA"); pad("BZ.B", XA, Y(11), "BZB")
-# Power section in the left strip, beside the ESP32 (nothing fits under it): J1 = external 5 V input, D1 = diode into the 5 V rail, C1 = 470 uF.
-pad("J1.5V", XSS, Y(15), "5VIN"); pad("J1.GND", XS2, Y(15), "GND")
-pad("C1.+", XS, Y(16), "5V"); pad("C1.-", XS2, Y(16), "GND")
-pad("PL.+", XS, Y(13), "5V"); pad("PL.-", XS2, Y(13), "GND")   # power indicator LED (1 kohm in its wire)
-pad("D1.A", XSS, Y(17), "5VIN"); pad("D1.K", XS, Y(17), "5V")
+# Power section on the right of the 7941W: J1 = external 5 V input (the rocker switch goes in its + wire), D1 = diode into the 5 V rail,
+# C1 = 470 uF, PL = power indicator LED (1 kohm in its wire).
+pad("PL.+", XQ2, 8.0, "5V"); pad("PL.-", XQ1, 8.0, "GND")
+pad("J1.5V", XQ3, 30.0, "5VIN"); pad("J1.GND", XQ1, 30.0, "GND")
+pad("C1.+", XQ2, 37.0, "5V"); pad("C1.-", XQ1, 37.0, "GND")
+pad("D1.A", XQ3, 44.0, "5VIN"); pad("D1.K", XQ2, 44.0, "5V")
 # Stand-off pads (M3): GM65 on four 5 mm stand-offs, 7941W on two tall stand-offs. Drilled 3.2 mm, no electrical function.
-MOUNT = [("GM.H1", GMX - GM_HOLE_X / 2, GM_Y0 + GM_HOLE_NEAR), ("GM.H2", GMX + GM_HOLE_X / 2, GM_Y0 + GM_HOLE_NEAR),
-         ("GM.H3", GMX - GM_HOLE_X / 2, GM_Y0 + GM_HOLE_FAR), ("GM.H4", GMX + GM_HOLE_X / 2, GM_Y0 + GM_HOLE_FAR),
+MOUNT = [("GM.H1", GMX - GM_HOLE_X / 2, GM_SOUTH - GM_HOLE_NEAR), ("GM.H2", GMX + GM_HOLE_X / 2, GM_SOUTH - GM_HOLE_NEAR),
+         ("GM.H3", GMX - GM_HOLE_X / 2, GM_SOUTH - GM_HOLE_FAR), ("GM.H4", GMX + GM_HOLE_X / 2, GM_SOUTH - GM_HOLE_FAR),
          ("RW.H1", RW_X0 + RW_HOLES[0][0], RW_Y0 + RW_HOLES[0][1]), ("RW.H2", RW_X0 + RW_HOLES[1][0], RW_Y0 + RW_HOLES[1][1])]
 for nm, mx, my in MOUNT: pad(nm, mx, my, "NC." + nm, d=4.4, drill=3.2)
 LINKS = []
@@ -84,10 +89,11 @@ tr("GND", [(XR, Y(6)), (XB2, Y(6)), (XB2, Y(14))], RAIL)   # GND bus: GND pin of
 tr("G19", [(XB, Y(7)), (XR, Y(7))]); tr("G18", [(XB, Y(8)), (XR, Y(8))])
 tr("LEDOUT", [(XB, Y(12)), (XR, Y(12))]); tr("LEDIN", [(XB, Y(14)), (XR, Y(14))])
 tr("5V", [(XL, Y(18)), (XB3, Y(18)), (XB3, Y(8))], RAIL)   # 5 V bus: 5 V pin of the ESP32 and all 5 V pads
-tr("5VIN", [(XSS, Y(15)), (XSS, Y(17))], RAIL)
-tr("GND", [(XL, Y(13)), (XS2, Y(13)), (XS2, Y(16))], RAIL)   # GND pin of the ESP32 to J1 and C1
-tr("5V", [(XL, Y(18)), (XS, Y(18)), (XS, Y(13))], RAIL)       # 5 V pin of the ESP32 to D1, C1 and the indicator LED
-HOLES = [(3.5, 3.5), (W - 3.5, 3.5), (3.5, H - 3.5), (W - 3.5, H - 3.5)]   # M3 mounting holes
+tr("5V", [(XL, Y(18)), (XL, LANE), (XQ2, LANE), (XQ2, 8.0)], RAIL)   # 5 V trunk: ESP32 5 V pin along the bottom to D1, C1 and the indicator LED
+tr("GND", [(XR, Y(6)), (XR + 2.7, Y(6)), (XR + 2.7, GNDY), (XQ1, GNDY), (XQ1, 8.0)], RAIL)   # GND trunk across the board to J1, C1 and the LED
+tr("GND", [(XQ1, 8.0), (XQ1, 37.0)], RAIL)
+tr("5VIN", [(XQ3, 30.0), (XQ3, 44.0)], RAIL)
+HOLES = [(3.5, 3.5), (3.5, H - 3.5), (W - 3.5, 3.5), (XR + 6.0, 49.0)]   # the fourth leg sits between the ESP32 and the GM65, the right strip is full of copper   # M3 mounting holes
 HOLE_D, HOLE_KEEPOUT = 3.2, 2.75
 
 # ---------------------------------------------------------------- checks (continuous geometry)
@@ -135,7 +141,7 @@ def check():
                 if in_cut(x, y, t["w"] / 2): errs.append(f"trace {t['net']} in the cut-out"); break
     for nm, mx, my in MOUNT:     # drilling a stand-off hole right at the cut-out edge would break the board
         dx = max(cx0 - mx, 0, mx - (cx0 + cw)); dy = max(cy0 - my, 0, my - (cy0 + ch))
-        if math.hypot(dx, dy) < 1.2 and not (nm.startswith("GM.H") and my < cy0): errs.append(f"mount hole {nm} too close to the cut-out")
+        if math.hypot(dx, dy) < (0.9 if nm.startswith("GM.H") else 1.2): errs.append(f"mount hole {nm} too close to the cut-out")
     # edges
     for p in pads:
         if min(p["x"], p["y"], W - p["x"], H - p["y"]) < p["d"] / 2 + 1.0: errs.append(f"pad {p['name']} too close to the edge")
@@ -299,16 +305,17 @@ def render_pdf(path):
     # GM65 (board + camera head), 7941W and the head cut-out
     gmx0, gmx1 = GMX - GM_W / 2, GMX + GM_W / 2
     c.setStrokeColorRGB(*green); c.setLineWidth(0.5 * mm); c.setDash(3, 2)
-    c.rect(fx(gmx0) * mm, fy(GM_Y0 + GM_L) * mm, GM_W * S * mm, GM_L * S * mm, stroke=1, fill=0)
+    c.rect(fx(gmx0) * mm, fy(GM_SOUTH) * mm, GM_W * S * mm, GM_L * S * mm, stroke=1, fill=0)
     c.setDash(); c.setStrokeColorRGB(*red); c.setLineWidth(0.5 * mm)
     c.rect(fx(CUT[0]) * mm, fy(CUT[1] + CUT[3]) * mm, CUT[2] * S * mm, CUT[3] * S * mm, stroke=1, fill=0)
     c.setStrokeColorRGB(*orange); c.setLineWidth(0.5 * mm); c.setDash(4, 2)
     c.rect(fx(RW_X0) * mm, fy(RW_Y0 + RW_W) * mm, RW_L * S * mm, RW_W * S * mm, stroke=1, fill=0)
     c.setDash()
-    text(fx(GMX), fy(GM_Y0 + 5), "GM65", 10, True, green, "c", bg=True)
-    text(fx(GMX), fy(GM_Y0 + 5) - 4.0, "objektív k sklu, bzučiak odpájkovať", 6.4, False, green, "c", bg=True)
-    text(fx(GMX), fy(GM_Y0 + GM_L + CUT[3] / 2) - 1.2, "výrez pre kameru", 6.8, True, red, "c", bg=True)
-    text(fx(GMX), fy(GM_Y0 + 5) - 14.5, "7941W (cievka k zadnej stene)", 6.8, True, orange, "c", bg=True)
+    text(fx(GMX), fy(GM_NORTH + 5), "GM65", 10, True, green, "c", bg=True)
+    text(fx(GMX), fy(GM_NORTH + 5) - 4.0, "objektív k sklu, kamera hore", 6.4, False, green, "c", bg=True)
+    text(fx(GMX), fy(GM_NORTH + 5) - 7.4, "bzučiak GM65 odpájkovať", 6.0, False, green, "c", bg=True)
+    text(fx(GMX), fy(CUT[1] + CUT[3] / 2) - 1.2, "výrez pre kameru", 6.8, True, red, "c", bg=True)
+    text(fx(GMX), fy(RW_Y0 + RW_W / 2) - 1.2, "7941W (cievka k zadnej stene)", 6.8, True, orange, "c", bg=True)
     for nm, mx, my in MOUNT:
         col = orange if nm.startswith("RW") else green
         text(fx(mx), fy(my) + 2.6 * S * 0.4 + 0.2, "5 mm" if nm.startswith("GM") else "~20 mm", 5.6, True, col, "c", bg=True)
@@ -335,6 +342,9 @@ def render_pdf(path):
     # buzzer
     pa, pb = pad_of("BZ.A"), pad_of("BZ.B")
     text(fx(pa["x"]) + 1.6 * S, fy(pa["y"]) - 0.9 + 0.3 * S, "bzučiak 2 drôty", 6.2, True, black, "l", bg=True)
+    # power section labels (right strip, columns: GND | 5 V rail | external 5 V input)
+    for key, nm in [("PL.-", "LED − | +"), ("J1.GND", "J1 GND | 5V IN"), ("C1.-", "C1 − | +"), ("D1.K", "D1 K | A")]:
+        lab(key, nm, -1.6 * S, 0, size=6.2, align="r")
     # ESP pin names next to the used pins, outside the board rows
     for (side, i), net in NETOF.items():
         nm = (LEFT if side == "L" else RIGHT)[i]
@@ -343,11 +353,12 @@ def render_pdf(path):
             text(fx(XR) + 1.5 * S, fy(Y(i)) - 0.9, nm, 6.6, False, black, "l", bg=True)
     text(PW / 2, oy - 7, "Súčiastky (všetko cez otvor, zapájkované zo spodnej strany):", 10, True, align="c", bg=True)
     bom = ["2× pätica 1×19 pinov 2,54 mm (ESP32, rozstup radov %.2f mm). GM65, čítačka 7941W a LED pásiky sa pripájajú drôtmi do padov." % ROW,
-           "Vľavo od ESP32 zhora nadol: LED (+, −: kontrolka zapnutia s rezistorom 1 kΩ v drôte), J1 (5V IN, GND: zdierka, vypínač v plusovom drôte),",
-           "C1 470 µF/10 V (+ vľavo, − vpravo, 6,3 mm), D1 1N5819 (A vľavo, K = prúžok vpravo). Bez diódy dajte drôt medzi A a K.",
-           "GM65: 4 stĺpiky 5 mm do zelených padov, objektív smeruje k sklu a hlava kamery prechádza výrezom. Bzučiak GM65 odpájkujte.",
-           "7941W: 2 stĺpiky asi 20 mm do oranžových padov, cievka k zadnej stene. Polohu dier overte na výtlačku (odhad z fotky).",
-           "LED pásiky WS2812B 5 V: dva po 4 diódy na reťazec, do dátového drôtu každého reťazca rezistor 220 Ω.",
+           "Vpravo od 7941W, tri stĺpce (GND | 5 V | vstup 5 V): LED (− a +, kontrolka zapnutia, rezistor 1 kΩ v drôte), J1 (GND a 5V IN, zdierka),",
+           "C1 470 µF/10 V (− vľavo, + vpravo), D1 1N5819 (K = prúžok vľavo, A vpravo). Vypínač do plusového drôtu zdierky.",
+           "Bez diódy dajte drôt medzi pady D1 (A a K).",
+           "GM65: 4 stĺpiky 5 mm do zelených padov, kamera hore (sever), objektív k sklu, hlava prejde výrezom. Bzučiak GM65 odpájkujte.",
+           "7941W: 2 stĺpiky asi 20 mm (plastové) do oranžových padov, cievka k zadnej stene. Polohu dier overte na výtlačku (odhad z fotky).",
+           "LED pásiky: pady „pásiky von (sklo)“ a „pásiky dnu (vrátnica)“ medzi radmi ESP32 (5V, GND, DATA), do dátového drôtu rezistor 220 Ω.",
            "Pasívny bzučiak: 2 drôty do padov BZ."]
     for i, l in enumerate(bom): text(PW / 2, oy - 14 - 4.9 * i, l, 7.9, align="c", bg=True)
     c.showPage()
@@ -383,7 +394,7 @@ def render_pdf(path):
         "ku ktorej sa prikladajú čipy (najďalej od skla). Dosah je približne 3 až 5 cm.",
         "Do padov idú tri drôty: 3V3 (pin 3.3-5V modulu), TX (pin TX/D0) a GND. RX a ostatné piny modulu nezapájajte.",
         "Modul je napájaný z pinu 3V3 ESP32, takže jeho TX nikdy neprekročí 3,3 V (merané 3,1 V). Žiadny delič netreba."])
-    para("Moduly na doske", [
+    para("Moduly na doske (kamera GM65 smeruje hore)", [
         "GM65 sa priskrutkuje na štyri stĺpiky 5 mm (zelené pady, rozostup dier %.0f × %.0f mm). Hlava kamery (20 × 12 × 15 mm) prejde výrezom v doske," % (GM_HOLE_X, GM_HOLE_FAR - GM_HOLE_NEAR),
         "výrez %.0f × %.0f mm vypíľte po leptaní (jeho obrys je v tlači). Objektív sa pozerá k sklu, bzučiak GM65 odpájkujte, zvuk robí bzučiak na doske." % (CUT[2], CUT[3]),
         "7941W (48 × 25 × 5 mm) je na dvoch stĺpikoch, ktoré musia byť dosť vysoké, aby doska prešla nad ESP32 (asi 16 mm) a GM65, rádovo 20 mm.",
