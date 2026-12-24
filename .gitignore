@@ -11,3 +11,6 @@ dist/
 
 # ESP32 reader secrets (Wi-Fi password, reader key)
 firmware/bodyguard_reader/secrets.h
+
+__pycache__/
+*.pyc
