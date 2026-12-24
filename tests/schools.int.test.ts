@@ -1370,3 +1370,19 @@ describe("deleting a child", () => {
     expect(JSON.stringify(audit.docs.map((d) => d.data()))).not.toMatch(/Mia|Tom|Maza/);
   });
 });
+
+describe("auth e-mails (Resend)", () => {
+  it("password reset does not reveal whether an account exists and validates the address", async () => {
+    await signOut(auth);
+    expect(await code(call("sendPasswordReset", { email: "nobody-here@example.com", lang: "en" }))).toBe("ok");
+    expect(await code(call("sendPasswordReset", { email: "not-an-email" }))).toBe("functions/invalid-argument");
+    expect(await code(call("sendPasswordReset", {}))).toBe("functions/invalid-argument");
+  });
+
+  it("verification e-mail needs sign-in and reports a missing mail key so the app can fall back", async () => {
+    await signOut(auth);
+    expect(await code(call("sendVerificationEmail", { lang: "sk" }))).toBe("functions/unauthenticated");
+    await signUp("unverified-mail@example.com");
+    expect(await code(call("sendVerificationEmail", { lang: "uk" }))).toBe("functions/failed-precondition");
+  });
+});

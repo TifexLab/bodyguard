@@ -19,3 +19,4 @@ export { createClassDevice, setClassDeviceClasses, resetClassDevicePassword } fr
 export { createReader, rotateReaderKey, deleteReader, scanPickupToken } from "./readers";
 export { announcePickup, arrivePickup, updatePickupSettings } from "./pickup";
 export { assignChip, removeChip } from "./chips";
+export { sendVerificationEmail, sendPasswordReset } from "./mail";

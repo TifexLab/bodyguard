@@ -1,14 +1,16 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useTranslations } from "next-intl";
-import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
+import { useLocale, useTranslations } from "next-intl";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { sendReset } from "@/firebase/authMail";
 import { auth } from "@/firebase/client";
 import { authErrorKey } from "@/components/authErrors";
 import { Link, useRouter } from "@/i18n/navigation";
 
 export default function LoginPage() {
   const t = useTranslations("Auth");
+  const locale = useLocale();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -33,7 +35,7 @@ export default function LoginPage() {
     if (!email) return setError("invalidEmail");
     setError(null);
     try {
-      await sendPasswordResetEmail(auth, email);
+      await sendReset(email, locale);
       setInfo("resetSent");
     } catch (err) {
       setError(authErrorKey(err));

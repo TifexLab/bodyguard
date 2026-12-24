@@ -2,9 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from "firebase/auth";
+import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db } from "@/firebase/client";
+import { sendVerification } from "@/firebase/authMail";
 import { authErrorKey } from "@/components/authErrors";
 import { Link, useRouter } from "@/i18n/navigation";
 
@@ -35,8 +36,8 @@ export default function RegisterPage() {
         locale,
         createdAt: serverTimestamp(),
       });
-      auth.languageCode = locale;
-      await sendEmailVerification(cred.user);
+      await cred.user.getIdToken(true);
+      await sendVerification(cred.user, locale).catch(() => undefined);
       router.replace("/verify");
     } catch (err) {
       setError(authErrorKey(err));

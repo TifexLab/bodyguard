@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { sendEmailVerification, signOut } from "firebase/auth";
+import { signOut } from "firebase/auth";
+import { useLocale } from "next-intl";
+import { sendVerification } from "@/firebase/authMail";
 import { auth } from "@/firebase/client";
 import { useAuth } from "@/components/AuthProvider";
 import { useRouter } from "@/i18n/navigation";
@@ -11,6 +13,7 @@ export default function VerifyPage() {
   const t = useTranslations("Auth");
   const { user, loading } = useAuth();
   const router = useRouter();
+  const locale = useLocale();
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -27,7 +30,7 @@ export default function VerifyPage() {
 
   async function resend() {
     try {
-      await sendEmailVerification(auth.currentUser!);
+      await sendVerification(auth.currentUser!, locale);
       setMsg("resent");
     } catch {
       setMsg("tooManyRequests");
