@@ -13,9 +13,9 @@ Zistenia z kontroly (22. 12. 2026):
 
 Kroky:
 1. [x] Aktualizovať závislosti webu (`npm audit fix`), overiť build a e2e.
-2. [ ] Bezpečnostné hlavičky webu (CSP, HSTS už je, X-Frame-Options/frame-ancestors, nosniff, Referrer-Policy, Permissions-Policy s `camera=(self)` kvôli skeneru). Overiť, že appka, kamera a Firebase fungujú.
+2. [x] Bezpečnostné hlavičky webu (CSP, HSTS, X-Frame-Options/frame-ancestors, nosniff, Referrer-Policy, Permissions-Policy s `camera=(self)`) v `apps/web/next.config.ts`. Skúšané v produkčnom builde proti emulátorom: stránky rodiča aj riaditeľa bez porušenia CSP. CSP zatiaľ povoľuje inline skripty (`unsafe-inline`), prísnejšie by sa dalo s nonce.
 3. [ ] Firebase App Check (reCAPTCHA Enterprise alebo v3) na funkcie a Firestore; najprv v režime sledovania, potom vynútiť. Čítačky (ESP32) volajú HTTP funkciu s kľúčom, tie sa App Check netýkajú.
-4. [ ] Obmedzenie počtu pokusov: skenovanie QR (`scanPickup`), `scanPickupToken` podľa čítačky a IP, pripojenie ku škole, odoslanie žiadostí.
+4. [x] Obmedzenie počtu pokusov (`functions/src/limits.ts`): `scanPickup` 60/min na používateľa, `createPickup`, `announcePickup`, `arrivePickup` 20/10 min na používateľa, obnova hesla 10/hod na IP (a 1/min na e-mail), neplatné kľúče čítačiek 20/5 min na IP (blokovaná adresa je odmietnutá ešte pred kontrolou kľúča). Kódy školy a rodiny mali limit už predtým (10 chýb/hod). Celkový strop `maxInstances: 20` proti vysokej faktúre. **Treba ešte v konzole:** TTL politika na pole `expireAt` v kolekcii `rateLimits` (Firestore → TTL) a rozpočtové upozornenie v Google Cloud Billing (napr. 10 € a 50 € mesačne).
 5. [ ] Revízia pravidiel Firestore: prejsť všetky `allow`, doplniť testy pre prístup medzi školami a pre každú rolu (rodič nesmie vidieť cudzie deti, učiteľ cudziu školu).
 6. [ ] Mazanie starých záznamov (napr. `pickupRequests` po N mesiacoch, plánovaná funkcia) a export údajov na žiadosť. Dĺžku uchovávania určí škola.
 7. [ ] Kľúče a prístupy: vymeniť kľúč čítačky, ktorý bol raz vložený do chatu; po dokončení prác zrušiť kľúč nasadzovacieho účtu `claude-deployer` (alebo mu odobrať práva); skontrolovať, kto má prístup k Firebase, Vercelu a GitHubu.

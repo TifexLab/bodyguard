@@ -4,6 +4,7 @@ import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https";
 import { assertSchoolStaff, str } from "./common";
 import { parseScanCode, scanCore } from "./pickup";
 import { chipCore, chipLed } from "./chips";
+import { hit, stillAllowed } from "./limits";
 
 /**
  * QR reader devices (ESP32 + scanner at the entrance). A reader has an API key `bgr1.<schoolId>.<readerId>.<secret>`
@@ -109,8 +110,15 @@ export const scanPickupToken = onRequest({ cors: false, timeoutSeconds: 30 }, as
     return;
   }
   const db = getFirestore();
+  // Wrong keys are counted per client address; an address with too many misses is refused before the key is even checked.
+  const ip = req.ip ?? "unknown";
+  if (!(await stillAllowed(db, "readerAuthFail", ip, 20, 5 * 60_000))) {
+    res.status(429).json({ result: "rate_limited", led: "red" });
+    return;
+  }
   const reader = await authenticateReader(db, req.get("authorization") ?? req.get("x-api-key") ?? undefined);
   if (!reader || !reader.active) {
+    await hit(db, "readerAuthFail", ip, 20, 5 * 60_000).catch(() => undefined);
     res.status(401).json({ result: "denied", led: "red" });
     return;
   }

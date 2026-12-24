@@ -4,7 +4,8 @@ import { onCall } from "firebase-functions/v2/https";
 
 initializeApp();
 // EU region, same as Firestore (eur3) - SPEC §16.
-setGlobalOptions({ region: "europe-west1" });
+// maxInstances caps the cost of a flood of requests (the Blaze plan has no hard spending limit).
+setGlobalOptions({ region: "europe-west1", maxInstances: 20 });
 
 export const ping = onCall(() => ({ ok: true, time: new Date().toISOString() }));
 export { createSchool, regenerateJoinCode, claimInvites } from "./schools";

@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { FieldValue, Timestamp, getFirestore, type Firestore } from "firebase-admin/firestore";
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
 import { STAFF_ADMIN_ROLES, assertSchoolStaff, str } from "./common";
+import { limit } from "./limits";
 import { notifyClassTeachers, notifyRequester } from "./notify";
 import { isPresent, pickupTooEarly, presenceTrackingOn, validTime } from "./presence";
 
@@ -31,6 +32,7 @@ export const createPickup = onCall(async (req) => {
   if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const db = getFirestore();
   const uid = req.auth.uid;
+  await limit(db, "createPickup", uid, 20, 10 * 60_000);
   const schoolId = str(req.data?.schoolId, "schoolId", 1, 128);
   const childIds: unknown = req.data?.childIds;
   if (!Array.isArray(childIds) || childIds.length < 1 || childIds.length > MAX_CHILDREN_PER_QR || childIds.some((c) => typeof c !== "string" || !c)) {
@@ -152,6 +154,7 @@ export async function scanCore(db: Firestore, schoolId: string, batchId: string,
 export const scanPickup = onCall(async (req) => {
   if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const db = getFirestore();
+  await limit(db, "scanPickup", req.auth.uid, 60, 60_000);
   const { schoolId, batchId, secret } = parseScanCode(str(req.data?.code, "code", 10, 400));
   const m = await activeMember(db, schoolId, req.auth.uid);
   const isAdmin = req.auth.token.admin === true;
@@ -348,6 +351,7 @@ export const announcePickup = onCall(async (req) => {
   if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const db = getFirestore();
   const uid = req.auth.uid;
+  await limit(db, "announcePickup", uid, 20, 10 * 60_000);
   const schoolId = str(req.data?.schoolId, "schoolId", 1, 128);
   const childIds: unknown = req.data?.childIds;
   if (!Array.isArray(childIds) || childIds.length < 1 || childIds.length > MAX_CHILDREN_PER_QR || childIds.some((c) => typeof c !== "string" || !c)) throw new HttpsError("invalid-argument", "Invalid children.");
@@ -403,6 +407,7 @@ export const arrivePickup = onCall(async (req) => {
   if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const db = getFirestore();
   const uid = req.auth.uid;
+  await limit(db, "arrivePickup", uid, 20, 10 * 60_000);
   const schoolId = str(req.data?.schoolId, "schoolId", 1, 128);
   const batchId = str(req.data?.batchId, "batchId", 1, 128);
   await sweepExpiredAdvance(db, schoolId);

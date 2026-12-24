@@ -1386,3 +1386,39 @@ describe("auth e-mails (Resend)", () => {
     expect(await code(call("sendVerificationEmail", { lang: "uk" }))).toBe("functions/failed-precondition");
   });
 });
+
+describe("rate limits", () => {
+  it("limits password-reset requests per client address", async () => {
+    await signOut(auth);
+    const results: string[] = [];
+    for (let i = 0; i < 12; i++) results.push(await code(call("sendPasswordReset", { email: `flood-${i}@example.com`, lang: "sk" })));
+    expect(results.slice(0, 5).every((r) => r === "ok")).toBe(true);
+    expect(results).toContain("functions/resource-exhausted");
+  });
+
+  it("limits scanPickup per signed-in user", async () => {
+    await signUp("scan-flood@example.com", { verified: true });
+    const results: string[] = [];
+    for (let i = 0; i < 64; i++) results.push(await code(call("scanPickup", { code: "short" })));
+    expect(results[0]).toBe("functions/invalid-argument");
+    expect(results.at(-1)).toBe("functions/resource-exhausted");
+  });
+
+  it("limits createPickup per signed-in user", async () => {
+    await signUp("create-flood@example.com", { verified: true });
+    const results: string[] = [];
+    for (let i = 0; i < 24; i++) results.push(await code(call("createPickup", { schoolId: "x", childIds: [] })));
+    expect(results[0]).toBe("functions/invalid-argument");
+    expect(results.at(-1)).toBe("functions/resource-exhausted");
+  });
+
+  // Keep this last: it blocks the test machine's address for readers for a few minutes.
+  it("blocks an address after repeated wrong reader keys, even before the key is checked", async () => {
+    const url = `http://127.0.0.1:5001/${PROJECT}/europe-west1/scanPickupToken`;
+    const post = (key: string) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` }, body: JSON.stringify({ ping: true }) }).then((r) => r.status);
+    const statuses: number[] = [];
+    for (let i = 0; i < 24; i++) statuses.push(await post("bgr1.nope.nope.nope"));
+    expect(statuses[0]).toBe(401);
+    expect(statuses.at(-1)).toBe(429);
+  });
+});

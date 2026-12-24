@@ -4,6 +4,7 @@ import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { defineSecret } from "firebase-functions/params";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { EMAIL_RE } from "./common";
+import { callerIp, limit } from "./limits";
 
 /** Resend API key. Set it with `firebase functions:secrets:set RESEND_API_KEY`; never commit it. */
 export const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
@@ -89,6 +90,8 @@ export const sendPasswordReset = onCall({ secrets: [RESEND_API_KEY] }, async (re
   const email = typeof req.data?.email === "string" ? req.data.email.trim().toLowerCase() : "";
   if (!EMAIL_RE.test(email) || email.length > 200) throw new HttpsError("invalid-argument", "Enter a valid e-mail address.");
   const l = lang(req.data?.lang);
+  // Per caller address, so the form cannot be used to mail many different addresses.
+  await limit(getFirestore(), "resetIp", callerIp(req), 10, 60 * 60_000);
   let link: string;
   try {
     link = await getAuth().generatePasswordResetLink(email, actionSettings(l));
