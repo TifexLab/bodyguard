@@ -437,6 +437,63 @@ def render_pdf(path):
         "Skript make_pcb.py skontroloval medzery, skraty, výrez a prepojenia v presnej geometrii. Doska sa nevyrobila a výtlačok nebol overený.",
         "GND piny ESP32 sú vnútri dosky spojené, preto sú ľavé a pravé GND cesty samostatné a prepája ich ESP32."])
     c.showPage()
+
+    # ---- page 4: wiring diagram (power and CAN), schematic, not to scale
+    red, blk, org, blu, grn, pur, yel = (0.8, 0, 0), (0, 0, 0), (0.95, 0.5, 0), (0, 0.35, 0.85), (0, 0.6, 0.2), (0.55, 0.1, 0.75), (0.75, 0.6, 0)
+    def box(x, y, w, h, color=(0.2, 0.2, 0.2), width=0.5, dash=None, fill=None):
+        c.setStrokeColorRGB(*color); c.setLineWidth(width * mm)
+        if dash: c.setDash(*dash)
+        if fill: c.setFillColorRGB(*fill)
+        c.rect(x * mm, y * mm, w * mm, h * mm, stroke=1, fill=1 if fill else 0); c.setDash()
+    def wire(pts, color, w=0.9):
+        c.setStrokeColorRGB(*color); c.setLineWidth(w * mm); c.setLineCap(1); c.setLineJoin(1)
+        p = c.beginPath(); p.moveTo(pts[0][0] * mm, pts[0][1] * mm)
+        for x_, y_ in pts[1:]: p.lineTo(x_ * mm, y_ * mm)
+        c.drawPath(p, stroke=1, fill=0)
+    def dot(x, y, color):
+        c.setFillColorRGB(*color); c.circle(x * mm, y * mm, 1.1 * mm, stroke=0, fill=1)
+    text(PW / 2, 284, "Schéma zapojenia: napájanie a CAN", 14, True, align="c")
+    text(PW / 2, 278, "Schematicky, nie v mierke. Farby: červená +12 V, čierna GND, oranžová 5,2 V, modrá CAN TX, zelená CAN RX, fialová 3V3, žltá CAN H/L.", 6.6, align="c")
+    # board frame and rows
+    box(48, 70, 90, 168, color=(0.35, 0.35, 0.35), width=0.7)
+    text(93, 232, "HLAVNÁ DOSKA", 9, True, color=(0.35, 0.35, 0.35), align="c")
+    rows = {"T1": (212, "svorka adaptér (+12 V, GND)", purple := pur), "R2": (190, "pady MP1584 IN (+, −)", blk), "T3": (168, "svorka zbernica (+12 V, GND)", pur),
+            "J1": (140, "pady J1 = výstup MP1584", blk), "CP": (115, "pady CAN TX | CAN RX", blk), "PW": (92, "pady 3V3 | GND (pri 7941W)", blk)}
+    for k, (yy, lbl, colr) in rows.items():
+        box(53, yy, 52, 11, color=colr, width=0.5)
+        text(55, yy + 4.2, lbl, 7, True, color=colr)
+    L, R = 53, 105
+    # adapter (left column) with a fuse in the + wire
+    box(8, 205, 30, 24, width=0.7); text(23, 220, "Adaptér", 8.5, True, align="c"); text(23, 214, "12 V / 2 A", 8, align="c"); text(23, 208, "(nastaviteľný zdroj ok)", 5.6, align="c")
+    wire([(L, 219.5), (38, 219.5)], red); wire([(L, 215.5), (38, 215.5)], blk)
+    box(41, 217.5, 8, 4, color=red, fill=(1, 1, 1)); text(45, 224, "poistka 2 A", 5.8, True, color=red, align="c")
+    dot(L, 219.5, red); dot(L, 215.5, blk)
+    # bus cable (left column)
+    box(8, 160, 30, 30, width=0.7); text(23, 183, "Kábel", 8.5, True, align="c"); text(23, 177, "zbernice", 8.5, True, align="c"); text(23, 170, "k uzlom v triedach", 6, align="c")
+    wire([(L, 175.5), (38, 175.5)], red); wire([(L, 171.5), (38, 171.5)], blk); dot(L, 175.5, red); dot(L, 171.5, blk)
+    text(46, 177.5, "+12 V", 6, color=red, align="r"); text(46, 168.6, "GND", 6, align="r")
+    # MP1584 (right column)
+    box(150, 170, 52, 46, width=0.7); text(176, 210, "Menič MP1584", 8.5, True, align="c"); text(176, 205, "22 × 17 mm, mimo dosky", 5.8, align="c")
+    text(200, 186, "pred pripojením nastaviť", 5.8, align="r"); text(200, 181.5, "výstup na 5,2 V trimrom", 5.8, True, color=org, align="r")
+    text(153, 199.5, "IN +", 6, True, color=red); text(153, 195.5, "IN −", 6, True); text(153, 182, "OUT +", 6, True, color=org); text(153, 177.5, "OUT −", 6, True)
+    wire([(R, 197.5), (150, 197.5)], red); wire([(R, 193.5), (150, 193.5)], blk); dot(R, 197.5, red); dot(R, 193.5, blk)
+    wire([(150, 181), (142, 181), (142, 147.5), (R, 147.5)], org); wire([(150, 177), (146, 177), (146, 143.5), (R, 143.5)], blk); dot(R, 147.5, org); dot(R, 143.5, blk)
+    # CAN module (right column)
+    box(150, 88, 52, 52, width=0.7); text(176, 134, "CAN modul SN65HVD230", 8, True, align="c"); text(176, 129.5, "Waveshare, asi 10 × 28 mm", 5.8, align="c"); text(176, 126, "(leží v krabici vedľa dosky)", 5.8, align="c")
+    pins = [(122.5, blu, "CAN TX"), (118.5, grn, "CAN RX"), (99.5, pur, "3V3"), (95.5, blk, "GND")]
+    for yy, colr, nm in pins:
+        wire([(R, yy), (150, yy)], colr); dot(R, yy, colr); text(153, yy - 0.8, nm, 6, True, color=colr)
+    text(176, 105, "poradie pinov podľa popisu na module", 5.4, align="c")
+    text(176, 91, "svorka: CAN H | CAN L", 6.2, True, color=yel, align="c")
+    wire([(170, 88), (170, 60), (26, 60), (26, 160)], yel); wire([(174, 88), (174, 56), (20, 56), (20, 160)], yel)
+    text(100, 62, "CAN L", 6, True, color=yel, align="c"); text(100, 52.5, "CAN H", 6, True, color=yel, align="c")
+    text(PW / 2, 40, "Poznámky", 9, True, align="c")
+    for i, ln in enumerate(["Spoločná zem: GND adaptéra, MP1584, dosky aj kábla zbernice je spojená v jednom mieste (na doske sú všetky pady GND spojené).",
+                            "Výstup MP1584 ide len do padov J1 (cez diódu D1 do 5 V rozvodu). 12 V sa 5 V medi dosky nedotýka.",
+                            "Zbernica končí rezistorom 120 Ω medzi CAN H a CAN L na oboch koncoch (pri doske a pri poslednom uzle).",
+                            "Pred zapnutím multimetrom: medzi +12 V a 5 V nesmie pípať, medzi GND body musí pípať."]):
+        text(PW / 2, 33 - i * 5, ln, 6.6, align="c")
+    c.showPage()
     c.save()
 
 # ---------------------------------------------------------------- A4 sheets of the print artwork (no text, many copies per sheet)

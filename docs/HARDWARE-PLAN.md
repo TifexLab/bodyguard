@@ -27,5 +27,7 @@ Doska v4 má dva pady navyše pre CAN modul hlavného ESP32: **CAN TX (GPIO17)**
 ## Napájanie (jeden zdroj 12 V)
 Adaptér 12 V / 2 A cez poistku 2 A napája všetko. Z neho ide 12 V do meniča **MP1584 mimo dosky** (nastaviť na 5,2 V multimetrom pred pripojením), jeho výstup ide do padov J1 (OUT − a +) a cez diódu D1 do 5 V rozvodu dosky. Ten istý 12 V ide cez svorku do kábla zbernice (+12 V) k uzlom v triedach. Spoločná zem (adaptér, MP1584, doska, kábel zbernice) sa spája na jednom mieste. USB ostáva len na servis (D1 chráni USB). Na doske sú tri rady padov 12 V (adaptér, vstup MP1584, zbernica); horný a dolný rad sú na 2-pólovú skrutkovaciu svorku 5,08 mm (diery 1,3 mm). CAN modul (asi 10 × 28 mm, pätica 4 piny 2,54 mm) leží v krabici vedľa dosky na štyroch drôtoch, kábel zbernice: CAN H/L zo svorky modulu, +12 V/GND zo svorky dosky. 12 V sa nedotýka 5 V medi dosky. Čítačky v triedach napájajú uzly (každý má vlastný MP1584), nie zbernica priamo.
 
+Strana 4 PDF (`hardware/pcb/out/bodyguard-reader-pcb.pdf`) obsahuje schému zapojenia: adaptér, poistka, MP1584, CAN modul, svorky a farby drôtov.
+
 ## Nápad: GM65 mimo dosky
 GM65 má UART (4 vodiče: 5 V, GND, TX, RX) a samostatný kábel ku kamere. Mohol by byť pripojený ku hlavnej doske káblom (2 až 3 m) a namontovaný nezávisle pri skle. Doska sa tým zmenší (odpadá výrez, stĺpiky a plocha pre GM65). To isté platí pre čítačku 7941W a LED pásiky. Doska ostane len s ESP32, svorkami/padmi, napájaním a CAN modulom. Zatiaľ len nápad, doska v1 ostáva.
