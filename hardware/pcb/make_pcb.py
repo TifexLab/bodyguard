@@ -322,6 +322,14 @@ def render_pdf(path):
     c.setStrokeColorRGB(*orange); c.setLineWidth(0.5 * mm); c.setDash(4, 2)
     c.rect(fx(RW_X0) * mm, fy(RW_Y0 + RW_W) * mm, RW_L * S * mm, RW_W * S * mm, stroke=1, fill=0)
     c.setDash()
+    # 2-pole screw terminals 5.08 mm (adapter in the top row, bus cable in the bottom row of the 12 V pads): body about 10.4 x 7.6 mm, pins in the middle
+    purple = (0.55, 0.1, 0.75)
+    c.setStrokeColorRGB(*purple); c.setLineWidth(0.5 * mm); c.setDash(2, 1.5)
+    for ty in (14.0, 25.0):
+        c.rect(fx(XQ1 - 2.6) * mm, fy(ty + 3.8) * mm, 10.4 * S * mm, 7.6 * S * mm, stroke=1, fill=0)
+    c.setDash()
+    for ty, nm in ((14.0, "svorka adaptér"), (25.0, "svorka zbernica")):
+        text(fx(XQ2), fy(ty - 3.8) - 2.9, nm, 5.6, True, purple, "c", bg=True)
     text(fx(GMX), fy(GM_NORTH + 5), "GM65", 10, True, green, "c", bg=True)
     text(fx(GMX), fy(GM_NORTH + 5) - 4.0, "objektív k sklu, kamera hore", 6.4, False, green, "c", bg=True)
     text(fx(GMX), fy(GM_NORTH + 5) - 7.4, "bzučiak GM65 odpájkovať", 6.0, False, green, "c", bg=True)
