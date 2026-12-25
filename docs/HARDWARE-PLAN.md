@@ -24,5 +24,8 @@ Zápis rozhodnutí a nápadov. Čo sa už stavalo, je v `firmware/` a `hardware/
 ## Doska v4: pady pre modul CAN
 Doska v4 má dva pady navyše pre CAN modul hlavného ESP32: **CAN TX (GPIO17)** a **CAN RX (GPIO16)**. 3V3 a GND si modul berie z padov čítačky 7941W (druhý vodič do toho istého padu). Zbernica sa pripája priamo na skrutkovaciu svorku CAN modulu. Firmvér čítačky tieto piny zatiaľ nepoužíva.
 
+## Napájanie (jeden zdroj 12 V)
+Adaptér 12 V / 2 A cez poistku 2 A napája všetko. Z neho ide 12 V do meniča **MP1584 mimo dosky** (nastaviť na 5,2 V multimetrom pred pripojením), jeho výstup ide do padov J1 (OUT − a +) a cez diódu D1 do 5 V rozvodu dosky. Ten istý 12 V ide cez svorku do kábla zbernice (+12 V) k uzlom v triedach. Spoločná zem (adaptér, MP1584, doska, kábel zbernice) sa spája na jednom mieste. USB ostáva len na servis (D1 chráni USB). Na doske sú tri rady padov 12 V (adaptér, vstup MP1584, zbernica). 12 V sa nedotýka 5 V medi dosky. Čítačky v triedach napájajú uzly (každý má vlastný MP1584), nie zbernica priamo.
+
 ## Nápad: GM65 mimo dosky
 GM65 má UART (4 vodiče: 5 V, GND, TX, RX) a samostatný kábel ku kamere. Mohol by byť pripojený ku hlavnej doske káblom (2 až 3 m) a namontovaný nezávisle pri skle. Doska sa tým zmenší (odpadá výrez, stĺpiky a plocha pre GM65). To isté platí pre čítačku 7941W a LED pásiky. Doska ostane len s ESP32, svorkami/padmi, napájaním a CAN modulom. Zatiaľ len nápad, doska v1 ostáva.

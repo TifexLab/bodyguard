@@ -72,6 +72,10 @@ pad("BZ.A", XA, Y(10), "BZA"); pad("BZ.B", XA, Y(11), "BZB")
 pad("PL.+", XQ2, 8.0, "5V"); pad("PL.-", XQ1, 8.0, "GND")
 pad("J1.5V", XQ3, 30.0, "5VIN"); pad("J1.GND", XQ1, 30.0, "GND")
 pad("C1.+", XQ2, 37.0, "5V"); pad("C1.-", XQ1, 37.0, "GND")
+# 12 V supply (one adapter feeds everything): three rows of two pads, in each row the wires of the adapter, of the MP1584 input (the module sits off the
+# board on wires, its 5.2 V output goes to the J1 pads below) and of the bus cable to the classroom nodes. The 12 V rail never meets the 5 V copper.
+for k, y in enumerate((14.0, 19.0, 25.0)):
+    pad(f"V12.{k}", XQ3, y, "V12"); pad(f"G12.{k}", XQ1, y, "GND")
 pad("D1.A", XQ3, 44.0, "5VIN"); pad("D1.K", XQ2, 44.0, "5V")
 # Stand-off pads (M3): GM65 on four 5 mm stand-offs, 7941W on two tall stand-offs. Drilled 3.2 mm, no electrical function.
 MOUNT = [("GM.H1", GMX - GM_HOLE_X / 2, GM_SOUTH - GM_HOLE_NEAR), ("GM.H2", GMX + GM_HOLE_X / 2, GM_SOUTH - GM_HOLE_NEAR),
@@ -96,6 +100,7 @@ tr("5V", [(XL, Y(18)), (XB3, Y(18)), (XB3, Y(8))], RAIL)   # 5 V bus: 5 V pin of
 tr("5V", [(XL, Y(18)), (XL, LANE), (XQ2, LANE), (XQ2, 8.0)], RAIL)   # 5 V trunk: ESP32 5 V pin along the bottom to D1, C1 and the indicator LED
 tr("GND", [(XR, Y(6)), (XR + 2.7, Y(6)), (XR + 2.7, GNDY), (XQ1, GNDY), (XQ1, 8.0)], RAIL)   # GND trunk across the board to J1, C1 and the LED
 tr("GND", [(XQ1, 8.0), (XQ1, 37.0)], RAIL)
+tr("V12", [(XQ3, 14.0), (XQ3, 25.0)], RAIL)
 tr("5VIN", [(XQ3, 30.0), (XQ3, 44.0)], RAIL)
 HOLES = [(3.5, 3.5), (3.5, H - 3.5), (W - 3.5, 3.5), (XR + 6.0, 49.0)]   # the fourth leg sits between the ESP32 and the GM65, the right strip is full of copper   # M3 mounting holes
 HOLE_D, HOLE_KEEPOUT = 3.2, 2.75
@@ -347,7 +352,7 @@ def render_pdf(path):
     pa, pb = pad_of("BZ.A"), pad_of("BZ.B")
     text(fx(pa["x"]) + 1.6 * S, fy(pa["y"]) - 0.9 + 0.3 * S, "bzučiak 2 drôty", 6.2, True, black, "l", bg=True)
     # power section labels (right strip, columns: GND | 5 V rail | external 5 V input)
-    for key, nm in [("PL.-", "LED − | +"), ("J1.GND", "J1 GND | 5V IN"), ("C1.-", "C1 − | +"), ("D1.K", "D1 K | A")]:
+    for key, nm in [("PL.-", "LED − | +"), ("J1.GND", "MP1584 OUT − | +"), ("G12.0", "adaptér GND | 12 V"), ("G12.1", "MP1584 IN − | +"), ("G12.2", "zbernica GND | 12 V"), ("C1.-", "C1 − | +"), ("D1.K", "D1 K | A")]:
         lab(key, nm, -1.6 * S, 0, size=6.2, align="r")
     # ESP pin names next to the used pins, outside the board rows
     for (side, i), net in NETOF.items():
@@ -357,9 +362,10 @@ def render_pdf(path):
             text(fx(XR) + 1.5 * S, fy(Y(i)) - 0.9, nm, 6.6, False, black, "l", bg=True)
     text(PW / 2, oy - 7, "Súčiastky (všetko cez otvor, zapájkované zo spodnej strany):", 10, True, align="c", bg=True)
     bom = ["2× pätica 1×19 pinov 2,54 mm (ESP32, rozstup radov %.2f mm). GM65, čítačka 7941W a LED pásiky sa pripájajú drôtmi do padov." % ROW,
-           "Vpravo od 7941W, tri stĺpce (GND | 5 V | vstup 5 V): LED (− a +, kontrolka zapnutia, rezistor 1 kΩ v drôte), J1 (GND a 5V IN, zdierka),",
+           "Vpravo od 7941W (GND | 5 V | 5 V vstup): LED (kontrolka, rezistor 1 kΩ v drôte), J1 = výstup MP1584 (5,2 V),",
            "C1 470 µF/10 V (− vľavo, + vpravo), D1 1N5819 (K = prúžok vľavo, A vpravo). Vypínač do plusového drôtu zdierky.",
            "Bez diódy dajte drôt medzi pady D1 (A a K).",
+           "Tri rady padov 12 V (GND vľavo, +12 V vpravo): adaptér, vstup MP1584 (modul mimo dosky) a kábel zbernice.",
            "GM65: 4 stĺpiky 5 mm do zelených padov, kamera hore (sever), objektív k sklu, hlava prejde výrezom. Bzučiak GM65 odpájkujte.",
            "7941W: 2 stĺpiky asi 20 mm (plastové) do oranžových padov, cievka k zadnej stene. Polohu dier overte na výtlačku (odhad z fotky).",
            "LED pásiky: pady „pásiky von (sklo)“ a „pásiky dnu (vrátnica)“ medzi radmi ESP32 (5V, GND, DATA), do dátového drôtu rezistor 220 Ω.",
