@@ -21,5 +21,8 @@ Zápis rozhodnutí a nápadov. Čo sa už stavalo, je v `firmware/` a `hardware/
 - Overiť, či RC522/PN532 prečíta školské čipy z dostatočnej vzdialenosti.
 - 120 Ω rezistor na moduloch: na módulech v strede zbernice odpájkovať.
 
+## Doska v4: pady pre modul CAN
+Doska v4 má dva pady navyše pre CAN modul hlavného ESP32: **CAN TX (GPIO17)** a **CAN RX (GPIO16)**. 3V3 a GND si modul berie z padov čítačky 7941W (druhý vodič do toho istého padu). Zbernica sa pripája priamo na skrutkovaciu svorku CAN modulu. Firmvér čítačky tieto piny zatiaľ nepoužíva.
+
 ## Nápad: GM65 mimo dosky
 GM65 má UART (4 vodiče: 5 V, GND, TX, RX) a samostatný kábel ku kamere. Mohol by byť pripojený ku hlavnej doske káblom (2 až 3 m) a namontovaný nezávisle pri skle. Doska sa tým zmenší (odpadá výrez, stĺpiky a plocha pre GM65). To isté platí pre čítačku 7941W a LED pásiky. Doska ostane len s ESP32, svorkami/padmi, napájaním a CAN modulom. Zatiaľ len nápad, doska v1 ostáva.

@@ -43,7 +43,7 @@ GNDY = 23.5                                            # GND trunk runs across t
 LEFT = ["3V3", "EN", "SVP", "SVN", "P34", "P35", "P32", "P33", "P25", "P26", "P27", "P14", "P12", "GND", "P13", "SD2", "SD3", "CMD", "5V"]
 RIGHT = ["GND", "P23", "P22", "TX", "RX", "P21", "GND", "P19", "P18", "P5", "P17", "P16", "P4", "P0", "P2", "P15", "SD1", "SD0", "CLK"]
 NETOF = {("L", 0): "3V3", ("L", 10): "BZA", ("L", 11): "BZB", ("L", 13): "GND", ("L", 18): "5V",
-         ("R", 5): "CHIPTX", ("R", 6): "GND", ("R", 7): "G19", ("R", 8): "G18", ("R", 12): "LEDOUT", ("R", 14): "LEDIN"}
+         ("R", 5): "CHIPTX", ("R", 6): "GND", ("R", 7): "G19", ("R", 8): "G18", ("R", 10): "CANTX", ("R", 11): "CANRX", ("R", 12): "LEDOUT", ("R", 14): "LEDIN"}
 
 pads = []   # dict(name, x, y, d, net, drill)
 def pad(name, x, y, net, d=1.9, drill=1.0):
@@ -59,6 +59,9 @@ for i, n in enumerate(RIGHT):
 pad("JC.3V3", XB2, Y(4), "3V3"); pad("JC.TX", XB, Y(5), "CHIPTX"); pad("JC.GND", XB, Y(6), "GND")
 # GM65: ESP TX (GPIO19) -> GM65 RX, ESP RX (GPIO18) <- GM65 TX, 5 V and GND.
 pad("JG.RX", XB, Y(7), "G19"); pad("JG.TX", XB, Y(8), "G18"); pad("JG.GND", XB2, Y(7), "GND"); pad("JG.VCC", XB3, Y(8), "5V")
+# CAN bus module (Waveshare SN65HVD230, plus the classroom readers later): only the two signals get pads here, 3V3 and GND are taken from the
+# 7941W pads (a second wire into the same pad). TX -> GPIO17, RX <- GPIO16.
+pad("CAN.TX", XB, Y(10), "CANTX"); pad("CAN.RX", XB, Y(11), "CANRX")
 # Light strips: 3-pad rows (5 V, GND, DATA) and an inline 220 ohm resistor in the data wire.
 pad("JL1.5V", XB3, Y(12), "5V"); pad("JL1.GND", XB2, Y(12), "GND"); pad("JL1.DATA", XB, Y(12), "LEDOUT")
 pad("JL2.5V", XB3, Y(14), "5V"); pad("JL2.GND", XB2, Y(14), "GND"); pad("JL2.DATA", XB, Y(14), "LEDIN")
@@ -87,6 +90,7 @@ tr("3V3", [(XL, Y(0)), (XB2, Y(0)), (XB2, Y(4))], RAIL)
 tr("CHIPTX", [(XB, Y(5)), (XR, Y(5))])
 tr("GND", [(XR, Y(6)), (XB2, Y(6)), (XB2, Y(14))], RAIL)   # GND bus: GND pin of the ESP32 and all GND pads
 tr("G19", [(XB, Y(7)), (XR, Y(7))]); tr("G18", [(XB, Y(8)), (XR, Y(8))])
+tr("CANTX", [(XB, Y(10)), (XR, Y(10))]); tr("CANRX", [(XB, Y(11)), (XR, Y(11))])
 tr("LEDOUT", [(XB, Y(12)), (XR, Y(12))]); tr("LEDIN", [(XB, Y(14)), (XR, Y(14))])
 tr("5V", [(XL, Y(18)), (XB3, Y(18)), (XB3, Y(8))], RAIL)   # 5 V bus: 5 V pin of the ESP32 and all 5 V pads
 tr("5V", [(XL, Y(18)), (XL, LANE), (XQ2, LANE), (XQ2, 8.0)], RAIL)   # 5 V trunk: ESP32 5 V pin along the bottom to D1, C1 and the indicator LED
@@ -359,7 +363,8 @@ def render_pdf(path):
            "GM65: 4 stĺpiky 5 mm do zelených padov, kamera hore (sever), objektív k sklu, hlava prejde výrezom. Bzučiak GM65 odpájkujte.",
            "7941W: 2 stĺpiky asi 20 mm (plastové) do oranžových padov, cievka k zadnej stene. Polohu dier overte na výtlačku (odhad z fotky).",
            "LED pásiky: pady „pásiky von (sklo)“ a „pásiky dnu (vrátnica)“ medzi radmi ESP32 (5V, GND, DATA), do dátového drôtu rezistor 220 Ω.",
-           "Pasívny bzučiak: 2 drôty do padov BZ."]
+           "Pasívny bzučiak: 2 drôty do padov BZ.",
+           "Modul CAN (SN65HVD230): TX modulu na pad CAN TX (GPIO17), RX modulu na pad CAN RX (GPIO16), 3V3 a GND k padom 7941W (3V3, GND)."]
     for i, l in enumerate(bom): text(PW / 2, oy - 14 - 4.9 * i, l, 7.9, align="c", bg=True)
     c.showPage()
 
