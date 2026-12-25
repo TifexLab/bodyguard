@@ -1,0 +1,25 @@
+# Hardvér: plán (stav 25. 12. 2026)
+
+Zápis rozhodnutí a nápadov. Čo sa už stavalo, je v `firmware/` a `hardware/`. Zatiaľ sa nič nové nestavia, kým nedorazia súčiastky.
+
+## Súčasný stav
+- **Čítačka pri vrátnici** (ESP32 + GM65 + čítačka čipov 7941W + LED pásiky + bzučiak): firmvér `firmware/bodyguard_reader` (`BOARD_PCB 2`), doska `hardware/pcb`. QR kód a čip sa posielajú cez Wi-Fi (hotspot z tabletu) na server. Funguje na prepojovacej doske, doska je navrhnutá a čaká na výrobu.
+- **Čítačky čipov v triedach** (nové): školy nemusia mať Wi-Fi, preto zbernica CAN do jedného hlavného ESP32 pri vrátnici.
+
+## Zbernica CAN pre čítačky v triedach
+- **Princíp:** jeden kábel po strope chodby od vrátnice (CAN H, CAN L, +12 V, GND, ostatné vodiče rezerva). V každej triede uzol, ktorý po prečítaní čipu pošle správu s číslom uzla. Hlavné ESP32 pri vrátnici ich prijme a pošle na server. Server podľa tabuľky „uzol → trieda" vie, kde sa dieťa nachádza.
+- **Rýchlosť** 125 kbit/s, dĺžka zbernice do 500 m. Odbočky do 3 až 5 m, najlepšie kábel pretiahnuť cez uzol (vstup a výstup na svorkách). Rezistor 120 Ω len na dvoch koncoch.
+- **Napájanie:** 12 V po kábli, v každom uzle menič MP1584 na 5 V. Poistka pri vrátnici.
+- **Uzol pod stropom** pri dverách triedy (ESP32-C3, CAN modul SN65HVD230, menič, svorky v krabičke). **Čítačka PN532 (UART)** v malej krabičke pri dverách vo výške rúk, štvorvodičový kábel (5 V, GND, TX, RX) do 2 až 3 m. RC522 sa na dlhší kábel nehodí (SPI), použiť len v jednej krabičke s uzlom.
+- **Hlavné ESP32:** vlastný CAN modul, TX GPIO17, RX GPIO16. Formát čísla čipu rovnaký ako doteraz (4-bajtový UID ako 10-ciferné desiatkové číslo).
+- **Objednané:** 2× ESP32-C3, 4× CAN Waveshare SN65HVD230 (3,3 V), PN532, MP1584. Čakajú na dodanie.
+- **Prototyp firmvéru:** `firmware/can_prototype` (uzol a hlavné ESP32, skúšobný režim bez čítačky). Preložené, na hardvéri neskúšané.
+
+## Na rozhodnutie / doplnenie
+- Tabuľka „uzol → trieda" v aplikácii (správa čítačiek) a posielanie čísla uzla na server. Zatiaľ nie je.
+- Prvé priloženie čipu v triede/SKD zaznamená prítomnosť, ďalšie ide do šatne, potom na vrátnicu (pravidlá už sú v serveri, uzol by len dodal polohu).
+- Overiť, či RC522/PN532 prečíta školské čipy z dostatočnej vzdialenosti.
+- 120 Ω rezistor na moduloch: na módulech v strede zbernice odpájkovať.
+
+## Nápad: GM65 mimo dosky
+GM65 má UART (4 vodiče: 5 V, GND, TX, RX) a samostatný kábel ku kamere. Mohol by byť pripojený ku hlavnej doske káblom (2 až 3 m) a namontovaný nezávisle pri skle. Doska sa tým zmenší (odpadá výrez, stĺpiky a plocha pre GM65). To isté platí pre čítačku 7941W a LED pásiky. Doska ostane len s ESP32, svorkami/padmi, napájaním a CAN modulom. Zatiaľ len nápad, doska v1 ostáva.
