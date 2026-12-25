@@ -96,8 +96,10 @@ export const sendPasswordReset = onCall({ secrets: [RESEND_API_KEY] }, async (re
   try {
     link = await getAuth().generatePasswordResetLink(email, actionSettings(l));
   } catch (e: any) {
-    if (e?.code === "auth/user-not-found" || e?.code === "auth/email-not-found") return { ok: true };
-    throw new HttpsError("internal", "Could not prepare the e-mail.");
+    // An unknown address and any other failure to prepare the link get the same neutral answer, so the form never reveals which
+    // addresses have an account. Only the error code is logged (not the address) to keep real problems visible.
+    if (e?.code !== "auth/user-not-found" && e?.code !== "auth/email-not-found") console.error("Password reset link failed", e?.code ?? "unknown");
+    return { ok: true };
   }
   if (await throttled("reset", email)) return { ok: true };
   await sendMail(email, render("reset", l, link));
