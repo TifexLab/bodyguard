@@ -75,7 +75,9 @@ pad("C1.+", XQ2, 37.0, "5V"); pad("C1.-", XQ1, 37.0, "GND")
 # 12 V supply (one adapter feeds everything): three rows of two pads, in each row the wires of the adapter, of the MP1584 input (the module sits off the
 # board on wires, its 5.2 V output goes to the J1 pads below) and of the bus cable to the classroom nodes. The 12 V rail never meets the 5 V copper.
 for k, y in enumerate((14.0, 19.0, 25.0)):
-    pad(f"V12.{k}", XQ3, y, "V12"); pad(f"G12.{k}", XQ1, y, "GND")
+    big = k != 1   # rows 0 (adapter) and 2 (bus cable): 2-pole screw terminal, pitch 5.08 mm = the distance of the two pads; bigger pads, 1.3 mm holes
+    pad(f"V12.{k}", XQ3, y, "V12", d=2.3 if big else 1.9, drill=1.3 if big else 1.0)
+    pad(f"G12.{k}", XQ1, y, "GND", d=2.3 if big else 1.9, drill=1.3 if big else 1.0)
 pad("D1.A", XQ3, 44.0, "5VIN"); pad("D1.K", XQ2, 44.0, "5V")
 # Stand-off pads (M3): GM65 on four 5 mm stand-offs, 7941W on two tall stand-offs. Drilled 3.2 mm, no electrical function.
 MOUNT = [("GM.H1", GMX - GM_HOLE_X / 2, GM_SOUTH - GM_HOLE_NEAR), ("GM.H2", GMX + GM_HOLE_X / 2, GM_SOUTH - GM_HOLE_NEAR),
@@ -366,6 +368,7 @@ def render_pdf(path):
            "C1 470 µF/10 V (− vľavo, + vpravo), D1 1N5819 (K = prúžok vľavo, A vpravo). Vypínač do plusového drôtu zdierky.",
            "Bez diódy dajte drôt medzi pady D1 (A a K).",
            "Tri rady padov 12 V (GND vľavo, +12 V vpravo): adaptér, vstup MP1584 (modul mimo dosky) a kábel zbernice.",
+           "Horný a dolný rad (adaptér, zbernica): skrutkovacia svorka 2-pólová, rozstup 5,08 mm, diery 1,3 mm. Stredný rad: drôty MP1584.",
            "GM65: 4 stĺpiky 5 mm do zelených padov, kamera hore (sever), objektív k sklu, hlava prejde výrezom. Bzučiak GM65 odpájkujte.",
            "7941W: 2 stĺpiky asi 20 mm (plastové) do oranžových padov, cievka k zadnej stene. Polohu dier overte na výtlačku (odhad z fotky).",
            "LED pásiky: pady „pásiky von (sklo)“ a „pásiky dnu (vrátnica)“ medzi radmi ESP32 (5V, GND, DATA), do dátového drôtu rezistor 220 Ω.",
