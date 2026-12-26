@@ -103,7 +103,7 @@ static void beep(int ms) { digitalWrite(BUZZER, HIGH); delay(ms); digitalWrite(B
 
 // ---- Lights. Zones are bit flags: the side facing the glass (QR result) and the side facing the gate house (chip result, Wi-Fi).
 enum { ZONE_OUT = 1, ZONE_IN = 2 };
-enum LedColor { C_GREEN, C_RED, C_ORANGE };
+enum { C_GREEN, C_RED, C_ORANGE };   // plain ints below: the Arduino prototype generator would put a named enum type after the prototypes
 // Which zones show which result. QR codes are scanned through the glass, chips are tapped inside.
 #define QR_ALSO_INSIDE 0     // 1 = show the QR result on the inside strips too
 #define CHIP_ALSO_OUTSIDE 0  // 1 = show the chip result on the outside strips too
@@ -119,7 +119,7 @@ static const int FILL_STEP_MS = 70;           // speed of the rising "water leve
 static Adafruit_NeoPixel chainOut(2 * LEDS_PER_STRIP, PIN_LED_OUT, NEO_GRB + NEO_KHZ800);
 static Adafruit_NeoPixel chainIn(2 * LEDS_PER_STRIP, PIN_LED_IN, NEO_GRB + NEO_KHZ800);
 
-static uint32_t colorOf(LedColor c) {
+static uint32_t colorOf(int c) {
   if (c == C_GREEN) return Adafruit_NeoPixel::Color(0, 255, 0);
   if (c == C_RED) return Adafruit_NeoPixel::Color(255, 0, 0);
   return Adafruit_NeoPixel::Color(255, 110, 0);
@@ -136,12 +136,12 @@ static void lightsOff() {
   chainIn.clear(); chainIn.show();
 }
 // Every LED of the chosen zones in one colour.
-static void lightsSolid(int zones, LedColor c) {
+static void lightsSolid(int zones, int c) {
   if (zones & ZONE_OUT) { chainOut.fill(colorOf(c)); chainOut.show(); }
   if (zones & ZONE_IN) { chainIn.fill(colorOf(c)); chainIn.show(); }
 }
 // The colour rises from the bottom to the top on both strips of a chain at the same time, then stays on.
-static void lightsFill(int zones, LedColor c) {
+static void lightsFill(int zones, int c) {
   for (int step = 0; step < LEDS_PER_STRIP; step++) {
     if (zones & ZONE_OUT) { chainOut.setPixelColor(idxA(step), colorOf(c)); chainOut.setPixelColor(idxB(step), colorOf(c)); chainOut.show(); }
     if (zones & ZONE_IN) { chainIn.setPixelColor(idxA(step), colorOf(c)); chainIn.setPixelColor(idxB(step), colorOf(c)); chainIn.show(); }
@@ -164,8 +164,8 @@ static void lightsWifiIdle() {
 #else
 static void lightsBegin() { pinMode(LED_GREEN, OUTPUT); pinMode(LED_RED, OUTPUT); }
 static void lightsOff() { digitalWrite(LED_GREEN, LOW); digitalWrite(LED_RED, LOW); }
-static void lightsSolid(int, LedColor c) { digitalWrite(c == C_GREEN ? LED_GREEN : LED_RED, HIGH); }  // orange = the red LED
-static void lightsFill(int zones, LedColor c) { lightsSolid(zones, c); }
+static void lightsSolid(int, int c) { digitalWrite(c == C_GREEN ? LED_GREEN : LED_RED, HIGH); }  // orange = the red LED
+static void lightsFill(int zones, int c) { lightsSolid(zones, c); }
 static void lightsWifiPhase(bool on) { digitalWrite(LED_RED, on ? HIGH : LOW); }  // blinking red while connecting
 static void lightsWifiIdle() {}
 #endif
