@@ -32,7 +32,7 @@ GM_NORTH = GM_SOUTH - GM_L
 RW_Y0 = GM_NORTH + GM_L / 2 - RW_W / 2
 CUT = (GMX - HEAD_CUT_W / 2, GM_NORTH - HEAD_CUT_L, HEAD_CUT_W, HEAD_CUT_L)   # x, y (top), width, height
 GX = RW_X0 + RW_L + 2.0                                # module bay to the right of the 7941W: GND trunk at x = GX, modules to the right of it
-W = round(GX + 45.0, 1)                                # board width (rectangle)
+W = round(GX + 39.0, 1)                                # board width (rectangle)
 LANE = round(Y(18) + 2.5, 3)                           # 5 V trunk runs under the last pin row of the ESP32
 
 # ESP32 NodeMCU-32S, view from the component side (antenna at the top, USB at the bottom)
@@ -75,7 +75,7 @@ pad("TC.H", TC1, TYT, "CANH", d=2.3, drill=1.3); pad("TC.L", TC2, TYT, "CANL", d
 # DC power jack (panel type with solder lugs, body 13 deep x 9 wide x 10 high) at the SOUTH edge, opening down like the USB connector of the ESP32.
 # Legs form an equilateral triangle, side 6 mm: the rear leg is the centre pin (+12 V), the middle and the side leg are the outer sleeve (GND).
 # The rear leg is assumed 2 mm from the rear wall, on the centre line.
-JKXC, JKD, JKW = GX + 34.5, 13.0, 9.0                   # centre line x, body depth and width
+JKXC, JKD, JKW = GX + 33.0, 13.0, 9.0                   # centre line x, body depth and width
 JKY0 = H + 1.0 - JKD                                    # rear wall y (the front overhangs the edge by 1 mm)
 JBY, JMY = JKY0 + 2.0, JKY0 + 2.0 + 6.0 * 0.8660254
 pad("JK.+", JKXC, JBY, "V12", d=2.4, drill=1.3); pad("JK.M", JKXC - 3.0, JMY, "GND", d=2.4, drill=1.3); pad("JK.S", JKXC + 3.0, JMY, "GND", d=2.4, drill=1.3)
@@ -85,7 +85,7 @@ MP_INSET_X, MP_INSET_Y = 1.8, 2.0
 MPX1, MPX2, MPY1, MPY2 = MP_X0 + MP_INSET_X, MP_X0 + MP_L - MP_INSET_X, MP_Y0 + MP_INSET_Y, MP_Y0 + MP_W - MP_INSET_Y
 pad("MP.IN+", MPX1, MPY1, "V12"); pad("MP.IN-", MPX1, MPY2, "GND"); pad("MP.OUT+", MPX2, MPY1, "5VIN"); pad("MP.OUT-", MPX2, MPY2, "GND")
 # D1 (1N5819, 7.62 mm) sits on the 5 V trunk, C1 470 uF and the power LED (1 kohm in its wire) between the trunk and the GND line
-C1X, PLX, DKX = GX + 7.0, GX + 13.0, GX + 19.0
+C1X, PLX, DKX = GX + 6.0, GX + 12.0, GX + 18.0
 pad("D1.K", DKX, LANE, "5V"); pad("D1.A", DKX + 7.62, LANE, "5VIN")
 pad("C1.-", C1X, 44.2, "GND"); pad("C1.+", C1X, 49.28, "5V")
 pad("PL.-", PLX, 44.2, "GND"); pad("PL.+", PLX, 49.28, "5V")
@@ -112,18 +112,18 @@ tr("GND", [(XR, Y(6)), (XR + 2.7, Y(6)), (XR + 2.7, 23.5), (GX, 23.5)], RAIL)   
 tr("GND", [(GX, GNDRAIL), (GX, CRY - PITCH), (CNX, CRY - PITCH)], RAIL)                # GND trunk beside the 7941W, down to the CAN module GND pad
 tr("GND", [(GX, GNDRAIL), (TB1, GNDRAIL)], RAIL); tr("GND", [(TA2, TYT), (TA2, GNDRAIL)], RAIL); tr("GND", [(TB1, TYT), (TB1, GNDRAIL)], RAIL)
 tr("GND", [(GX, GNDMP), (MPX2, GNDMP)], RAIL); tr("GND", [(MPX1, MPY2), (MPX1, GNDMP)], RAIL)
-tr("GND", [(MPX2, GNDMP), (VUP - 3.0, GNDMP), (VUP - 3.0, GNDLOW), (C1X, GNDLOW)], RAIL); tr("GND", [(PLX, 44.2), (PLX, GNDLOW)], RAIL)
+tr("GND", [(MPX2, GNDMP), (MPX2, GNDLOW), (C1X, GNDLOW)], RAIL); tr("GND", [(PLX, 44.2), (PLX, GNDLOW)], RAIL)
 tr("V12", [(TA1, TYT), (TA1, V12RAIL), (TB2, V12RAIL), (TB2, TYT)], RAIL)
 tr("V12", [(TB2, V12RAIL), (JKXC, V12RAIL), (JKXC, JBY)], RAIL)      # DC jack centre pin to the 12 V rail
 tr("GND", [(JKXC - 3.0, JMY), (JKXC + 3.0, JMY), (JKXC + 3.0, GNDRAIL), (TB1, GNDRAIL)], RAIL)       # DC jack sleeve (both legs) up to the GND rail
 tr("V12", [(MPX1, V12RAIL), (MPX1, MPY1)], RAIL)
-tr("5VIN", [(MPX2, MPY1), (VUP, MPY1), (VUP, 50.0), (DKX + 7.62, 50.0), (DKX + 7.62, LANE)], RAIL)
+tr("5VIN", [(MPX2, MPY1), (DKX + 7.62, MPY1), (DKX + 7.62, LANE)], RAIL)
 tr("5V", [(XL, Y(18)), (XL, LANE), (DKX, LANE)], RAIL)                                  # 5 V trunk: ESP32 5 V pin along the bottom to D1
 tr("5V", [(C1X, 49.28), (C1X, LANE)], RAIL); tr("5V", [(PLX, 49.28), (PLX, LANE)], RAIL)
 # CAN lanes from ESP32 P17 (RX) and P16 (TX) under the GM65 and the 7941W to the CAN module (row y = 30.75 / 32.64, jog down behind the 7941W)
 tr("CANRX", [(XR, Y(10)), (XR + 1.0, 30.75), (GX - 2.4, 30.75), (GX - 2.4, CRY), (CNX, CRY)])
 tr("CANTX", [(XR, Y(11)), (GX - 4.2, Y(11)), (GX - 4.2, CRY + PITCH), (CNX, CRY + PITCH)])
-HOLES = [(3.5, 3.5), (3.5, H - 3.5), (W - 3.5, 20.0), (XR + 6.0, 49.0)]   # the fourth leg sits between the ESP32 and the GM65, the right strip is full of copper   # M3 mounting holes
+HOLES = [(3.5, 3.5), (3.5, H - 3.5), (XR + 6.0, 49.0)]   # the fourth leg sits between the ESP32 and the GM65, the right strip is full of copper   # M3 mounting holes
 HOLE_D, HOLE_KEEPOUT = 3.2, 2.75
 
 # ---------------------------------------------------------------- checks (continuous geometry)
