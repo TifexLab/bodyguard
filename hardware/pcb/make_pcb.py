@@ -32,7 +32,7 @@ GM_NORTH = GM_SOUTH - GM_L
 RW_Y0 = GM_NORTH + GM_L / 2 - RW_W / 2
 CUT = (GMX - HEAD_CUT_W / 2, GM_NORTH - HEAD_CUT_L, HEAD_CUT_W, HEAD_CUT_L)   # x, y (top), width, height
 # power section on the right of the 7941W: three columns GND | 5 V rail | external 5 V input
-XQ1 = RW_X0 + RW_HOLES[1][0] + 4.15
+XQ1 = max(RW_X0 + RW_HOLES[1][0] + 4.15, RW_X0 + RW_L + 3.2)   # the 12 V screw terminals (body 10.4 mm wide) must stay clear of the 7941W outline
 XQ2 = XQ1 + PITCH
 XQ3 = XQ2 + PITCH
 W = round(XQ3 + 3.0, 1)                                # board width (rectangle)
@@ -383,6 +383,22 @@ def render_pdf(path):
            "Pasívny bzučiak: 2 drôty do padov BZ.",
            "Modul CAN (SN65HVD230): TX modulu na pad CAN TX (GPIO17), RX modulu na pad CAN RX (GPIO16), 3V3 a GND k padom 7941W (3V3, GND)."]
     for i, l in enumerate(bom): text(PW / 2, oy - 14 - 4.9 * i, l, 7.9, align="c", bg=True)
+    # CAN module detail (SN65HVD230, Waveshare): lies in the box next to the board, 4 wires to the pads
+    def can_inset(x0, y0, k=4.0):
+        mw, mh = 28.0, 10.0
+        c.setStrokeColorRGB(0.1, 0.1, 0.1); c.setLineWidth(0.5 * mm); c.rect(x0 * mm, y0 * mm, mw * k / 2 * mm, mh * k / 2 * mm, stroke=1, fill=0)
+        text(x0 + mw * k / 4, y0 + mh * k / 2 + 3, "CAN modul SN65HVD230 (Waveshare), asi 28 × 10 mm, leží v krabici vedľa dosky", 7.4, True, align="c")
+        names = [("3V3", (0.55, 0.1, 0.75), "pad 3V3 (pri 7941W)"), ("GND", (0, 0, 0), "pad GND (pri 7941W)"), ("TX", (0, 0.35, 0.85), "pad CAN TX (GPIO17)"), ("RX", (0, 0.6, 0.2), "pad CAN RX (GPIO16)")]
+        for i, (nm, col, tgt) in enumerate(names):
+            px_, py_ = x0 - 6, y0 + mh * k / 2 - 4 - i * 8.5
+            c.setStrokeColorRGB(*col); c.setLineWidth(0.8 * mm); c.line(px_ * mm, py_ * mm, x0 * mm, py_ * mm)
+            c.setFillColorRGB(*col); c.circle(x0 * mm, py_ * mm, 1.1 * mm, stroke=0, fill=1)
+            text(x0 + 3, py_ - 1, nm, 7, True, color=col); text(px_ - 1.5, py_ - 1, tgt, 6.6, color=col, align="r")
+        xt = x0 + mw * k / 2 - 19
+        c.setStrokeColorRGB(0.75, 0.6, 0); c.setLineWidth(0.5 * mm); c.rect(xt * mm, (y0 + 2) * mm, 17 * mm, (mh * k / 2 - 4) * mm, stroke=1, fill=0)
+        text(xt + 8.5, y0 + mh * k / 4 + 0.5, "CAN H | CAN L", 5.4, True, color=(0.75, 0.6, 0), align="c"); text(xt + 8.5, y0 + mh * k / 4 - 4, "skrutkovacia svorka", 5.4, color=(0.75, 0.6, 0), align="c")
+        text(x0 + mw * k / 4, y0 - 5, "poradie pinov podľa popisu na module", 5.8, align="c")
+    can_inset(100, 22)
     c.showPage()
 
     # ---- page 3: notes
