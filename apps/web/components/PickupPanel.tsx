@@ -41,6 +41,8 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
   const [images, setImages] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [listenKey, setListenKey] = useState(0); // bumped to restart the Firestore listener after an error
+  const [drawTry, setDrawTry] = useState(0); // bumped to retry drawing a QR image after a failure
   const [picked, setPicked] = useState<string[]>([]);
 
   useHandoverBell(reqs, user?.uid);
@@ -57,14 +59,18 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
 
   useEffect(() => {
     if (!user || !me) return;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     const un2 = onSnapshot(query(collection(db, "schools", schoolId, "pickupRequests"), where("viewerIds", "array-contains", user.uid)), (s) =>
       setReqs(s.docs.map((d) => ({
         id: d.id, childId: d.get("childId"), childName: d.get("childName"), className: d.get("className"), batchId: d.get("batchId"), relation: d.get("relation"), status: d.get("status"),
         expiresMs: (d.get("tokenExpiresAt") as Timestamp | null)?.toMillis() ?? 0, requestedMs: (d.get("requestedAt") as Timestamp | null)?.toMillis() ?? Date.now(), received: !!d.get("receivedConfirmedAt"), by: d.get("requestedBy"),
         advance: d.get("advance") === true, arrived: d.get("arrived") === true, advExpMs: (d.get("advanceExpiresAt") as Timestamp | null)?.toMillis() ?? 0, expired: d.get("expired") === true,
-      })).sort((a, b) => b.requestedMs - a.requestedMs).slice(0, 30)), () => undefined);
-    return () => { un2(); };
-  }, [user, me, schoolId]);
+      })).sort((a, b) => b.requestedMs - a.requestedMs).slice(0, 30)), () => {
+        // A failed listener never recovers by itself and the list would stay stale until a reload: start it again shortly.
+        retry = setTimeout(() => setListenKey((k) => k + 1), 2000);
+      });
+    return () => { un2(); if (retry) clearTimeout(retry); };
+  }, [user, me, schoolId, listenKey]);
 
   // Restore a still valid QR after a reload (the secret is kept only in this browser session).
   useEffect(() => {
@@ -81,9 +87,11 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
     for (const q of Object.values(qrs)) {
       if (images[q.batchId]) continue;
       // The QR library is loaded only when a code has to be drawn, not with the home page.
-      import("qrcode").then(({ default: QRCode }) => QRCode.toDataURL(q.code, { margin: 1, width: 280, errorCorrectionLevel: "M" })).then((url) => setImages((m) => ({ ...m, [q.batchId]: url })));
+      import("qrcode").then(({ default: QRCode }) => QRCode.toDataURL(q.code, { margin: 1, width: 280, errorCorrectionLevel: "M" })).then((url) => setImages((m) => ({ ...m, [q.batchId]: url })))
+        // The lazy chunk can fail to load (flaky network, a new deploy): try again instead of leaving the card without a code.
+        .catch(() => { setTimeout(() => setDrawTry((n) => n + 1), 1500); });
     }
-  }, [qrs, images]);
+  }, [qrs, images, drawTry]);
 
   const advWaiting = (r: Req) => r.advance && !r.arrived && (r.status === "scanned" || r.status === "sent_to_locker") && r.advExpMs > now;
   const live = (r: Req) => ((r.status === "scanned" || r.status === "sent_to_locker") && !(r.advance && !r.arrived && r.advExpMs <= now)) || (r.status === "created" && r.expiresMs > now);
@@ -145,10 +153,13 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
     : r.advance && !r.arrived && r.status === "sent_to_locker" ? t("st.advLocker")
     : r.advance && r.arrived && r.status === "scanned" ? t("st.arrived") : r.status === "created" ? (r.expiresMs > now ? t("st.created", { left: fmt(r.expiresMs - now) }) : t("st.expired")) : t(`st.${r.status}`);
   const shown = reqs.filter((r) => now - r.requestedMs < H48);
-  const batches = [...new Set(shown.map((r) => r.batchId))];
+  const known = new Set(shown.map((r) => r.batchId));
+  // A code that was just created is shown at once, also when the Firestore snapshot has not listed its requests yet.
+  const pending = Object.values(qrs).filter((q) => !known.has(q.batchId) && q.expiresAtMs > now).map((q) => q.batchId);
+  const batches = [...known, ...pending];
   const time = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
-  const isRecent = (b: string) => shown.some((r) => r.batchId === b && (now - r.requestedMs < H5 || live(r)));
+  const isRecent = (b: string) => pending.includes(b) || shown.some((r) => r.batchId === b && (now - r.requestedMs < H5 || live(r)));
   if (denied) return null;
   if (!me || mine === null) return hideEmpty ? null : <section className="card"><p className="muted" role="status">{t("loading")}</p></section>;
   // A mark counts for today only (it expires at local midnight, like on the server).
@@ -213,13 +224,13 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
       const renderBatch = (b: string) => {
         const rs = shown.filter((r) => r.batchId === b);
         const q = qrs[b];
-        const showQr = q && (rs.some((r) => r.status === "created") || rs.some(advWaiting)) && q.expiresAtMs > now;
+        const showQr = q && (rs.some((r) => r.status === "created") || rs.some(advWaiting) || rs.length === 0) && q.expiresAtMs > now;
         const waitingAdv = rs.some(advWaiting);
         return (
           <div className="card" key={b}>
             {showQr && (
               <div style={{ display: "grid", gap: 8, justifyItems: "center" }}>
-                {images[b] ? <img src={images[b]} alt={t("qrAlt")} width={240} height={240} style={{ background: "#fff", borderRadius: 12, padding: 8 }} /> : null}
+                {images[b] ? <img src={images[b]} alt={t("qrAlt")} width={240} height={240} style={{ background: "#fff", borderRadius: 12, padding: 8 }} /> : <div role="status" aria-label={t("loading")} style={{ width: 256, height: 256, background: "#fff", borderRadius: 12, opacity: 0.35 }} />}
                 <strong>{t("validFor", { left: fmt(q.expiresAtMs - now) })}</strong>
                 <span className="muted">{t("holdToReader")}</span>
                 <button className="btn ghost" onClick={() => cancelPickup({ schoolId, batchId: b }).catch(() => setError("generic"))}>{t("cancel")}</button>
