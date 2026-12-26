@@ -258,3 +258,18 @@ describe("readers", () => {
     await assertFails(setDoc(doc(env.authenticatedContext("director1").firestore(), "schools/s1/readers/rd2"), { name: "x" }));
   });
 });
+
+describe("report settings", () => {
+  it("leadership reads the weekly report settings, teachers, parents and the gate do not, and nobody writes them", async () => {
+    await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), "schools/s1/reportSettings/weekly"), { enabled: true, recipients: ["a@example.com"] }); });
+    for (const uid of ["director1", "assistant1"]) await assertSucceeds(getDoc(doc(as(uid), "schools/s1/reportSettings/weekly")));
+    await assertSucceeds(getDoc(doc(as("root", { admin: true }), "schools/s1/reportSettings/weekly")));
+    for (const uid of ["teacher1", "tablet1", "parent1", "gate1", "eve"]) await assertFails(getDoc(doc(as(uid), "schools/s1/reportSettings/weekly")));
+    await assertFails(setDoc(doc(as("director1"), "schools/s1/reportSettings/weekly"), { enabled: false, recipients: [] }));
+  });
+  it("the duty log is not readable or writable from a client", async () => {
+    await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), "schools/s1/dutyLog/x"), { classId: "c1", name: "Ivana" }); });
+    for (const uid of ["director1", "teacher1", "parent1"]) await assertFails(getDoc(doc(as(uid), "schools/s1/dutyLog/x")));
+    await assertFails(setDoc(doc(as("teacher1"), "schools/s1/dutyLog/y"), { classId: "c1" }));
+  });
+});

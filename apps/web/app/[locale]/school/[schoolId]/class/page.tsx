@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Timestamp, collection, doc, getDoc, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/firebase/client";
-import { markSentToLocker, returnToClass, setPresence } from "@/firebase/api";
+import { markSentToLocker, recordDuty, returnToClass, setPresence } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { DutyBar } from "@/components/DutyBar";
 import { OVERDUE_MS, useAlertSound } from "@/components/useAlertSound";
@@ -94,6 +94,14 @@ export default function ClassPage() {
   useEffect(() => { const i = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(i); }, []);
   const overdue = (r: Req) => r.status === "scanned" && now - r.scannedMs >= OVERDUE_MS;
   useSwipeBack(`/school/${schoolId}`, me !== null && me.role !== "classroom"); // swipe right = back (a class tablet has no school page)
+  // While the sound is armed ("Start duty") this teacher or class tablet is on duty in the own classes: report it so that the pickup report can name who was on duty.
+  useEffect(() => {
+    if (!sound.armed || !me || leadership || me.classIds.length === 0) return;
+    const ping = () => void recordDuty({ schoolId, classIds: me.classIds.slice(0, 30) }).catch(() => undefined);
+    ping();
+    const i = setInterval(ping, 4 * 60_000);
+    return () => clearInterval(i);
+  }, [sound.armed, me, leadership, schoolId]);
 
   if (denied || (me && !leadership && me.role !== "teacher" && me.role !== "classroom")) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
   if (!me || !reqs) return null;

@@ -102,3 +102,19 @@ export const assignChip = (data: { schoolId: string; childId: string; chip: stri
   httpsCallable<typeof data, { chip: string }>(functions, "assignChip")(data).then((r) => r.data);
 export const removeChip = (data: { schoolId: string; childId: string }) =>
   httpsCallable<typeof data, { removed: boolean }>(functions, "removeChip")(data).then((r) => r.data);
+
+export type ReportRow = {
+  id: string; requestedAtMs: number; childName: string; className: string; relation: string; requesterName: string; advance: boolean; status: string;
+  scannedAtMs: number | null; scannedBy: string; dutyNames: string[];
+  sentAtMs: number | null; sentBy: string; sentViaChip: boolean;
+  handedAtMs: number | null; handedBy: string; handedViaChip: boolean; teacherUnconfirmed: boolean;
+  receivedAtMs: number | null;
+};
+export const getPickupReport = (data: { schoolId: string; from: string; to: string; classId?: string }) =>
+  httpsCallable<typeof data, { rows: ReportRow[]; truncated: boolean }>(functions, "getPickupReport")(data).then((r) => r.data);
+export const recordDuty = (data: { schoolId: string; classIds: string[] }) =>
+  httpsCallable<typeof data, { ok: boolean }>(functions, "recordDuty")(data).then((r) => r.data);
+export const saveReportSettings = (data: { schoolId: string; enabled: boolean; recipients: string[]; lang: string }) =>
+  httpsCallable<typeof data, { enabled: boolean; recipients: string[] }>(functions, "saveReportSettings")(data).then((r) => r.data);
+export const sendReportNow = (data: { schoolId: string }) =>
+  httpsCallable<typeof data, { sent: number; rows: number }>(functions, "sendReportNow")(data).then((r) => r.data);

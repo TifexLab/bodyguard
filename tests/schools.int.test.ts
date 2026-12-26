@@ -1422,3 +1422,108 @@ describe("rate limits", () => {
     expect(statuses.at(-1)).toBe(429);
   });
 });
+
+describe("pickup report", () => {
+  let schoolId = "", classA = "", classB = "";
+  const uids: Record<string, string> = {};
+  const day = (iso: string) => Timestamp.fromDate(new Date(iso));
+  const seed = async (id: string, f: Record<string, unknown>) => adminDb().doc(`schools/${schoolId}/pickupRequests/${id}`).set({
+    childId: id, childName: `Dieťa ${id}`, classId: classA, className: "2A", requestedBy: "parentX", requesterName: "Rodič Test", relation: "mother", viewerIds: [], status: "handed_over", ...f,
+  });
+
+  beforeAll(async () => {
+    await login("root@example.com");
+    const r = await call<{ schoolId: string; joinCode: string }>("createSchool", { name: "ZŠ Report", directorEmail: "rp.dir@example.com" });
+    schoolId = r.schoolId;
+    await signOut(auth);
+    uids["rp.dir@example.com"] = await signUp("rp.dir@example.com", { verified: true });
+    await call("claimInvites");
+    classA = (await call<{ classId: string }>("createClass", { schoolId, name: "2A" })).classId;
+    classB = (await call<{ classId: string }>("createClass", { schoolId, name: "2B" })).classId;
+    for (const [email, role] of [["rp.ta@example.com", "teacher"], ["rp.tb@example.com", "teacher"], ["rp.gate@example.com", "gate"], ["rp.parent@example.com", "parent"]]) {
+      await signOut(auth);
+      uids[email] = await signUp(email, { verified: true });
+      await call("requestJoin", { code: r.joinCode });
+      await login("rp.dir@example.com");
+      await call("reviewMember", { schoolId, uid: uids[email], decision: "approve", role });
+    }
+    await call("assignTeacher", { schoolId, classId: classA, uid: uids["rp.ta@example.com"], assigned: true });
+    await call("assignTeacher", { schoolId, classId: classB, uid: uids["rp.tb@example.com"], assigned: true });
+    // request 1: the whole flow in 2A on 21 Dec; request 2: another class (2B) the same day; request 3: outside the period
+    await seed("r1", {
+      requestedAt: day("2026-12-21T12:00:00Z"), scannedAt: day("2026-12-21T12:01:00Z"), scannedBy: "reader:rd1", sentToLockerAt: day("2026-12-21T12:03:00Z"), sentToLockerBy: uids["rp.ta@example.com"],
+      handedOverAt: day("2026-12-21T12:08:00Z"), handedOverBy: uids["rp.gate@example.com"], teacherUnconfirmed: false, receivedConfirmedAt: day("2026-12-21T12:09:00Z"), viaChip: false,
+    });
+    await seed("r2", { classId: classB, className: "2B", requestedAt: day("2026-12-21T13:00:00Z"), scannedAt: day("2026-12-21T13:01:00Z"), handedOverAt: day("2026-12-21T13:05:00Z"), handedOverBy: uids["rp.gate@example.com"], teacherUnconfirmed: true });
+    await seed("r3", { requestedAt: day("2026-12-30T12:00:00Z"), status: "cancelled" });
+    await adminDb().doc(`schools/${schoolId}/readers/rd1`).set({ name: "Čítačka vrátnica" });
+  });
+
+  it("the director sees every class of the period with the names of who did what", async () => {
+    await login("rp.dir@example.com");
+    const r = await call<{ rows: any[]; truncated: boolean }>("getPickupReport", { schoolId, from: "2026-12-21", to: "2026-12-27" });
+    expect(r.truncated).toBe(false);
+    expect(r.rows.map((x) => x.id)).toEqual(["r1", "r2"]); // r3 (30 Dec) is outside, in time order
+    expect(r.rows[0]).toMatchObject({ childName: "Dieťa r1", className: "2A", scannedBy: "Čítačka vrátnica", sentBy: "rp.ta@example.com", handedBy: "rp.gate@example.com", teacherUnconfirmed: false });
+    expect(r.rows[0].receivedAtMs).toBeTruthy();
+    expect(r.rows[1]).toMatchObject({ teacherUnconfirmed: true, receivedAtMs: null, sentBy: "" });
+    const all = await call<{ rows: any[] }>("getPickupReport", { schoolId, from: "2026-12-21", to: "2026-12-31" });
+    expect(all.rows.map((x) => x.id)).toEqual(["r1", "r2", "r3"]);
+    const one = await call<{ rows: any[] }>("getPickupReport", { schoolId, from: "2026-12-21", to: "2026-12-31", classId: classB });
+    expect(one.rows.map((x) => x.id)).toEqual(["r2"]);
+  });
+
+  it("a teacher sees only the own class, the gate and parents see nothing, a stranger is refused", async () => {
+    await login("rp.ta@example.com");
+    const a = await call<{ rows: any[] }>("getPickupReport", { schoolId, from: "2026-12-21", to: "2026-12-31" });
+    expect(a.rows.map((x) => x.id)).toEqual(["r1", "r3"]);
+    expect(await code(call("getPickupReport", { schoolId, from: "2026-12-21", to: "2026-12-31", classId: classB }))).toBe("functions/permission-denied");
+    await login("rp.tb@example.com");
+    expect((await call<{ rows: any[] }>("getPickupReport", { schoolId, from: "2026-12-21", to: "2026-12-31" })).rows.map((x) => x.id)).toEqual(["r2"]);
+    for (const e of ["rp.gate@example.com", "rp.parent@example.com", "root2@example.com"]) {
+      if (e === "root2@example.com") { await signOut(auth); await signUp(e, { verified: true }); } else await login(e);
+      expect(await code(call("getPickupReport", { schoolId, from: "2026-12-21", to: "2026-12-31" }))).toBe("functions/permission-denied");
+    }
+    await signOut(auth);
+    expect(await code(call("getPickupReport", { schoolId, from: "2026-12-21", to: "2026-12-31" }))).toBe("functions/unauthenticated");
+  });
+
+  it("validates the period", async () => {
+    await login("rp.dir@example.com");
+    for (const bad of [{ from: "21.12.2026", to: "2026-12-27" }, { from: "2026-12-27", to: "2026-12-21" }, { from: "2025-01-01", to: "2026-12-31" }, { from: "2026-12-21" }]) {
+      expect(await code(call("getPickupReport", { schoolId, ...bad }))).toBe("functions/invalid-argument");
+    }
+  });
+
+  it("records who is on duty in a class and shows it on the requests of that time", async () => {
+    await login("rp.ta@example.com");
+    expect(await code(call("recordDuty", { schoolId, classIds: [classB] }))).toBe("functions/permission-denied");
+    expect(await code(call("recordDuty", { schoolId, classIds: [] }))).toBe("functions/invalid-argument");
+    expect(await call("recordDuty", { schoolId, classIds: [classA] })).toEqual({ ok: true });
+    await call("recordDuty", { schoolId, classIds: [classA] }); // a heartbeat continues the same session
+    const sessions = await adminDb().collection(`schools/${schoolId}/dutyLog`).get();
+    expect(sessions.docs).toHaveLength(1);
+    expect(sessions.docs[0].data()).toMatchObject({ classId: classA, uid: uids["rp.ta@example.com"] });
+    await seed("r4", { requestedAt: Timestamp.now(), scannedAt: Timestamp.now(), status: "scanned" });
+    await seed("r5", { classId: classB, className: "2B", requestedAt: Timestamp.now(), scannedAt: Timestamp.now(), status: "scanned" });
+    await login("rp.dir@example.com");
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Bratislava", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); // report days are local days
+    const rows = (await call<{ rows: any[] }>("getPickupReport", { schoolId, from: today, to: today })).rows;
+    expect(rows.find((x) => x.id === "r4").dutyNames).toEqual(["rp.ta@example.com"]);
+    expect(rows.find((x) => x.id === "r5").dutyNames).toEqual([]); // nobody was on duty in 2B
+    await login("rp.parent@example.com");
+    expect(await code(call("recordDuty", { schoolId, classIds: [classA] }))).toBe("functions/permission-denied");
+  });
+
+  it("only leadership saves the weekly report settings, with valid addresses", async () => {
+    await login("rp.ta@example.com");
+    expect(await code(call("saveReportSettings", { schoolId, enabled: true, recipients: ["a@example.com"] }))).toBe("functions/permission-denied");
+    await login("rp.dir@example.com");
+    expect(await code(call("saveReportSettings", { schoolId, enabled: true, recipients: ["not-an-email"] }))).toBe("functions/invalid-argument");
+    expect(await code(call("saveReportSettings", { schoolId, enabled: true, recipients: [] }))).toBe("functions/invalid-argument");
+    expect(await code(call("saveReportSettings", { schoolId, enabled: false, recipients: ["a@x.sk", "b@x.sk", "c@x.sk", "d@x.sk", "e@x.sk", "f@x.sk"] }))).toBe("functions/invalid-argument");
+    expect(await call("saveReportSettings", { schoolId, enabled: true, recipients: [" Riaditel@Skola.sk ", "riaditel@skola.sk", "zastupca@skola.sk"], lang: "en" })).toEqual({ enabled: true, recipients: ["riaditel@skola.sk", "zastupca@skola.sk"] });
+    expect((await adminDb().doc(`schools/${schoolId}/reportSettings/weekly`).get()).data()).toMatchObject({ enabled: true, lang: "en", updatedBy: uids["rp.dir@example.com"] });
+    expect(await call("saveReportSettings", { schoolId, enabled: false, recipients: [] })).toEqual({ enabled: false, recipients: [] }); // switching it off needs no recipient
+  });
+});

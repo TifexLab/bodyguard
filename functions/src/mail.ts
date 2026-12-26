@@ -45,13 +45,13 @@ function render(kind: "verify" | "reset", l: Lang, link: string) {
 }
 
 /** Sends one e-mail through Resend. Throws failed-precondition when the key is not configured (the web app then falls back to Firebase's own mail). */
-export async function sendMail(to: string, mail: { subject: string; html: string; text: string }) {
+export async function sendMail(to: string, mail: { subject: string; html: string; text: string; attachments?: { filename: string; content: string }[] }) {
   const key = RESEND_API_KEY.value();
   if (!key) throw new HttpsError("failed-precondition", "E-mail sending is not configured.");
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM, to: [to], subject: mail.subject, html: mail.html, text: mail.text }),
+    body: JSON.stringify({ from: FROM, to: [to], subject: mail.subject, html: mail.html, text: mail.text, ...(mail.attachments ? { attachments: mail.attachments } : {}) }),
   });
   if (!res.ok) {
     console.error("Resend rejected the message", res.status);

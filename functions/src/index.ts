@@ -21,3 +21,4 @@ export { createReader, rotateReaderKey, deleteReader, scanPickupToken } from "./
 export { announcePickup, arrivePickup, updatePickupSettings } from "./pickup";
 export { assignChip, removeChip } from "./chips";
 export { sendVerificationEmail, sendPasswordReset } from "./mail";
+export { getPickupReport, recordDuty, saveReportSettings, sendReportNow, weeklyReports } from "./reports";
