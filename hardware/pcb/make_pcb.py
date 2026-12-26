@@ -32,7 +32,7 @@ GM_NORTH = GM_SOUTH - GM_L
 RW_Y0 = GM_NORTH + GM_L / 2 - RW_W / 2
 CUT = (GMX - HEAD_CUT_W / 2, GM_NORTH - HEAD_CUT_L, HEAD_CUT_W, HEAD_CUT_L)   # x, y (top), width, height
 GX = RW_X0 + RW_L + 2.0                                # module bay to the right of the 7941W: GND trunk at x = GX, modules to the right of it
-W = round(GX + 51.0, 1)                                # board width (rectangle)
+W = round(GX + 45.0, 1)                                # board width (rectangle)
 LANE = round(Y(18) + 2.5, 3)                           # 5 V trunk runs under the last pin row of the ESP32
 
 # ESP32 NodeMCU-32S, view from the component side (antenna at the top, USB at the bottom)
@@ -72,11 +72,13 @@ TYT = 5.0; TA1, TA2, TB1, TB2, TC1, TC2 = GX + 3.66, GX + 8.74, GX + 15.16, GX +
 pad("TA.+", TA1, TYT, "V12", d=2.3, drill=1.3); pad("TA.-", TA2, TYT, "GND", d=2.3, drill=1.3)
 pad("TB.-", TB1, TYT, "GND", d=2.3, drill=1.3); pad("TB.+", TB2, TYT, "V12", d=2.3, drill=1.3)
 pad("TC.H", TC1, TYT, "CANH", d=2.3, drill=1.3); pad("TC.L", TC2, TYT, "CANL", d=2.3, drill=1.3)
-# DC power jack (panel type with solder lugs, body 13 deep x 9 wide x 10 high), opening towards the east edge. Legs form an equilateral triangle, side 6 mm:
-# the rear leg is the centre pin (+12 V), the middle and the side leg are the outer sleeve (GND). The rear leg is assumed 2 mm from the rear wall, on the centre line.
-JKX0, JKYC, JKD, JKW = GX + 38.5, 22.0, 13.0, 9.0       # rear wall x, centre line y, body depth and width
-JBX, JMX = JKX0 + 2.0, JKX0 + 2.0 + 6.0 * 0.8660254
-pad("JK.+", JBX, JKYC, "V12", d=2.4, drill=1.3); pad("JK.M", JMX, JKYC - 3.0, "GND", d=2.4, drill=1.3); pad("JK.S", JMX, JKYC + 3.0, "GND", d=2.4, drill=1.3)
+# DC power jack (panel type with solder lugs, body 13 deep x 9 wide x 10 high) at the SOUTH edge, opening down like the USB connector of the ESP32.
+# Legs form an equilateral triangle, side 6 mm: the rear leg is the centre pin (+12 V), the middle and the side leg are the outer sleeve (GND).
+# The rear leg is assumed 2 mm from the rear wall, on the centre line.
+JKXC, JKD, JKW = GX + 34.5, 13.0, 9.0                   # centre line x, body depth and width
+JKY0 = H + 1.0 - JKD                                    # rear wall y (the front overhangs the edge by 1 mm)
+JBY, JMY = JKY0 + 2.0, JKY0 + 2.0 + 6.0 * 0.8660254
+pad("JK.+", JKXC, JBY, "V12", d=2.4, drill=1.3); pad("JK.M", JKXC - 3.0, JMY, "GND", d=2.4, drill=1.3); pad("JK.S", JKXC + 3.0, JMY, "GND", d=2.4, drill=1.3)
 # MP1584 step-down module 22 x 17 mm, four corner pads (check the pad positions on your module and adjust MP_INSET_X/Y)
 MP_X0, MP_Y0, MP_L, MP_W = GX + 3.0, 11.0, 22.0, 17.0
 MP_INSET_X, MP_INSET_Y = 1.8, 2.0
@@ -112,8 +114,8 @@ tr("GND", [(GX, GNDRAIL), (TB1, GNDRAIL)], RAIL); tr("GND", [(TA2, TYT), (TA2, G
 tr("GND", [(GX, GNDMP), (MPX2, GNDMP)], RAIL); tr("GND", [(MPX1, MPY2), (MPX1, GNDMP)], RAIL)
 tr("GND", [(MPX2, GNDMP), (VUP - 3.0, GNDMP), (VUP - 3.0, GNDLOW), (C1X, GNDLOW)], RAIL); tr("GND", [(PLX, 44.2), (PLX, GNDLOW)], RAIL)
 tr("V12", [(TA1, TYT), (TA1, V12RAIL), (TB2, V12RAIL), (TB2, TYT)], RAIL)
-tr("V12", [(TB2, V12RAIL), (GX + 33.5, V12RAIL), (GX + 33.5, JKYC), (JBX, JKYC)], RAIL)      # DC jack centre pin to the 12 V rail
-tr("GND", [(JMX, JKYC + 3.0), (JMX, JKYC - 3.0), (JMX, GNDRAIL), (TB1, GNDRAIL)], RAIL)       # DC jack sleeve (both legs) up to the GND rail
+tr("V12", [(TB2, V12RAIL), (JKXC, V12RAIL), (JKXC, JBY)], RAIL)      # DC jack centre pin to the 12 V rail
+tr("GND", [(JKXC - 3.0, JMY), (JKXC + 3.0, JMY), (JKXC + 3.0, GNDRAIL), (TB1, GNDRAIL)], RAIL)       # DC jack sleeve (both legs) up to the GND rail
 tr("V12", [(MPX1, V12RAIL), (MPX1, MPY1)], RAIL)
 tr("5VIN", [(MPX2, MPY1), (VUP, MPY1), (VUP, 50.0), (DKX + 7.62, 50.0), (DKX + 7.62, LANE)], RAIL)
 tr("5V", [(XL, Y(18)), (XL, LANE), (DKX, LANE)], RAIL)                                  # 5 V trunk: ESP32 5 V pin along the bottom to D1
@@ -121,7 +123,7 @@ tr("5V", [(C1X, 49.28), (C1X, LANE)], RAIL); tr("5V", [(PLX, 49.28), (PLX, LANE)
 # CAN lanes from ESP32 P17 (RX) and P16 (TX) under the GM65 and the 7941W to the CAN module (row y = 30.75 / 32.64, jog down behind the 7941W)
 tr("CANRX", [(XR, Y(10)), (XR + 1.0, 30.75), (GX - 2.4, 30.75), (GX - 2.4, CRY), (CNX, CRY)])
 tr("CANTX", [(XR, Y(11)), (GX - 4.2, Y(11)), (GX - 4.2, CRY + PITCH), (CNX, CRY + PITCH)])
-HOLES = [(3.5, 3.5), (3.5, H - 3.5), (W - 3.5, H - 3.5), (XR + 6.0, 49.0)]   # the fourth leg sits between the ESP32 and the GM65, the right strip is full of copper   # M3 mounting holes
+HOLES = [(3.5, 3.5), (3.5, H - 3.5), (W - 3.5, 20.0), (XR + 6.0, 49.0)]   # the fourth leg sits between the ESP32 and the GM65, the right strip is full of copper   # M3 mounting holes
 HOLE_D, HOLE_KEEPOUT = 3.2, 2.75
 
 # ---------------------------------------------------------------- checks (continuous geometry)
@@ -363,11 +365,10 @@ def render_pdf(path):
         text(fx(x0_) + 0.6, fy(TYT - 3.8) + 0.7, nm, 4.6, True, purple, "l", bg=True)
     for xx, nm, col in ((TA1, "+12V", (0.8, 0, 0)), (TA2, "GND", (0, 0, 0)), (TB1, "GND", (0, 0, 0)), (TB2, "+12V", (0.8, 0, 0)), (TC1, "CAN H", yel_), (TC2, "CAN L", yel_)):
         text(fx(xx), fy(TYT + 2.5) - 0.9, nm, 5.2, True, col, "c", bg=True)
-    outline(JKX0, JKYC - JKW / 2, JKD, JKW, purple, dash=None, lw=0.5)
-    text(fx(JKX0 + JKD / 2 - 1.0), fy(JKYC + JKW / 2 + 3.2) - 0.9, "DC zásuvka 13 × 9 mm", 5.2, True, purple, "c", bg=True)
-    text(fx(JKX0 + JKD / 2 - 1.0), fy(JKYC - JKW / 2 - 2.4) - 0.9, "otvor von →", 5.0, False, purple, "c", bg=True)
-    for key, nm, col in (("JK.+", "+12V", (0.8, 0, 0)), ("JK.M", "GND", (0, 0, 0)), ("JK.S", "GND", (0, 0, 0))):
-        p_ = pad_of(key); text(fx(p_["x"]) - 1.6 * S, fy(p_["y"]) - 0.9, nm, 5.0, True, col, "r", bg=True)
+    outline(JKXC - JKW / 2, JKY0, JKW, JKD, purple, dash=None, lw=0.5)
+    text(fx(JKXC), fy(JKY0) - 2.4, "DC zásuvka 9 × 13 mm, otvor dole", 5.0, True, purple, "c", bg=True)
+    for key, nm, col, side in (("JK.+", "+12V", (0.8, 0, 0), -1), ("JK.M", "GND", (0, 0, 0), -1), ("JK.S", "GND", (0, 0, 0), 1)):
+        p_ = pad_of(key); text(fx(p_["x"]) + side * 1.7 * S, fy(p_["y"]) - 0.9, nm, 5.0, True, col, "r" if side < 0 else "l", bg=True)
     outline(MP_X0, MP_Y0, MP_L, MP_W, (0.0, 0.4, 0.5), dash=None, lw=0.4)
     text(fx(MP_X0 + MP_L / 2), fy(MP_Y0 + MP_W / 2) - 1.2, "MP1584 22 × 17 mm", 6.4, True, (0.0, 0.4, 0.5), "c", bg=True)
     text(fx(MP_X0 + MP_L / 2), fy(MP_Y0 + MP_W / 2) - 5.0, "5,2 V nastaviť pred zapojením", 5.0, False, (0.0, 0.4, 0.5), "c", bg=True)
@@ -422,7 +423,7 @@ def render_pdf(path):
            "Jeden drôt 3V3: z padu 3V3 pri 7941W do padu 3.3V CAN modulu (fialová čiarkovaná čiara).",
            "Z hlavičky CANL/CANH modulu dva drôty do svorky CAN H a CAN L (žlté čiary). Pri 120 Ω rezistore na konci zbernice pozri poznámky.",
            "3 svorky 5,08 mm (2-pólové, diery 1,3 mm): VSTUP 12 V, ZBERNICA 12 V (pozor: poradie GND a +12 V je opačné) a ZBERNICA CAN.",
-           "DC zásuvka 13 × 9 × 10 mm (tri očká, rovnostranný trojuholník 6 mm) sa spájkuje do 3 padov na východnom okraji, otvorom von. Zadné očko = stredný kolík (+12 V), stredné a bočné očko = plášť (GND). Pred leptaním priložte zásuvku na 1:1 výtlačok a skontrolujte, že očká sedia na padoch. Svorka VSTUP 12 V je alternatíva.",
+           "DC zásuvka 13 × 9 × 10 mm (tri očká, rovnostranný trojuholník 6 mm) sa spájkuje do 3 padov pri južnej hrane (vpravo dole), otvorom dole ako USB. Zadné očko = stredný kolík (+12 V), stredné a bočné očko = plášť (GND). Pred leptaním priložte zásuvku na 1:1 výtlačok a skontrolujte, že očká sedia na padoch. Svorka VSTUP 12 V je alternatíva.",
            "MP1584 do 4 padov (IN+ IN− OUT+ OUT−), pred zapnutím multimetrom nastaviť výstup na 5,2 V. Polohu padov modulu overte na module.",
            "D1 1N5819 (prúžok K dolu), C1 470 µF/10 V (− vľavo hore, + dolu), LED kontrolka s rezistorom 1 kΩ v drôte (− hore, + dolu).",
            "Bez diódy dajte drôt medzi pady D1 (A a K).",
