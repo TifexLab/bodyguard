@@ -30,8 +30,8 @@ TX ide na TX a RX na RX (nie prekrížene). PN532 (UART/HSU, DIP prepínače do 
 |---|---|
 | 3.3V | 3V3 |
 | GND | GND |
-| CAN TX | GPIO17 |
-| CAN RX | GPIO16 |
+| CAN TX | GPIO22 |
+| CAN RX | GPIO23 |
 
 **Zbernica:** CAN H na CAN H, CAN L na CAN L, GND na GND (spoločná zem). Na **oboch koncoch** zbernice musí byť rezistor 120 Ω medzi CAN H a CAN L (väčšina modulov ho má už na doske alebo na jumperi, skontrolujte). Pri troch a viac uzloch ho majú mať len dva krajné.
 
