@@ -72,12 +72,13 @@ pad("BZ.A", XA, Y(10), "BZA"); pad("BZ.B", XA, Y(11), "BZB")
 pad("PL.+", XQ2, 8.0, "5V"); pad("PL.-", XQ1, 8.0, "GND")
 pad("J1.5V", XQ3, 30.0, "5VIN"); pad("J1.GND", XQ1, 30.0, "GND")
 pad("C1.+", XQ2, 37.0, "5V"); pad("C1.-", XQ1, 37.0, "GND")
-# 12 V supply (one adapter feeds everything): three rows of two pads, in each row the wires of the adapter, of the MP1584 input (the module sits off the
-# board on wires, its 5.2 V output goes to the J1 pads below) and of the bus cable to the classroom nodes. The 12 V rail never meets the 5 V copper.
-for k, y in enumerate((14.0, 19.0, 25.0)):
-    big = k != 1   # rows 0 (adapter) and 2 (bus cable): 2-pole screw terminal, pitch 5.08 mm = the distance of the two pads; bigger pads, 1.3 mm holes
-    pad(f"V12.{k}", XQ3, y, "V12", d=2.3 if big else 1.9, drill=1.3 if big else 1.0)
-    pad(f"G12.{k}", XQ1, y, "GND", d=2.3 if big else 1.9, drill=1.3 if big else 1.0)
+# 12 V supply (one adapter feeds everything). Two 2-pole screw terminals (pitch 5.08 mm) sit next to the camera cut-out at the north edge: adapter (top)
+# and bus cable to the classroom nodes (below it), +12 V in the left column, GND in the right one. Under them the wires of the MP1584 input (the module
+# sits off the board on wires; its 5.2 V output goes to the J1 pads). The 12 V copper never meets the 5 V copper.
+TXL = CUT[0] + CUT[2] + 6.5; TXR = TXL + 2 * PITCH; TYA, TYB, TYM = 6.0, 13.6, 19.0
+pad("TA.+", TXL, TYA, "V12", d=2.3, drill=1.3); pad("TA.-", TXR, TYA, "GND", d=2.3, drill=1.3)
+pad("TB.+", TXL, TYB, "V12", d=2.3, drill=1.3); pad("TB.-", TXR, TYB, "GND", d=2.3, drill=1.3)
+pad("MI.+", TXL, TYM, "V12"); pad("MI.-", TXR, TYM, "GND")
 pad("D1.A", XQ3, 44.0, "5VIN"); pad("D1.K", XQ2, 44.0, "5V")
 # Stand-off pads (M3): GM65 on four 5 mm stand-offs, 7941W on two tall stand-offs. Drilled 3.2 mm, no electrical function.
 MOUNT = [("GM.H1", GMX - GM_HOLE_X / 2, GM_SOUTH - GM_HOLE_NEAR), ("GM.H2", GMX + GM_HOLE_X / 2, GM_SOUTH - GM_HOLE_NEAR),
@@ -102,7 +103,8 @@ tr("5V", [(XL, Y(18)), (XB3, Y(18)), (XB3, Y(8))], RAIL)   # 5 V bus: 5 V pin of
 tr("5V", [(XL, Y(18)), (XL, LANE), (XQ2, LANE), (XQ2, 8.0)], RAIL)   # 5 V trunk: ESP32 5 V pin along the bottom to D1, C1 and the indicator LED
 tr("GND", [(XR, Y(6)), (XR + 2.7, Y(6)), (XR + 2.7, GNDY), (XQ1, GNDY), (XQ1, 8.0)], RAIL)   # GND trunk across the board to J1, C1 and the LED
 tr("GND", [(XQ1, 8.0), (XQ1, 37.0)], RAIL)
-tr("V12", [(XQ3, 14.0), (XQ3, 25.0)], RAIL)
+tr("V12", [(TXL, TYA), (TXL, TYM)], RAIL)
+tr("GND", [(TXR, TYA), (TXR, TYM), (XQ1, TYM)], RAIL)
 tr("5VIN", [(XQ3, 30.0), (XQ3, 44.0)], RAIL)
 HOLES = [(3.5, 3.5), (3.5, H - 3.5), (W - 3.5, 3.5), (XR + 6.0, 49.0)]   # the fourth leg sits between the ESP32 and the GM65, the right strip is full of copper   # M3 mounting holes
 HOLE_D, HOLE_KEEPOUT = 3.2, 2.75
@@ -322,14 +324,17 @@ def render_pdf(path):
     c.setStrokeColorRGB(*orange); c.setLineWidth(0.5 * mm); c.setDash(4, 2)
     c.rect(fx(RW_X0) * mm, fy(RW_Y0 + RW_W) * mm, RW_L * S * mm, RW_W * S * mm, stroke=1, fill=0)
     c.setDash()
-    # 2-pole screw terminals 5.08 mm (adapter in the top row, bus cable in the bottom row of the 12 V pads): body about 10.4 x 7.6 mm, pins in the middle
+    # 2-pole screw terminals 5.08 mm next to the camera cut-out (adapter above, bus cable below): body about 10.4 x 7.6 mm, pins in the middle
     purple = (0.55, 0.1, 0.75)
     c.setStrokeColorRGB(*purple); c.setLineWidth(0.5 * mm); c.setDash(2, 1.5)
-    for ty in (14.0, 25.0):
-        c.rect(fx(XQ1 - 2.6) * mm, fy(ty + 3.8) * mm, 10.4 * S * mm, 7.6 * S * mm, stroke=1, fill=0)
+    for ty in (TYA, TYB):
+        c.rect(fx(TXL - 2.66) * mm, fy(ty + 3.8) * mm, 10.4 * S * mm, 7.6 * S * mm, stroke=1, fill=0)
     c.setDash()
-    for ty, nm in ((14.0, "svorka adaptér"), (25.0, "svorka zbernica")):
-        text(fx(XQ2), fy(ty - 3.8) - 2.9, nm, 5.6, True, purple, "c", bg=True)
+    for ty, nm in ((TYA, "adaptér"), (TYB, "zbernica")):
+        text(fx(TXL - 2.66) + 0.6, fy(ty - 3.8) + 0.7, nm, 5.4, True, purple, "l", bg=True)
+        text(fx(TXL), fy(ty) - 0.9 + 0.3 * S, "+12 V", 5.2, True, (0.8, 0, 0), "c", bg=True); text(fx(TXR), fy(ty) - 0.9 + 0.3 * S, "GND", 5.2, True, (0, 0, 0), "c", bg=True)
+    text(fx(TXL), fy(TYM) - 0.9 + 0.3 * S, "+", 6, True, (0.8, 0, 0), "c", bg=True); text(fx(TXR), fy(TYM) - 0.9 + 0.3 * S, "−", 6, True, (0, 0, 0), "c", bg=True)
+    text(fx((TXL + TXR) / 2), fy(TYM + 2.4) - 2.2, "MP1584 IN", 5.6, True, (0, 0, 0), "c", bg=True)
     text(fx(GMX), fy(GM_NORTH + 5), "GM65", 10, True, green, "c", bg=True)
     text(fx(GMX), fy(GM_NORTH + 5) - 4.0, "objektív k sklu, kamera hore", 6.4, False, green, "c", bg=True)
     text(fx(GMX), fy(GM_NORTH + 5) - 7.4, "bzučiak GM65 odpájkovať", 6.0, False, green, "c", bg=True)
@@ -362,7 +367,7 @@ def render_pdf(path):
     pa, pb = pad_of("BZ.A"), pad_of("BZ.B")
     text(fx(pa["x"]) + 1.6 * S, fy(pa["y"]) - 0.9 + 0.3 * S, "bzučiak 2 drôty", 6.2, True, black, "l", bg=True)
     # power section labels (right strip, columns: GND | 5 V rail | external 5 V input)
-    for key, nm in [("PL.-", "LED − | +"), ("J1.GND", "MP1584 OUT − | +"), ("G12.0", "adaptér GND | 12 V"), ("G12.1", "MP1584 IN − | +"), ("G12.2", "zbernica GND | 12 V"), ("C1.-", "C1 − | +"), ("D1.K", "D1 K | A")]:
+    for key, nm in [("PL.-", "LED − | +"), ("J1.GND", "MP1584 OUT − | +"), ("C1.-", "C1 − | +"), ("D1.K", "D1 K | A")]:
         lab(key, nm, -1.6 * S, 0, size=6.2, align="r")
     # ESP pin names next to the used pins, outside the board rows
     for (side, i), net in NETOF.items():
@@ -375,30 +380,36 @@ def render_pdf(path):
            "Vpravo od 7941W (GND | 5 V | 5 V vstup): LED (kontrolka, rezistor 1 kΩ v drôte), J1 = výstup MP1584 (5,2 V),",
            "C1 470 µF/10 V (− vľavo, + vpravo), D1 1N5819 (K = prúžok vľavo, A vpravo). Vypínač do plusového drôtu zdierky.",
            "Bez diódy dajte drôt medzi pady D1 (A a K).",
-           "Tri rady padov 12 V (GND vľavo, +12 V vpravo): adaptér, vstup MP1584 (modul mimo dosky) a kábel zbernice.",
-           "Horný a dolný rad (adaptér, zbernica): skrutkovacia svorka 2-pólová, rozstup 5,08 mm, diery 1,3 mm. Stredný rad: drôty MP1584.",
+           "Pri severnej hrane vedľa kamery: 2 svorky 5,08 mm (hore adaptér, dolu kábel zbernice), +12 V vľavo, GND vpravo.",
+           "Pod svorkami sú pady vstupu MP1584 (+ vľavo, − vpravo).",
+           "Svorky: diery 1,3 mm (pady 2,3 mm). Pady MP1584 IN: bežné drôty. Cesty +12 V a GND medzi nimi sú už nakreslené.",
            "GM65: 4 stĺpiky 5 mm do zelených padov, kamera hore (sever), objektív k sklu, hlava prejde výrezom. Bzučiak GM65 odpájkujte.",
            "7941W: 2 stĺpiky asi 20 mm (plastové) do oranžových padov, cievka k zadnej stene. Polohu dier overte na výtlačku (odhad z fotky).",
            "LED pásiky: pady „pásiky von (sklo)“ a „pásiky dnu (vrátnica)“ medzi radmi ESP32 (5V, GND, DATA), do dátového drôtu rezistor 220 Ω.",
            "Pasívny bzučiak: 2 drôty do padov BZ.",
            "Modul CAN (SN65HVD230): TX modulu na pad CAN TX (GPIO17), RX modulu na pad CAN RX (GPIO16), 3V3 a GND k padom 7941W (3V3, GND)."]
     for i, l in enumerate(bom): text(PW / 2, oy - 14 - 4.9 * i, l, 7.9, align="c", bg=True)
-    # CAN module detail (SN65HVD230, Waveshare): lies in the box next to the board, 4 wires to the pads
-    def can_inset(x0, y0, k=4.0):
-        mw, mh = 28.0, 10.0
-        c.setStrokeColorRGB(0.1, 0.1, 0.1); c.setLineWidth(0.5 * mm); c.rect(x0 * mm, y0 * mm, mw * k / 2 * mm, mh * k / 2 * mm, stroke=1, fill=0)
-        text(x0 + mw * k / 4, y0 + mh * k / 2 + 3, "CAN modul SN65HVD230 (Waveshare), asi 28 × 10 mm, leží v krabici vedľa dosky", 7.4, True, align="c")
-        names = [("3V3", (0.55, 0.1, 0.75), "pad 3V3 (pri 7941W)"), ("GND", (0, 0, 0), "pad GND (pri 7941W)"), ("TX", (0, 0.35, 0.85), "pad CAN TX (GPIO17)"), ("RX", (0, 0.6, 0.2), "pad CAN RX (GPIO16)")]
+    # CAN module (SN65HVD230, Waveshare) drawn to scale 26.92 x 10.24 mm, same scale as the board; pins on the left, CANL/CANH header in the middle
+    def can_inset(x0, y0, k):
+        mw, mh = 26.92, 10.24
+        ink = (0.1, 0.1, 0.1)
+        c.setFillColorRGB(0.85, 0.92, 1); c.setStrokeColorRGB(*ink); c.setLineWidth(0.5 * mm); c.rect(x0 * mm, y0 * mm, mw * k * mm, mh * k * mm, stroke=1, fill=1)
+        c.setStrokeColorRGB(0.5, 0.5, 0.5); c.setLineWidth(0.3 * mm); c.line((x0 + 23.24 * k) * mm, y0 * mm, (x0 + 23.24 * k) * mm, (y0 + mh * k) * mm)
+        text(x0 + mw * k / 2, y0 + mh * k + 3.5, "CAN modul SN65HVD230 (Waveshare) 26,92 × 10,24 mm, v mierke dosky", 7.2, True, align="c")
+        names = [("3.3V", (0.55, 0.1, 0.75), "pad 3V3 (pri 7941W)"), ("GND", (0, 0, 0), "pad GND (pri 7941W)"), ("CAN RX", (0, 0.6, 0.2), "pad CAN RX (GPIO16)"), ("CAN TX", (0, 0.35, 0.85), "pad CAN TX (GPIO17)")]
         for i, (nm, col, tgt) in enumerate(names):
-            px_, py_ = x0 - 6, y0 + mh * k / 2 - 4 - i * 8.5
-            c.setStrokeColorRGB(*col); c.setLineWidth(0.8 * mm); c.line(px_ * mm, py_ * mm, x0 * mm, py_ * mm)
-            c.setFillColorRGB(*col); c.circle(x0 * mm, py_ * mm, 1.1 * mm, stroke=0, fill=1)
-            text(x0 + 3, py_ - 1, nm, 7, True, color=col); text(px_ - 1.5, py_ - 1, tgt, 6.6, color=col, align="r")
-        xt = x0 + mw * k / 2 - 19
-        c.setStrokeColorRGB(0.75, 0.6, 0); c.setLineWidth(0.5 * mm); c.rect(xt * mm, (y0 + 2) * mm, 17 * mm, (mh * k / 2 - 4) * mm, stroke=1, fill=0)
-        text(xt + 8.5, y0 + mh * k / 4 + 0.5, "CAN H | CAN L", 5.4, True, color=(0.75, 0.6, 0), align="c"); text(xt + 8.5, y0 + mh * k / 4 - 4, "skrutkovacia svorka", 5.4, color=(0.75, 0.6, 0), align="c")
-        text(x0 + mw * k / 4, y0 - 5, "poradie pinov podľa popisu na module", 5.8, align="c")
-    can_inset(100, 22)
+            px_, py_ = x0 + 1.3 * k, y0 + mh * k / 2 + (1.5 - i) * 2.54 * k
+            c.setFillColorRGB(*col); c.circle(px_ * mm, py_ * mm, 0.9 * k * mm, stroke=0, fill=1)
+            c.setStrokeColorRGB(*col); c.setLineWidth(0.7 * mm); c.line(px_ * mm, py_ * mm, (x0 - 8) * mm, py_ * mm)
+            text(px_ + 2.2 * k, py_ - 0.9, nm, 6.4, True, color=col); text(x0 - 9.5, py_ - 0.9, tgt, 6.4, color=col, align="r")
+        yel_ = (0.75, 0.6, 0)
+        for j, nm in enumerate(("CANL", "CANH")):
+            px_, py_ = x0 + 17.0 * k, y0 + mh * k / 2 + (0.5 - j) * 2.54 * k
+            c.setFillColorRGB(*yel_); c.circle(px_ * mm, py_ * mm, 0.9 * k * mm, stroke=0, fill=1)
+            text(px_ + 2.2 * k, py_ - 0.9, nm, 6.4, True, color=yel_)
+        text(x0 + 23.24 * k + 1.0, y0 + mh * k / 2 - 0.9, "výstupok", 5.2, color=(0.4, 0.4, 0.4))
+        text(x0 + mw * k / 2, y0 - 5, "Poradie pinov podľa obrázka výrobcu (zhora: 3.3V, GND, CAN RX, CAN TX). Drôty k padom si ťaháte vy.", 5.6, align="c")
+    can_inset(78, 36, S)
     c.showPage()
 
     # ---- page 3: notes
