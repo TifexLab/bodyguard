@@ -24,7 +24,7 @@ export function useNotifications(enabled = true) {
   const { user } = useAuth();
   const [state, setState] = useState<NotificationState>("loading");
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | false>(false); // error code of the last failed attempt, shown small so a problem can be traced
   const uid = enabled ? user?.uid : undefined;
 
   useEffect(() => {
@@ -59,8 +59,9 @@ export function useNotifications(enabled = true) {
       const token = await getToken(getMessaging(app), { vapidKey: VAPID, serviceWorkerRegistration: reg });
       await setDoc(doc(db, "users", uid, "devices", deviceId()), { token, enabled: true, locale, platform: "web", updatedAt: serverTimestamp() });
       setState("on");
-    } catch {
-      setFailed(true);
+    } catch (err) {
+      console.error("turning notifications on failed", err);
+      setFailed((err as { code?: string })?.code || (err as Error)?.name || "error");
     } finally {
       setBusy(false);
     }
@@ -72,8 +73,9 @@ export function useNotifications(enabled = true) {
     try {
       await deleteDoc(doc(db, "users", uid, "devices", deviceId()));
       setState("off");
-    } catch {
-      setFailed(true);
+    } catch (err) {
+      console.error("turning notifications off failed", err);
+      setFailed((err as { code?: string })?.code || (err as Error)?.name || "error");
     } finally {
       setBusy(false);
     }
@@ -100,7 +102,7 @@ export function NotificationPanel({ n }: { n: ReturnType<typeof useNotifications
           {t(state === "on" ? "turnOff" : "turnOn")}
         </button>
       )}
-      {failed && <p role="alert" className="err">{t("failed")}</p>}
+      {failed && <p role="alert" className="err">{t("failed")} <span className="small">({failed})</span></p>}
     </div>
   );
 }
