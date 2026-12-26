@@ -3,8 +3,8 @@
 // Board: ESP32 Dev Module, Serial Monitor 115200.
 #include "driver/twai.h"
 
-static const int CAN_TX_PIN = 22;  // -> transceiver "CTX / CAN TX"   (straight, not crossed)
-static const int CAN_RX_PIN = 23;  // <- transceiver "CRX / CAN RX"
+static const int CAN_TX_PIN = 16;  // -> transceiver "CTX / CAN TX"   (straight, not crossed)
+static const int CAN_RX_PIN = 17;  // <- transceiver "CRX / CAN RX"
 static const uint32_t NODE_TIMEOUT_MS = 15000;
 
 static uint32_t lastBeat[100];  // millis of the last heartbeat per node, 0 = never seen
