@@ -350,7 +350,7 @@ def render_pdf(path):
         c.line(fx(sx_) * mm, fy(sy_) * mm, fx(tx_) * mm, fy(ty_) * mm)
     c.setDash()
     text(fx(chx + 4), fy(ycm - 4.0) - 0.9, "2 drôty z hlavičky", 5.2, False, yel_, "l")
-    for x0_, nm in ((TA1 - 2.66, "VSTUP 12 V"), (TB1 - 2.66, "ZBERNICA 12 V"), (TC1 - 2.66, "ZBERNICA CAN")):
+    for x0_, nm in ((TA1 - 2.66, "VSTUP 12 V (DC zásuvka)"), (TB1 - 2.66, "ZBERNICA 12 V"), (TC1 - 2.66, "ZBERNICA CAN")):
         outline(x0_, TYT - 3.8, 10.4, 7.6, purple)
         text(fx(x0_) + 0.6, fy(TYT - 3.8) + 0.7, nm, 4.6, True, purple, "l", bg=True)
     for xx, nm, col in ((TA1, "+12V", (0.8, 0, 0)), (TA2, "GND", (0, 0, 0)), (TB1, "GND", (0, 0, 0)), (TB2, "+12V", (0.8, 0, 0)), (TC1, "CAN H", yel_), (TC2, "CAN L", yel_)):
@@ -408,7 +408,8 @@ def render_pdf(path):
            "Modulový priestor vpravo od 7941W: CAN modul SN65HVD230 zapájkovať piny do 4 padov (3.3V, GND, CAN RX, CAN TX).",
            "Jeden drôt 3V3: z padu 3V3 pri 7941W do padu 3.3V CAN modulu (fialová čiarkovaná čiara).",
            "Z hlavičky CANL/CANH modulu dva drôty do svorky CAN H a CAN L (žlté čiary). Pri 120 Ω rezistore na konci zbernice pozri poznámky.",
-           "3 svorky 5,08 mm (2-pólové, diery 1,3 mm): VSTUP 12 V (adaptér), KÁBEL ZBERNICE 12 V (pozor: poradie GND a +12 V je pri nich opačné) a CAN.",
+           "3 svorky 5,08 mm (2-pólové, diery 1,3 mm): VSTUP 12 V, ZBERNICA 12 V (pozor: poradie GND a +12 V je opačné) a ZBERNICA CAN.",
+           "DC zásuvka (panelová, s očkami) sa montuje na stenu krabice, dva drôty z očiek do svorky VSTUP 12 V: stredný kolík = +12 V, plášť = GND.",
            "MP1584 do 4 padov (IN+ IN− OUT+ OUT−), pred zapnutím multimetrom nastaviť výstup na 5,2 V. Polohu padov modulu overte na module.",
            "D1 1N5819 (prúžok K dolu), C1 470 µF/10 V (− vľavo hore, + dolu), LED kontrolka s rezistorom 1 kΩ v drôte (− hore, + dolu).",
            "Bez diódy dajte drôt medzi pady D1 (A a K).",
