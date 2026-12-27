@@ -11,6 +11,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 
 export default function RegisterPage() {
   const t = useTranslations("Auth");
+  const tl = useTranslations("Legal");
   const locale = useLocale();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +54,7 @@ export default function RegisterPage() {
         <label>{t("lastName")}<input name="lastName" autoComplete="family-name" required /></label>
         <label>{t("email")}<input name="email" type="email" autoComplete="email" required /></label>
         <label>{t("password")}<input name="password" type="password" autoComplete="new-password" minLength={8} required /></label>
-        <label className="check"><input name="consent" type="checkbox" /><span>{t("consent")}</span></label>
+        <label className="check"><input name="consent" type="checkbox" /><span>{tl.rich("consent", { priv: (c) => <Link href="/privacy" target="_blank">{c}</Link>, terms: (c) => <Link href="/terms" target="_blank">{c}</Link> })}</span></label>
         {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}
         <button className="btn" disabled={busy}>{t("register")}</button>
       </form>

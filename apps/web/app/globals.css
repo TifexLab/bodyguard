@@ -318,3 +318,13 @@ main:has(.row .name) .row:hover { transform: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .btn:not(:disabled):active, .row:active, .row:hover { transform: none; }
 }
+
+/* Legal pages and footer */
+main.legal { max-width: 760px; margin: 0 auto; padding: 16px 16px 32px; display: grid; gap: 8px; }
+main.legal h1 { margin: 8px 0 0; }
+main.legal h2 { font-size: 1.1rem; margin: 18px 0 2px; }
+main.legal p { margin: 4px 0; line-height: 1.55; }
+.legal-footer { padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); text-align: center; font-size: 13px; color: var(--fg-dim); }
+.legal-footer nav { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
+.legal-footer p { margin: 6px 0 0; }
+@media print { .legal-footer { display: none; } }

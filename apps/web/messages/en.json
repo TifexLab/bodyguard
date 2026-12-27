@@ -712,5 +712,114 @@
     "sendNow": "Send now (last 7 days)",
     "sentNow": "Sent to {n} recipient(s).",
     "sendNowError": "Sending failed. Save the recipients and check that there were requests in the period."
+  },
+  "Legal": {
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "updated": "Last updated: {date}",
+    "back": "Back",
+    "operator": "Service operator: {name}, company ID {ico}, {address}, {email}",
+    "consent": "I agree to the <priv>privacy policy</priv> and the <terms>terms of use</terms>. I will enter a child's data only as the child's legal guardian.",
+    "privacySections": [
+      {
+        "h": "Who is who",
+        "p": [
+          "We regard the school that uses KidGate as the controller of the personal data. It decides which children and parents are in the service and why.",
+          "The operator of KidGate (named in the footer) processes the data for the school as a processor, under the contract with the school and on its instructions."
+        ]
+      },
+      {
+        "h": "What data we process",
+        "p": [
+          "Account: first name, last name, e-mail and chosen language. The password is stored only in hashed form by Firebase Authentication; we cannot see it.",
+          "Child: name, class and, where used, the chip number. It is entered by the legal guardian.",
+          "Pickup: who asked for a child and when, the scan of a QR code or chip, who sent the child to the cloakroom and who handed it over at the gate, with times.",
+          "Devices: a device identifier for notifications, if you turn them on, and the name of a QR reader.",
+          "We do not collect photos or location."
+        ]
+      },
+      {
+        "h": "Why and on what basis",
+        "p": [
+          "We process the data to hand a child over safely to an authorised person, to keep the pickup record and to run the account. The basis is the contract with the school and the legitimate interest in the safety of children; for parents also their consent at registration.",
+          "We do not sell the data and do not use it for advertising or profiling."
+        ]
+      },
+      {
+        "h": "Who sees the data",
+        "p": [
+          "A parent sees only their own child and the family members whose link a teacher has approved.",
+          "School leadership and teachers see the children and requests of their own school, teachers only in their own classes. The gate sees the list of current requests.",
+          "A parent of one school does not see children of another school."
+        ]
+      },
+      {
+        "h": "Other processors and location",
+        "p": [
+          "The data is stored in Google Firebase (database in the EU, functions in the europe-west1 region). The web runs on Vercel and e-mails are sent by Resend.",
+          "Providers may process data outside the EU to the extent needed to run the service; in that case we rely on standard contractual clauses or another lawful mechanism."
+        ]
+      },
+      {
+        "h": "How long we keep the data",
+        "p": [
+          "We keep pickup records for the period agreed with the school and then delete them. We delete the account and a child's data on request."
+        ]
+      },
+      {
+        "h": "Your rights",
+        "p": [
+          "You have the right of access, rectification, erasure, restriction, portability and objection. You can delete the account and a child directly in the app (Profile). The name, chip number and all links are removed.",
+          "To contact us or the school, use the contact in the footer. You may also lodge a complaint with the Office for Personal Data Protection of the Slovak Republic."
+        ]
+      },
+      {
+        "h": "Cookies and browser storage",
+        "p": [
+          "We use no advertising or analytics cookies. The browser stores only what is necessary: the sign-in, the chosen language and the notification setting."
+        ]
+      }
+    ],
+    "termsSections": [
+      {
+        "h": "The service",
+        "p": [
+          "KidGate is an app for the safe pickup of children from school, after-school club and kindergarten. The school orders and manages the service; parents use it to request a pickup."
+        ]
+      },
+      {
+        "h": "Account",
+        "p": [
+          "An account is created by a person over 18. The details given at registration must be true. You are responsible for your password and for activity under your account; do not share or lend it.",
+          "A parent joins a school only after the school approves. Only a legal guardian may add a child and family members."
+        ]
+      },
+      {
+        "h": "Picking up a child",
+        "p": [
+          "A QR code is valid for a short time and for one request only. The child is handed to the person the school checks at the gate. The decision to hand a child over always stays with school staff.",
+          "The service is an aid for safety and records. It does not replace supervision or school rules."
+        ]
+      },
+      {
+        "h": "Rules of use",
+        "p": [
+          "You must not misuse the service, bypass its security or ask for a child who is not yours. The school may block an account that breaks these rules."
+        ]
+      },
+      {
+        "h": "Availability and liability",
+        "p": [
+          "We run the service with reasonable care but cannot guarantee uninterrupted operation. During an outage the school follows its own pickup rules.",
+          "The operator's liability is limited to the extent the law allows and is set out in more detail in the contract with the school."
+        ]
+      },
+      {
+        "h": "Changes and contact",
+        "p": [
+          "We may change these terms; we will tell you about a material change in the app. The contact is in the footer."
+        ]
+      }
+    ]
   }
 }

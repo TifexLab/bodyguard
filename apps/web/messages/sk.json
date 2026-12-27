@@ -712,5 +712,114 @@
     "sendNow": "Poslať teraz (posledných 7 dní)",
     "sentNow": "Poslané {n} príjemcom.",
     "sendNowError": "Odoslanie sa nepodarilo. Uložte príjemcov a skontrolujte, že v období boli nejaké žiadosti."
+  },
+  "Legal": {
+    "privacy": "Ochrana osobných údajov",
+    "terms": "Podmienky používania",
+    "updated": "Naposledy upravené: {date}",
+    "back": "Späť",
+    "operator": "Prevádzkovateľ služby: {name}, IČO {ico}, {address}, {email}",
+    "consent": "Súhlasím so <priv>zásadami ochrany osobných údajov</priv> a <terms>podmienkami používania</terms>. Údaje o dieťati zadám len ako jeho zákonný zástupca.",
+    "privacySections": [
+      {
+        "h": "Kto je kto",
+        "p": [
+          "Školu, ktorá KidGate používa, považujeme za prevádzkovateľa osobných údajov. Rozhoduje o tom, ktoré deti a rodičia sa v službe nachádzajú a prečo.",
+          "Prevádzkovateľ služby KidGate (uvedený v pätičke) údaje pre školu spracúva ako sprostredkovateľ na základe zmluvy so školou a podľa jej pokynov."
+        ]
+      },
+      {
+        "h": "Aké údaje spracúvame",
+        "p": [
+          "Konto: meno, priezvisko, e-mail a zvolený jazyk. Heslo uchováva služba Firebase Authentication len v zahashovanej podobe, my ho nevidíme.",
+          "Dieťa: meno, trieda a prípadne číslo čipu. Zadáva ho zákonný zástupca.",
+          "Vyzdvihovanie: kto a kedy dieťa vyžiadal, sken QR kódu alebo čipu, kto dieťa poslal do šatne a kto ho odovzdal na vrátnici, vrátane času.",
+          "Zariadenia: identifikátor zariadenia pre upozornenia, ak ich zapnete, a názov čítačky QR kódov.",
+          "Fotografie ani polohu nezbierame."
+        ]
+      },
+      {
+        "h": "Prečo a na akom základe",
+        "p": [
+          "Údaje spracúvame na bezpečné odovzdanie dieťaťa oprávnenej osobe, na vedenie evidencie vyzdvihovania a na prevádzku konta. Základom je zmluva so školou a oprávnený záujem na bezpečnosti detí; pri rodičoch aj ich súhlas pri registrácii.",
+          "Údaje nepredávame a nepoužívame na reklamu ani profilovanie."
+        ]
+      },
+      {
+        "h": "Kto údaje vidí",
+        "p": [
+          "Rodič vidí len svoje dieťa a rodinných príslušníkov, ktorých prepojenie schválil učiteľ.",
+          "Vedenie školy a učitelia vidia deti a žiadosti vo svojej škole, učitelia len vo svojich triedach. Vrátnica vidí zoznam aktuálnych žiadostí.",
+          "Rodič z jednej školy nevidí deti z inej školy."
+        ]
+      },
+      {
+        "h": "Ďalší spracovatelia a umiestnenie",
+        "p": [
+          "Údaje sú uložené v službe Google Firebase (databáza v EÚ, funkcie v regióne europe-west1). Web beží na Vercel, e-maily posiela Resend.",
+          "Poskytovatelia môžu v rozsahu nutnom na prevádzku spracúvať údaje aj mimo EÚ; v takom prípade sa spoliehame na štandardné zmluvné doložky alebo iný zákonný mechanizmus."
+        ]
+      },
+      {
+        "h": "Ako dlho údaje uchovávame",
+        "p": [
+          "Záznamy o vyzdvihovaní uchovávame po dobu dohodnutú so školou a potom ich vymažeme. Konto a údaje o dieťati zmažeme na požiadanie."
+        ]
+      },
+      {
+        "h": "Vaše práva",
+        "p": [
+          "Máte právo na prístup k údajom, opravu, vymazanie, obmedzenie spracúvania, prenosnosť a právo namietať. Konto aj dieťa môžete zmazať priamo v aplikácii (Profil). Zmaže sa meno, číslo čipu aj všetky prepojenia.",
+          "Ak sa chcete obrátiť na nás alebo na školu, použite kontakt v pätičke. Máte tiež právo podať sťažnosť Úradu na ochranu osobných údajov SR."
+        ]
+      },
+      {
+        "h": "Cookies a úložisko prehliadača",
+        "p": [
+          "Nepoužívame reklamné ani analytické cookies. Prehliadač ukladá len to, čo je nutné: prihlásenie, zvolený jazyk a nastavenie upozornení."
+        ]
+      }
+    ],
+    "termsSections": [
+      {
+        "h": "O službe",
+        "p": [
+          "KidGate je aplikácia na bezpečné vyzdvihovanie detí zo školy, družiny a materskej školy. Škola si službu objednáva a spravuje, rodičia ju používajú na žiadosť o vyzdvihnutie."
+        ]
+      },
+      {
+        "h": "Konto",
+        "p": [
+          "Konto vytvára osoba staršia ako 18 rokov. Údaje pri registrácii musia byť pravdivé. Za heslo a za činnosť pod svojím kontom zodpovedáte vy; heslo nikomu nezdieľajte ani nepožičiavajte.",
+          "Rodič je zaradený do školy až po schválení školou. Dieťa a rodinných príslušníkov môže pridať len zákonný zástupca."
+        ]
+      },
+      {
+        "h": "Vyzdvihovanie dieťaťa",
+        "p": [
+          "QR kód platí krátko a len na jednu žiadosť. Dieťa sa odovzdá osobe, ktorú škola na vrátnici overí. Rozhodnutie o odovzdaní dieťaťa vždy zostáva na pracovníkoch školy.",
+          "Služba je pomôcka na bezpečnosť a evidenciu. Nenahrádza dohľad ani pravidlá školy."
+        ]
+      },
+      {
+        "h": "Pravidlá používania",
+        "p": [
+          "Službu nesmiete zneužívať, obchádzať jej zabezpečenie, ani žiadať dieťa, ktoré vám nepatrí. Škola môže konto zablokovať, ak tieto pravidlá porušíte."
+        ]
+      },
+      {
+        "h": "Dostupnosť a zodpovednosť",
+        "p": [
+          "Službu prevádzkujeme s primeranou starostlivosťou, ale nemôžeme zaručiť nepretržitú prevádzku. Pri výpadku postupuje škola podľa vlastných pravidiel vyzdvihovania.",
+          "Zodpovednosť prevádzkovateľa je obmedzená v rozsahu, ktorý dovoľuje zákon, a podrobnejšie ju upravuje zmluva so školou."
+        ]
+      },
+      {
+        "h": "Zmeny a kontakt",
+        "p": [
+          "Tieto podmienky môžeme zmeniť; o podstatnej zmene vás upozorníme v aplikácii. Kontakt je uvedený v pätičke."
+        ]
+      }
+    ]
   }
 }

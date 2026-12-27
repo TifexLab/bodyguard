@@ -6,6 +6,7 @@ import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { AuthProvider } from "@/components/AuthProvider";
 import { AppHeader } from "@/components/AppHeader";
+import { LegalFooter } from "@/components/LegalFooter";
 import "../globals.css";
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#050606" };
@@ -37,6 +38,7 @@ export default async function LocaleLayout({
       <body>
         <NextIntlClientProvider>
           <AuthProvider><AppHeader />{children}</AuthProvider>
+          <LegalFooter />
         </NextIntlClientProvider>
       </body>
     </html>
