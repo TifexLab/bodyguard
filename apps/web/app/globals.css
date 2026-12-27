@@ -7,11 +7,11 @@
   --surface-2: rgba(255, 255, 255, 0.08);
   --line: rgba(255, 255, 255, 0.1);
   --fg: #eef2f1;
-  --fg-dim: #9aa5a3;
+  --fg-dim: #b4bebc;
   --accent: #3ddc97;
   --accent-ink: #04140c;
   --accent-2: #4cc9f0;
-  --bad: #f06a6a;
+  --bad: #ff9a9a;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
