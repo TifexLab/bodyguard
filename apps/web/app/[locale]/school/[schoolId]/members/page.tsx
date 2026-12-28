@@ -11,6 +11,7 @@ import { useIsAdmin } from "@/components/useIsAdmin";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
 import { Skeleton } from "@/components/Skeleton";
+import { HoldButton } from "@/components/HoldButton";
 
 const fold = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 type Family = { id: string; guardianIds: string[]; memberIds: string[] };
@@ -170,7 +171,7 @@ export default function MembersPage() {
                 <div className="confirm" role="alertdialog" aria-live="assertive">
                   <p>{confirm.kind === "school" ? t("confirmRemove", { name: name(chosen) }) : t("confirmRemoveFamily", { name: name(chosen), family: nameOf(families.find((f) => f.id === confirm.familyId)?.guardianIds[0] ?? "") })}</p>
                   <div className="actions">
-                    <button className="btn danger" aria-busy={busy} disabled={busy} onClick={() => void runConfirmed()}>{t("confirmYes")}</button>
+                    <HoldButton busy={busy} onConfirm={() => void runConfirmed()}>{t("confirmYes")}</HoldButton>
                     <button className="btn ghost" aria-busy={busy} disabled={busy} onClick={() => setConfirm(null)}>{t("confirmNo")}</button>
                   </div>
                 </div>

@@ -6,6 +6,7 @@ import { EmailAuthProvider, reauthenticateWithCredential, signOut, type User } f
 import { auth } from "@/firebase/client";
 import { deleteAccount } from "@/firebase/api";
 import { useRouter } from "@/i18n/navigation";
+import { HoldButton } from "@/components/HoldButton";
 
 /** Permanently delete the own account and all data (re-enter password, tick the confirmation). */
 export function DeleteAccount({ user }: { user: User }) {
@@ -42,7 +43,7 @@ export function DeleteAccount({ user }: { user: User }) {
         <label>{t("password")}<input name="password" type="password" autoComplete="current-password" required /></label>
         <label className="check"><input name="sure" type="checkbox" /> {t("sure")}</label>
         {msg && <p role="alert" className="err">{t(`errors.${msg}`)}</p>}
-        <button className="btn danger" aria-busy={busy} disabled={busy}>{t("delete")}</button>
+        <HoldButton submit busy={busy}>{t("delete")}</HoldButton>
       </form>
     </details>
   );

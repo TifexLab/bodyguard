@@ -435,7 +435,8 @@
   },
   "Common": {
     "back": "Back",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "hold": "Hold to confirm"
   },
   "Password": {
     "title": "Change password",

@@ -435,7 +435,8 @@
   },
   "Common": {
     "back": "Späť",
-    "loading": "Načítavam…"
+    "loading": "Načítavam…",
+    "hold": "Podržte na potvrdenie"
   },
   "Password": {
     "title": "Zmeniť heslo",

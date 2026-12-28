@@ -6,6 +6,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/firebase/client";
 import { deleteChild } from "@/firebase/api";
 import type { MyChild } from "./useMyChildren";
+import { HoldButton } from "@/components/HoldButton";
 
 const norm = (v: string) => v.trim().replace(/\s+/g, " ").toLowerCase();
 
@@ -57,7 +58,7 @@ export function DeleteChild({ schoolId, uid, child }: { schoolId: string; uid: s
           <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} />
         </label>
         {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}
-        <button className="btn danger" aria-busy={busy} disabled={busy || norm(typed) !== norm(fullName)}>{t("confirm")}</button>
+        <HoldButton submit busy={busy} disabled={norm(typed) !== norm(fullName)}>{t("confirm")}</HoldButton>
       </form>
     </details>
   );
