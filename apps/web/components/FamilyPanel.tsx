@@ -59,7 +59,7 @@ export function FamilyPanel({ schoolId, familyId, uid }: { schoolId: string; fam
         {people.map((p) => (
           <div className="row" key={p.uid}>
             <span><strong>{p.name}</strong><br /><span className="muted">{tr(p.relation)} · {p.kind === "guardian" ? t("guardian") : t("member")}</span></span>
-            {p.kind === "member" && <button className="btn ghost" disabled={busy} onClick={() => run(() => removeFamilyMember({ schoolId, familyId, uid: p.uid }))}>{t("remove")}</button>}
+            {p.kind === "member" && <button className="btn ghost" aria-busy={busy} disabled={busy} onClick={() => run(() => removeFamilyMember({ schoolId, familyId, uid: p.uid }))}>{t("remove")}</button>}
           </div>
         ))}
       </div>
@@ -73,7 +73,7 @@ export function FamilyPanel({ schoolId, familyId, uid }: { schoolId: string; fam
               {!twoGuardians && <option value="guardian">{t("kindGuardian")}</option>}
             </select>
           </label>
-          <button className="btn" disabled={busy} onClick={() => run(async () => { const r = await createFamilyCode({ schoolId, familyId, kind: effectiveKind }); setFresh(r.code); })}>{t("createCode")}</button>
+          <button className="btn" aria-busy={busy} disabled={busy} onClick={() => run(async () => { const r = await createFamilyCode({ schoolId, familyId, kind: effectiveKind }); setFresh(r.code); })}>{t("createCode")}</button>
           {fresh && (
             <div className="card" style={{ justifyItems: "center", textAlign: "center" }}>
               <span className="code">{fresh}</span>
@@ -84,7 +84,7 @@ export function FamilyPanel({ schoolId, familyId, uid }: { schoolId: string; fam
           {live.map((c) => (
             <div className="row" key={c.code}>
               <span><span className="code" style={{ fontSize: "1.1rem" }}>{c.code}</span><br /><span className="muted">{c.kind === "guardian" ? t("guardian") : t("member")} · {t("validUntil", { date: fmt(c.expiresMs) })}</span></span>
-              <button className="btn ghost" disabled={busy} onClick={() => run(() => revokeFamilyCode({ code: c.code }))}>{t("revoke")}</button>
+              <button className="btn ghost" aria-busy={busy} disabled={busy} onClick={() => run(() => revokeFamilyCode({ code: c.code }))}>{t("revoke")}</button>
             </div>
           ))}
         </div>

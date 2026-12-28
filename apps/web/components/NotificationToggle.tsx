@@ -98,7 +98,7 @@ export function NotificationPanel({ n }: { n: ReturnType<typeof useNotifications
       <strong>{t("title")}</strong>
       <p className="muted">{t(text)}</p>
       {(state === "on" || state === "off") && (
-        <button className={state === "on" ? "btn ghost" : "btn"} disabled={busy} onClick={state === "on" ? turnOff : turnOn} aria-pressed={state === "on"}>
+        <button className={state === "on" ? "btn ghost" : "btn"} aria-busy={busy} disabled={busy} onClick={state === "on" ? turnOff : turnOn} aria-pressed={state === "on"}>
           {t(state === "on" ? "turnOff" : "turnOn")}
         </button>
       )}

@@ -10,6 +10,7 @@ import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
 import { useSwipeBack } from "@/components/useSwipeBack";
 import dynamic from "next/dynamic";
+import { Skeleton } from "@/components/Skeleton";
 
 // The camera scanner (with its QR decoder) is downloaded only when the camera is opened.
 const QrCameraScanner = dynamic(() => import("@/components/QrCameraScanner").then((m) => m.QrCameraScanner), { ssr: false });
@@ -77,7 +78,7 @@ export default function GatePage() {
 
   useSwipeBack(`/school/${schoolId}`, allowed); // swipe right = back
   if (denied || (me && !allowed)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
-  if (!me || !reqs) return null;
+  if (!me || !reqs) return <Skeleton />;
   const stale = (r: Req) => r.advance && !r.arrived && r.advExpMs > 0 && r.advExpMs < now; // the parent did not arrive in time
   const live = reqs.filter((r) => !stale(r));
   const colors = mode !== "off"; // colour coding only where the school allows advance pickup

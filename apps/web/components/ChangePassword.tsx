@@ -44,7 +44,7 @@ export function ChangePassword({ user }: { user: User }) {
         <label>{t("again")}<input name="again" type="password" autoComplete="new-password" minLength={8} required /></label>
         {msg && <p role="alert" className="err">{t(`errors.${msg}`)}</p>}
         {ok && <p role="status" className="ok">{t("done")}</p>}
-        <button className="btn" disabled={busy}>{t("save")}</button>
+        <button className="btn" aria-busy={busy} disabled={busy}>{t("save")}</button>
       </form>
     </details>
   );

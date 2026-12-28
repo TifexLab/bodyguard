@@ -50,7 +50,7 @@ export default function LoginPage() {
         <label>{t("password")}<input name="password" type="password" autoComplete="current-password" required /></label>
         {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}
         {info && <p role="status" className="ok">{t(info)}</p>}
-        <button className="btn" disabled={busy}>{t("login")}</button>
+        <button className="btn" aria-busy={busy} disabled={busy}>{t("login")}</button>
         <button type="button" className="btn ghost" onClick={(e) => onReset(e.currentTarget.form)}>{t("forgot")}</button>
       </form>
       <p className="muted">{t("noAccount")} <Link href="/register">{t("register")}</Link></p>

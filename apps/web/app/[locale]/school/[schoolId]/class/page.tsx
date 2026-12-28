@@ -11,6 +11,7 @@ import { DutyBar } from "@/components/DutyBar";
 import { OVERDUE_MS, useAlertSound } from "@/components/useAlertSound";
 import { Link } from "@/i18n/navigation";
 import { useSwipeBack } from "@/components/useSwipeBack";
+import { Skeleton } from "@/components/Skeleton";
 
 type Req = { id: string; childName: string; className: string; relation: string; requesterName: string; status: string; scannedMs: number; advance: boolean; arrived: boolean; advExpMs: number; sentMs: number; handedMs: number };
 type Kid = { id: string; name: string; className: string; presentAtMs: number };
@@ -104,7 +105,7 @@ export default function ClassPage() {
   }, [sound.armed, me, leadership, schoolId]);
 
   if (denied || (me && !leadership && me.role !== "teacher" && me.role !== "classroom")) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
-  if (!me || !reqs) return null;
+  if (!me || !reqs) return <Skeleton />;
   const waiting = reqs.filter((r) => r.status === "scanned" && !stale(r));
   // Everything that left the class today stays listed (also after the gate handed the child over).
   const left = today.filter((r) => r.status === "sent_to_locker" || r.status === "handed_over").sort((a, b) => (a.sentMs || a.scannedMs) - (b.sentMs || b.scannedMs));

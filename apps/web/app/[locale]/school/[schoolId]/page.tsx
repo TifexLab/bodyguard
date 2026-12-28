@@ -10,6 +10,7 @@ import { useIsAdmin } from "@/components/useIsAdmin";
 import { SchoolMenu } from "@/components/SchoolMenu";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
+import { Skeleton } from "@/components/Skeleton";
 
 const STAFF_ADMIN = ["director", "deputy", "assistant"];
 
@@ -33,7 +34,7 @@ export default function SchoolPage() {
   }, [user, ready, schoolId]);
 
   if (denied) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
-  if (!school || role === undefined) return null;
+  if (!school || role === undefined) return <Skeleton />;
   // The school view is for staff only; a parent (or a non-member) has just the pickup home page.
   if (!admin && (role === null || role === "parent")) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
 

@@ -79,7 +79,7 @@ export default function AdminSchoolsPage() {
         <label>{t("name")}<input name="name" minLength={2} maxLength={120} required /></label>
         <label>{t("directorEmail")}<input name="directorEmail" type="email" required /></label>
         {msg && <p role={msg.kind === "err" ? "alert" : "status"} className={msg.kind === "err" ? "err" : "ok"}>{msg.text}</p>}
-        <button className="btn" disabled={busy}>{t("createButton")}</button>
+        <button className="btn" aria-busy={busy} disabled={busy}>{t("createButton")}</button>
       </form>
       <h2>{t("list")}</h2>
       {schools.length === 0 && <p className="muted">{t("empty")}</p>}

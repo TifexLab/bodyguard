@@ -42,7 +42,7 @@ export function DeleteAccount({ user }: { user: User }) {
         <label>{t("password")}<input name="password" type="password" autoComplete="current-password" required /></label>
         <label className="check"><input name="sure" type="checkbox" /> {t("sure")}</label>
         {msg && <p role="alert" className="err">{t(`errors.${msg}`)}</p>}
-        <button className="btn danger" disabled={busy}>{t("delete")}</button>
+        <button className="btn danger" aria-busy={busy} disabled={busy}>{t("delete")}</button>
       </form>
     </details>
   );

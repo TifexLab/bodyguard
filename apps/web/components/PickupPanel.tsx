@@ -209,12 +209,12 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
               );
             })}
           </div>
-          <button className="btn" disabled={busy || !relation || chosen.length === 0 || tooEarly} onClick={() => request(chosen)}>
+          <button className="btn" aria-busy={busy} disabled={busy || !relation || chosen.length === 0 || tooEarly} onClick={() => request(chosen)}>
             {chosen.length === 0 ? t("pickChildren") : t("pickUpChosen", { count: chosen.length })}
           </button>
           {mode !== "off" && (
             <div className="prep">
-              <button className="btn ghost" disabled={busy || !relation || chosen.length === 0 || tooEarly} onClick={() => announce(chosen)}>{t("prepare")}</button>
+              <button className="btn ghost" aria-busy={busy} disabled={busy || !relation || chosen.length === 0 || tooEarly} onClick={() => announce(chosen)}>{t("prepare")}</button>
               <details className="tip"><summary aria-label={t("info")}>i</summary><p className="muted">{t(mode === "qr" ? "prepareHintQr" : "prepareHintGate")}</p></details>
             </div>
           )}
@@ -241,7 +241,7 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
                 <span className="muted">{t("advHint", { left: fmt(Math.max(...rs.filter(advWaiting).map((r) => r.advExpMs)) - now) })}</span>
                 {!showQr && (
                   <div className="actions">
-                    <button className="btn" disabled={busy} onClick={() => atGate(b)}>{t("atGate")}</button>
+                    <button className="btn" aria-busy={busy} disabled={busy} onClick={() => atGate(b)}>{t("atGate")}</button>
                     <button className="btn ghost" onClick={() => cancelPickup({ schoolId, batchId: b }).catch(() => setError("generic"))}>{t("cancel")}</button>
                   </div>
                 )}
@@ -252,12 +252,12 @@ export function PickupPanel({ schoolId, schoolName, hideEmpty = false }: { schoo
                 <span className="nm">{r.childName}<span className="muted"> · {time(r.requestedMs)}{r.by !== user?.uid ? ` · ${tr(r.relation)}` : ""}</span></span>
                 <span className={r.status === "handed_over" ? "ok" : "muted"}>{r.status === "handed_over" && r.received ? t("st.received") : status(r)}</span>
                 {r.status === "handed_over" && !r.received && r.by === user?.uid && (
-                  <button className="btn" disabled={busy} onClick={() => received([r.id])}>{t("confirmReceived")}</button>
+                  <button className="btn" aria-busy={busy} disabled={busy} onClick={() => received([r.id])}>{t("confirmReceived")}</button>
                 )}
               </div>
             ))}
             {rs.filter((r) => r.status === "handed_over" && !r.received && r.by === user?.uid).length > 1 && (
-              <button className="btn" disabled={busy} onClick={() => received(rs.filter((r) => r.status === "handed_over" && !r.received && r.by === user?.uid).map((r) => r.id))}>{t("confirmReceivedAll")}</button>
+              <button className="btn" aria-busy={busy} disabled={busy} onClick={() => received(rs.filter((r) => r.status === "handed_over" && !r.received && r.by === user?.uid).map((r) => r.id))}>{t("confirmReceivedAll")}</button>
             )}
           </div>
         );

@@ -9,6 +9,7 @@ import { assignChip, removeChip } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
+import { Skeleton } from "@/components/Skeleton";
 
 type Child = { id: string; name: string; className: string; chip: string | null };
 const LEADERSHIP = ["director", "deputy", "assistant"];
@@ -70,7 +71,7 @@ export default function ChipsPage() {
   }
 
   if (denied || (me && !allowed)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
-  if (!me || !children) return null;
+  if (!me || !children) return <Skeleton />;
   // "Contains" search over the child's name and class, without regard to case or diacritics.
   const q = fold(filter.trim());
   const shown = q ? children.filter((c) => fold(`${c.name} ${c.className}`).includes(q)) : children;
@@ -95,8 +96,8 @@ export default function ChipsPage() {
             <form className="acc-body" onSubmit={(e) => onAssign(e, c.id)}>
               <input name="chip" inputMode="numeric" autoComplete="off" placeholder={t("tapPlaceholder")} aria-label={t("tapPlaceholder")} required />
               <div className="actions">
-                <button className="btn" disabled={busy}>{c.chip ? t("change") : t("assign")}</button>
-                {c.chip && <button type="button" className="btn ghost danger" disabled={busy} onClick={() => onRemove(c)}>{t("remove")}</button>}
+                <button className="btn" aria-busy={busy} disabled={busy}>{c.chip ? t("change") : t("assign")}</button>
+                {c.chip && <button type="button" className="btn ghost danger" aria-busy={busy} disabled={busy} onClick={() => onRemove(c)}>{t("remove")}</button>}
               </div>
             </form>
           </details>

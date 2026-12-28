@@ -56,7 +56,7 @@ export default function RegisterPage() {
         <label>{t("password")}<input name="password" type="password" autoComplete="new-password" minLength={8} required /></label>
         <label className="check"><input name="consent" type="checkbox" /><span>{tl.rich("consent", { priv: (c) => <Link href="/privacy" target="_blank">{c}</Link>, terms: (c) => <Link href="/terms" target="_blank">{c}</Link> })}</span></label>
         {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}
-        <button className="btn" disabled={busy}>{t("register")}</button>
+        <button className="btn" aria-busy={busy} disabled={busy}>{t("register")}</button>
       </form>
       <p className="muted">{t("haveAccount")} <Link href="/login">{t("login")}</Link></p>
     </main>

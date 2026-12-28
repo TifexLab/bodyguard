@@ -9,6 +9,7 @@ import { createReader, deleteReader, rotateReaderKey } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
+import { Skeleton } from "@/components/Skeleton";
 
 type Reader = { id: string; name: string; location: string; lastSeenMs: number | null; lastResult: string | null };
 const LEADERSHIP = ["director", "deputy", "assistant"];
@@ -69,7 +70,7 @@ export default function ReadersPage() {
   }
 
   if (denied || (me && !allowed)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
-  if (!me || !readers) return null;
+  if (!me || !readers) return <Skeleton />;
   const when = (ms: number) => new Date(ms).toLocaleString(locale, { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
 
   return (
@@ -105,7 +106,7 @@ export default function ReadersPage() {
             </select>
           </label>
           <span className="muted">{t("locationHint")}</span>
-          <button className="btn" disabled={busy}>{t("create")}</button>
+          <button className="btn" aria-busy={busy} disabled={busy}>{t("create")}</button>
         </form>
       </details>
       {readers.length === 0 && <p className="muted">{t("empty")}</p>}
@@ -122,8 +123,8 @@ export default function ReadersPage() {
                 <span className={online ? "ok" : "muted"}>{online ? t("online") : t("offline")}</span>
                 <span className="muted">{r.lastSeenMs ? t("lastSeen", { time: when(r.lastSeenMs) }) : t("neverSeen")}{r.lastResult ? ` · ${t(`results.${r.lastResult}`)}` : ""}</span>
                 <div className="actions">
-                  <button className="btn ghost" disabled={busy} onClick={() => window.confirm(t("confirmRotate")) && run(async () => { const k = await rotateReaderKey({ schoolId, readerId: r.id }); setShown({ name: r.name, key: k.key }); })}>{t("newKey")}</button>
-                  <button className="btn ghost danger" disabled={busy} onClick={() => window.confirm(t("confirmDelete", { name: r.name })) && run(async () => { await deleteReader({ schoolId, readerId: r.id }); })}>{t("delete")}</button>
+                  <button className="btn ghost" aria-busy={busy} disabled={busy} onClick={() => window.confirm(t("confirmRotate")) && run(async () => { const k = await rotateReaderKey({ schoolId, readerId: r.id }); setShown({ name: r.name, key: k.key }); })}>{t("newKey")}</button>
+                  <button className="btn ghost danger" aria-busy={busy} disabled={busy} onClick={() => window.confirm(t("confirmDelete", { name: r.name })) && run(async () => { await deleteReader({ schoolId, readerId: r.id }); })}>{t("delete")}</button>
                 </div>
               </div>
             </details>

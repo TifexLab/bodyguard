@@ -9,6 +9,7 @@ import { getPickupReport, saveReportSettings, sendReportNow, type ReportRow } fr
 import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
+import { Skeleton } from "@/components/Skeleton";
 
 const LEADERSHIP = ["director", "deputy", "assistant"];
 const TZ = "Europe/Bratislava";
@@ -89,7 +90,7 @@ export default function ReportsPage() {
   };
 
   if (denied || (me && !allowed)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
-  if (!me) return null;
+  if (!me) return <Skeleton />;
 
   return (
     <main className="wide">
@@ -199,12 +200,12 @@ function WeeklySettings({ schoolId }: { schoolId: string }) {
       <p className="muted">{t("weeklyHint")}</p>
       <div className="setting-row" style={{ padding: 0 }}>
         <span className="setting-name" style={{ cursor: "default" }}>{t("weeklyOn")}</span>
-        <button type="button" role="switch" aria-checked={enabled} aria-label={t("weeklyOn")} className={`sw${enabled ? " on" : ""}`} disabled={state === "busy"} onClick={() => { const on = !enabled; setEnabled(on); void save(on); }}><span /></button>
+        <button type="button" role="switch" aria-checked={enabled} aria-label={t("weeklyOn")} className={`sw${enabled ? " on" : ""}`} aria-busy={state === "busy"} disabled={state === "busy"} onClick={() => { const on = !enabled; setEnabled(on); void save(on); }}><span /></button>
       </div>
       <label>{t("recipients")}<textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="riaditel@skola.sk" style={{ width: "100%", font: "inherit", color: "inherit", background: "var(--surface-2)", border: "1px solid var(--line)", borderRadius: 10, padding: "10px 12px" }} /></label>
       <div className="actions">
-        <button className="btn" disabled={state === "busy"} onClick={() => void save()}>{t("save")}</button>
-        <button className="btn ghost" disabled={state === "busy"} onClick={() => void now()}>{t("sendNow")}</button>
+        <button className="btn" aria-busy={state === "busy"} disabled={state === "busy"} onClick={() => void save()}>{t("save")}</button>
+        <button className="btn ghost" aria-busy={state === "busy"} disabled={state === "busy"} onClick={() => void now()}>{t("sendNow")}</button>
       </div>
       {state === "saved" && <p role="status" className="ok">{t("saved")}</p>}
       {state === "error" && <p role="alert" className="err">{t("saveError")}</p>}

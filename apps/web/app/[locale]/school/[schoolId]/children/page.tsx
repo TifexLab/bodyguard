@@ -10,6 +10,7 @@ import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
 import { FamilyReview } from "@/components/FamilyReview";
+import { Skeleton } from "@/components/Skeleton";
 
 type Child = { id: string; firstName: string; lastName: string; className: string; addedBy: string };
 const STAFF_ADMIN = ["director", "deputy", "assistant"];
@@ -50,7 +51,7 @@ export default function ChildrenReviewPage() {
   }
 
   if (denied || noMember || (me && !isStaff && !isTeacher)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
-  if (!me || !children) return null;
+  if (!me || !children) return <Skeleton />;
 
   return (
     <main className="wide narrow">

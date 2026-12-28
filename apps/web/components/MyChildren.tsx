@@ -76,7 +76,7 @@ export function MyChildren({ schoolId, schoolName }: { schoolId: string; schoolN
               {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </label>
-          <button className="btn" disabled={busy}>{t("add")}</button>
+          <button className="btn" aria-busy={busy} disabled={busy}>{t("add")}</button>
           <p className="muted">{t("approvalNote")}</p>
         </form>
       </details>

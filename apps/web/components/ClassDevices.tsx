@@ -91,7 +91,7 @@ export function ClassDevices({ schoolId, classes }: { schoolId: string; classes:
         <label>{t("name")}<input name="name" maxLength={40} placeholder={t("namePlaceholder")} required /></label>
         <span className="muted">{t("pickClasses")}</span>
         <ClassPicker classes={classes} value={selected} onChange={setSelected} />
-        <button className="btn" disabled={busy || selected.length === 0}>{t("create")}</button>
+        <button className="btn" aria-busy={busy} disabled={busy || selected.length === 0}>{t("create")}</button>
       </form>
       <div className="list">
         {devices.map((d) => (
@@ -102,15 +102,15 @@ export function ClassDevices({ schoolId, classes }: { schoolId: string; classes:
               <>
                 <ClassPicker classes={classes} value={editing.ids} onChange={(ids) => setEditing({ uid: d.uid, ids })} />
                 <div className="actions">
-                  <button className="btn" disabled={busy || editing.ids.length === 0} onClick={() => run(async () => { await setClassDeviceClasses({ schoolId, uid: d.uid, classIds: editing.ids }); setEditing(null); })}>{t("save")}</button>
+                  <button className="btn" aria-busy={busy} disabled={busy || editing.ids.length === 0} onClick={() => run(async () => { await setClassDeviceClasses({ schoolId, uid: d.uid, classIds: editing.ids }); setEditing(null); })}>{t("save")}</button>
                   <button className="btn ghost" onClick={() => setEditing(null)}>{t("cancel")}</button>
                 </div>
               </>
             ) : (
               <div className="actions">
                 <button className="btn ghost" onClick={() => setEditing({ uid: d.uid, ids: d.classIds })}>{t("changeClasses")}</button>
-                <button className="btn ghost" disabled={busy} onClick={() => window.confirm(t("confirmReset")) && run(async () => { const r = await resetClassDevicePassword({ schoolId, uid: d.uid }); setCred({ name: d.name, ...r }); })}>{t("newPassword")}</button>
-                <button className="btn ghost danger" disabled={busy} onClick={() => window.confirm(t("confirmRemove", { name: d.name })) && run(async () => { await removeMember({ schoolId, uid: d.uid }); })}>{t("remove")}</button>
+                <button className="btn ghost" aria-busy={busy} disabled={busy} onClick={() => window.confirm(t("confirmReset")) && run(async () => { const r = await resetClassDevicePassword({ schoolId, uid: d.uid }); setCred({ name: d.name, ...r }); })}>{t("newPassword")}</button>
+                <button className="btn ghost danger" aria-busy={busy} disabled={busy} onClick={() => window.confirm(t("confirmRemove", { name: d.name })) && run(async () => { await removeMember({ schoolId, uid: d.uid }); })}>{t("remove")}</button>
               </div>
             )}
           </div>

@@ -328,3 +328,17 @@ main.legal p { margin: 4px 0; line-height: 1.55; }
 .legal-footer nav { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
 .legal-footer p { margin: 6px 0 0; }
 @media print { .legal-footer { display: none; } }
+
+/* Loading: skeleton cards, a spinner inside a busy button, a squashing switch thumb */
+@keyframes skel { 0%, 100% { opacity: .45; } 50% { opacity: .9; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.skel { background: var(--surface-2); border-radius: 8px; animation: skel 1.4s ease-in-out infinite; }
+.skel-title { height: 34px; width: 55%; margin: 8px 0 14px; }
+.skel-card { gap: 10px; animation: none; }
+.skel-line { height: 18px; }
+.skel-line.short { width: 40%; height: 14px; }
+.btn[aria-busy="true"]::after { content: ""; display: inline-block; width: .9em; height: .9em; margin-left: .6em; vertical-align: -.1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+.sw:not(:disabled):active span { width: 30px; }
+.sw.on:not(:disabled):active span { width: 30px; transform: translateX(14px); }
+.sw span { transition: transform .18s cubic-bezier(.3, 1.4, .5, 1), width .12s ease, background .15s; }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; opacity: .6; } .btn[aria-busy="true"]::after { animation: none; } .sw span { transition: none; } .sw:active span { width: 22px !important; } }

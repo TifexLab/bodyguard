@@ -32,7 +32,7 @@ export function JoinSchool({ onJoined }: { onJoined: () => void }) {
       <p className="muted">{t("hint")}</p>
       <label>{t("code")}<input name="code" autoComplete="off" autoCapitalize="characters" placeholder="XXXX-XXXX" required /></label>
       {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}
-      <button className="btn" disabled={busy}>{t("send")}</button>
+      <button className="btn" aria-busy={busy} disabled={busy}>{t("send")}</button>
       <p className="muted">{t("contact")}{SUPPORT_EMAIL && <small style={{ display: "block", opacity: 0.7 }}>{t("contactBackup")} <span style={{ userSelect: "all" }}>{SUPPORT_EMAIL}</span></small>}</p>
     </form>
   );

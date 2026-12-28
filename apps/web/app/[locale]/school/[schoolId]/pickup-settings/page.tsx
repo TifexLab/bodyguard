@@ -9,6 +9,7 @@ import { updatePickupSettings } from "@/firebase/api";
 import { useMember } from "@/components/useMember";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
+import { Skeleton } from "@/components/Skeleton";
 
 type Mode = "off" | "gate" | "qr";
 const LEADERSHIP = ["director", "deputy", "assistant"];
@@ -68,7 +69,7 @@ export default function PickupSettingsPage() {
   const pickMinutes = (n: number) => { setMinutes(n); void save(mode, n); };
 
   if (denied || (me && !allowed)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
-  if (!me || !loaded) return null;
+  if (!me || !loaded) return <Skeleton />;
   const modeToggle = (id: Mode) => ({ on: mode === id, set: (on: boolean) => pick(on ? id : "off"), disabled: id === "off" && mode === "off" });
   const rows: { id: string; label: string; hint: string; toggle?: { on: boolean; set: (on: boolean) => void; disabled?: boolean }; extra?: ReactNode }[] = [
     { id: "off", label: t("off"), hint: t("offHint"), toggle: modeToggle("off") },

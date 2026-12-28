@@ -57,7 +57,7 @@ export function DeleteChild({ schoolId, uid, child }: { schoolId: string; uid: s
           <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} />
         </label>
         {error && <p role="alert" className="err">{t(`errors.${error}`)}</p>}
-        <button className="btn danger" disabled={busy || norm(typed) !== norm(fullName)}>{t("confirm")}</button>
+        <button className="btn danger" aria-busy={busy} disabled={busy || norm(typed) !== norm(fullName)}>{t("confirm")}</button>
       </form>
     </details>
   );

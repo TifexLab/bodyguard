@@ -11,6 +11,7 @@ import { useIsAdmin } from "@/components/useIsAdmin";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
 import { ClassDevices } from "@/components/ClassDevices";
+import { Skeleton } from "@/components/Skeleton";
 
 type Klass = { id: string; name: string; teachers: Record<string, string> };
 type Person = { uid: string; name: string };
@@ -67,7 +68,7 @@ export default function ClassesPage() {
 
   const allowed = admin || (role !== null && [...STAFF_ADMIN, "teacher"].includes(role));
   if (denied || (role !== null && !allowed)) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
-  if (!classes || !user) return null;
+  if (!classes || !user) return <Skeleton />;
 
   return (
     <main className="wide narrow">

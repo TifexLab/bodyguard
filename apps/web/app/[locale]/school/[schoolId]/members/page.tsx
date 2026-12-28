@@ -10,6 +10,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useIsAdmin } from "@/components/useIsAdmin";
 import { Link } from "@/i18n/navigation";
 import { BackLink } from "@/components/BackLink";
+import { Skeleton } from "@/components/Skeleton";
 
 const fold = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 type Family = { id: string; guardianIds: string[]; memberIds: string[] };
@@ -97,7 +98,7 @@ export default function MembersPage() {
   }
 
   if (denied) return <main className="auth"><p className="muted">{t("noAccess")}</p><Link href="/">{t("back")}</Link></main>;
-  if (!members) return null;
+  if (!members) return <Skeleton />;
   const pending = members.filter((m) => m.status === "pending");
   const active = members.filter((m) => m.status === "active");
   const name = (m: Member) => `${m.firstName} ${m.lastName}`.trim() || m.email;
@@ -155,22 +156,22 @@ export default function MembersPage() {
                     {roleList.map((r) => <option key={r} value={r}>{tr(r)}</option>)}
                   </select>
                 </label>
-                <button className="btn" disabled={busy || newRole === null || newRole === chosen.role} onClick={() => { void change(chosen.uid, newRole!); setNewRole(null); }}>{t("changeRole")}</button>
+                <button className="btn" aria-busy={busy} disabled={busy || newRole === null || newRole === chosen.role} onClick={() => { void change(chosen.uid, newRole!); setNewRole(null); }}>{t("changeRole")}</button>
               </div>
               <div className="actions">
                 {families.filter((f) => f.guardianIds.includes(chosen.uid) || f.memberIds.includes(chosen.uid)).map((f) => (
-                  <button key={f.id} className="btn ghost" disabled={busy} onClick={() => setConfirm({ kind: "family", uid: chosen.uid, familyId: f.id })}>
+                  <button key={f.id} className="btn ghost" aria-busy={busy} disabled={busy} onClick={() => setConfirm({ kind: "family", uid: chosen.uid, familyId: f.id })}>
                     {t("removeFromFamily", { family: nameOf(f.guardianIds[0] ?? "") })}
                   </button>
                 ))}
-                <button className="btn ghost danger" disabled={busy} onClick={() => setConfirm({ kind: "school", uid: chosen.uid })}>{t("removeFromSchool")}</button>
+                <button className="btn ghost danger" aria-busy={busy} disabled={busy} onClick={() => setConfirm({ kind: "school", uid: chosen.uid })}>{t("removeFromSchool")}</button>
               </div>
               {confirm && confirm.uid === chosen.uid && (
                 <div className="confirm" role="alertdialog" aria-live="assertive">
                   <p>{confirm.kind === "school" ? t("confirmRemove", { name: name(chosen) }) : t("confirmRemoveFamily", { name: name(chosen), family: nameOf(families.find((f) => f.id === confirm.familyId)?.guardianIds[0] ?? "") })}</p>
                   <div className="actions">
-                    <button className="btn danger" disabled={busy} onClick={() => void runConfirmed()}>{t("confirmYes")}</button>
-                    <button className="btn ghost" disabled={busy} onClick={() => setConfirm(null)}>{t("confirmNo")}</button>
+                    <button className="btn danger" aria-busy={busy} disabled={busy} onClick={() => void runConfirmed()}>{t("confirmYes")}</button>
+                    <button className="btn ghost" aria-busy={busy} disabled={busy} onClick={() => setConfirm(null)}>{t("confirmNo")}</button>
                   </div>
                 </div>
               )}

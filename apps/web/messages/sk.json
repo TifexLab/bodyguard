@@ -434,7 +434,8 @@
     "offAny": "Zapnite upozornenia a dostanete oznamy aj pri zamknutom telefóne."
   },
   "Common": {
-    "back": "Späť"
+    "back": "Späť",
+    "loading": "Načítavam…"
   },
   "Password": {
     "title": "Zmeniť heslo",

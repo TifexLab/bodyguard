@@ -434,7 +434,8 @@
     "offAny": "Turn on to get pickup notices, also with the phone locked."
   },
   "Common": {
-    "back": "Back"
+    "back": "Back",
+    "loading": "Loading…"
   },
   "Password": {
     "title": "Change password",

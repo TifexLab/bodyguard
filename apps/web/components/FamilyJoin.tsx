@@ -45,7 +45,7 @@ export function FamilyJoin({ schoolId, uid }: { schoolId: string; uid: string })
         <label>{t("codeLabel")}<input name="code" autoComplete="off" autoCapitalize="characters" placeholder="XXXX-XXXX" required /></label>
         {error && <p role="alert" className="err">{t(`claimErrors.${error}`)}</p>}
         {sent && <p role="status" className="ok">{t("claimSent")}</p>}
-        <button className="btn" disabled={busy}>{t("claim")}</button>
+        <button className="btn" aria-busy={busy} disabled={busy}>{t("claim")}</button>
       </form>
       {reqs.map((r) => (
         <div className="row" key={r.id} style={{ marginTop: 8 }}>
