@@ -1,29 +1,44 @@
 #!/usr/bin/env python3
 """KidGate classroom node board (single sided, through hole, traces only) for toner transfer.
 
-One node = ESP32-C3 Super Mini (on female header strips, USB-C at the bottom edge) + CAN module SN65HVD230 + MP1584 12 V -> 5 V + screw terminals
-for the bus cable (in and out), the 4 wire cable to the PN532 reader and nothing else. Generates a 1:1 PDF (copper artwork, assembly view, notes)
-and PNG artwork after checking the layout (clearances and connectivity). Units are millimetres. Run: python3 make_node_pcb.py [--render]
+One node = ESP32-C3 Super Mini (on female header strips, lying horizontally, USB-C pointing at the MP1584 with a free gap for the plug)
++ CAN module SN65HVD230 + MP1584 12 V -> 5 V (components up, trimmer reachable) + screw terminals: the bus cable (in and out) on the top edge,
+the 4 wire cable to the PN532 reader on the bottom edge. Generates a 1:1 PDF (copper artwork, assembly view, notes) and PNG artwork
+after checking the layout (clearances, shorts and connectivity). Units are millimetres. Run: python3 make_node_pcb.py [--render]
 The same conventions as make_pcb.py (the main reader board): not mirrored artwork for toner transfer, traces only, no copper fills.
 """
 import math, os, sys
 
 PITCH = 2.54
-ROW = float(os.environ.get("ROW_SPACING", "15.24"))      # distance between the two rows of ESP32-C3 header holes (measure your board!)
-PIN_FROM_USB = float(os.environ.get("PIN_FROM_USB", "2.7"))  # first pin hole to the tip of the USB-C connector (measured on the picture, check it)
-USB_OVER = 0.5                                           # the USB-C tip sticks out of the board edge by this much
-ESP_L, ESP_W = 22.5, 18.0                                # ESP32-C3 Super Mini size (USB at the bottom here)
+ROW = float(os.environ.get("ROW_SPACING", "15.24"))          # distance between the two rows of ESP32-C3 header holes (measure your board!)
+PIN_FROM_USB = float(os.environ.get("PIN_FROM_USB", "2.7"))  # first pin hole to the tip of the USB-C connector (from the picture, check it)
+USB_GAP = float(os.environ.get("USB_GAP", "9.0"))            # free space between the MP1584 and the tip of the USB-C connector (for the plug)
+ESP_L, ESP_W = 22.5, 18.0                                    # ESP32-C3 Super Mini size
 
-XL = 7.0                                                 # left row of the ESP32 header holes
-XR = XL + ROW                                            # right row
-Y0 = 30.0                                                # first header hole row (top, antenna end)
-Y = lambda i: round(Y0 + PITCH * i, 3)
-H = round(Y(7) + PIN_FROM_USB - USB_OVER, 1)             # USB end of the ESP32 = bottom edge of the board
+# ---- MP1584 step-down module 22 x 17 mm, components up, IN on the left (- top, + bottom), OUT on the right (- top, + bottom)
+MP_L, MP_W, MP_INX, MP_INY = 22.0, 17.0, 1.8, 2.0
+MPXL = 9.04                                                  # IN pads x
+MP_X0 = round(MPXL - MP_INX, 3)
+MPXR = round(MP_X0 + MP_L - MP_INX, 3)                       # OUT pads x
+MP_RIGHT = MP_X0 + MP_L
 
-TYT = 5.0                                                # screw terminal pads (wire entry from the top edge)
-XT0, POLE, BLK = 6.0, 5.08, 11.0                         # 2-pole blocks, 5.08 mm pole pitch, 11 mm between blocks
-bx = lambda j, i: round(XT0 + BLK * j + POLE * i, 3)
-W = round(bx(5, 1) + 1.15 + 3.0, 1)
+# ---- ESP32-C3 lying horizontally, USB-C on the left. x_k along the rows, top row y = YT, bottom row y = YB
+X0 = round(MP_RIGHT + USB_GAP + PIN_FROM_USB, 3)             # first (leftmost) pin column
+YT = 27.0
+YB = round(YT + ROW, 3)
+XP = lambda k: round(X0 + PITCH * k, 3)
+USB_TIP = X0 - PIN_FROM_USB
+
+# MP1584 vertical position: OUT- level with the horizontal GND line through the middle of the ESP, OUT+ just below the bottom row
+Y1 = round(YB - 10.0, 3)                                     # IN-, OUT-
+Y2 = round(Y1 + MP_W - 2 * MP_INY, 3)                        # IN+, OUT+
+MP_Y0 = round(Y1 - MP_INY, 3)
+
+# ---- reader screw terminals on the bottom edge, fan out from the pad pitch to the terminal pitch
+TYT = 5.0                                                    # bus terminals (top edge)
+POLE, BLK = 5.08, 11.0
+H = round(YB + 16.2, 1)
+YP = round(H - 5.0, 3)                                       # reader terminal pads (wire entry from the bottom edge)
 
 SIG, RAIL, GAP = 1.0, 1.5, 0.6
 HOLE_D, HOLE_KEEPOUT = 3.2, 2.75
@@ -34,67 +49,66 @@ def pad(name, x, y, net, d=1.9, drill=1.0):
 traces = []
 def tr(net, pts, w=SIG): traces.append(dict(net=net, w=w, pts=[(round(x, 3), round(y, 3)) for x, y in pts]))
 
-# ---- ESP32-C3 Super Mini seen from the component side with the USB-C at the bottom (the picture of the board turned by 180 degrees)
-LEFT = ["G21", "G20", "G10", "G9", "G8", "G7", "G6", "G5"]
-RIGHT = ["G0", "G1", "G2", "G3", "G4", "3V3", "GND", "5V"]
-NETOF = {("L", 2): "CANTX", ("L", 5): "CANRX", ("R", 3): "RDRX", ("R", 4): "RDTX", ("R", 5): "3V3", ("R", 6): "GND", ("R", 7): "5V"}
-for i, n in enumerate(LEFT): pad(f"ESP.L{i}:{n}", XL, Y(i), NETOF.get(("L", i), f"NC.L{i}"))
-for i, n in enumerate(RIGHT): pad(f"ESP.R{i}:{n}", XR, Y(i), NETOF.get(("R", i), f"NC.R{i}"))
+# ---- ESP32-C3 Super Mini seen from the component side with the USB-C on the left (the board of the picture turned by 90 degrees)
+TOP = ["G5", "G6", "G7", "G8", "G9", "G10", "G20", "G21"]
+BOT = ["5V", "GND", "3V3", "G4", "G3", "G2", "G1", "G0"]
+NETOF = {("T", 0): "CANTX", ("T", 1): "CANRX", ("B", 0): "5V", ("B", 1): "GND", ("B", 2): "3V3", ("B", 3): "RDTX", ("B", 4): "RDRX"}
+for k, n in enumerate(TOP): pad(f"ESP.T{k}:{n}", XP(k), YT, NETOF.get(("T", k), f"NC.T{k}"))
+for k, n in enumerate(BOT): pad(f"ESP.B{k}:{n}", XP(k), YB, NETOF.get(("B", k), f"NC.B{k}"))
 
 # ---- CAN module SN65HVD230 (26.92 x 10.24 mm, four pins along the short edge, CANL/CANH header 17 mm from that edge), lying above the ESP32
 CM_W, CM_H = 26.92, 10.24
-CN_Y = [round(Y0 - 4 * PITCH + k * PITCH, 3) for k in range(4)]       # rows -4..-1: 3V3, GND, RX, TX
-pad("CN.3V3", XL, CN_Y[0], "3V3"); pad("CN.GND", XL, CN_Y[1], "GND"); pad("CN.RX", XL, CN_Y[2], "CANRX"); pad("CN.TX", XL, CN_Y[3], "CANTX")
-CM_X0, CM_Y0 = XL - 1.3, round((CN_Y[1] + CN_Y[2]) / 2 - CM_H / 2, 3)
+CN_Y = [round(YT - 4 * PITCH + k * PITCH, 3) for k in range(4)]       # 3V3, GND, RX, TX
+pad("CN.3V3", XP(0), CN_Y[0], "3V3"); pad("CN.GND", XP(0), CN_Y[1], "GND"); pad("CN.RX", XP(0), CN_Y[2], "CANRX"); pad("CN.TX", XP(0), CN_Y[3], "CANTX")
+CM_X0, CM_Y0 = XP(0) - 1.3, round((CN_Y[1] + CN_Y[2]) / 2 - CM_H / 2, 3)
 CHX = CM_X0 + 17.0
 CH_Y = ((CN_Y[1] + CN_Y[2]) / 2 - 1.27, (CN_Y[1] + CN_Y[2]) / 2 + 1.27)  # CANL (upper) and CANH (lower) header pins
 
-# ---- screw terminals along the top edge: [H][L][reader TX/RX][reader VCC/GND][+12 V][GND]; the two poles of the bus blocks are bridged on the board
+# ---- bus screw terminals along the top edge: [+12 V][GND] ... [CAN H][CAN L]; the two poles of every block are bridged on the board
 T = dict(d=2.3, drill=1.3)
-pad("TH.in", bx(0, 0), TYT, "CANH", **T); pad("TH.out", bx(0, 1), TYT, "CANH", **T)
-pad("TL.in", bx(1, 0), TYT, "CANL", **T); pad("TL.out", bx(1, 1), TYT, "CANL", **T)
-pad("TR.TX", bx(2, 0), TYT, "RDRX", **T); pad("TR.RX", bx(2, 1), TYT, "RDTX", **T)
-pad("TR.VCC", bx(3, 0), TYT, "3V3", **T); pad("TR.GND", bx(3, 1), TYT, "GND", **T)
-pad("TV.in", bx(4, 0), TYT, "V12", **T); pad("TV.out", bx(4, 1), TYT, "V12", **T)
-pad("TG.in", bx(5, 0), TYT, "GND", **T); pad("TG.out", bx(5, 1), TYT, "GND", **T)
-tap = lambda j: round(bx(j, 0) + POLE / 2, 3)
+bxy = lambda x0, i: round(x0 + POLE * i, 3)
+XV, XG = 4.0, 15.0
+XH = round(XP(3) + 0.5, 3)
+XLB = round(XH + BLK, 3)
+for nm, x0, net in (("TV", XV, "V12"), ("TG", XG, "GND"), ("TH", XH, "CANH"), ("TL", XLB, "CANL")):
+    pad(nm + ".in", bxy(x0, 0), TYT, net, **T); pad(nm + ".out", bxy(x0, 1), TYT, net, **T)
+tap = lambda x0: round(x0 + POLE / 2, 3)
+JY = 11.0
+pad("JH", tap(XH), JY, "CANH"); pad("JL", tap(XLB), JY, "CANL")                 # wire pads for the module header wires
 
-# wire pads for the CANH / CANL wires going to the module header
-JY = 14.0
-pad("JH", tap(0), JY, "CANH"); pad("JL", tap(1), JY, "CANL")
+# ---- MP1584 pads
+pad("MP.IN-", MPXL, Y1, "GND"); pad("MP.IN+", MPXL, Y2, "V12")
+pad("MP.OUT-", MPXR, Y1, "GND"); pad("MP.OUT+", MPXR, Y2, "5V")
 
-# ---- MP1584 step-down module 22 x 17 mm, turned by 180 degrees (OUT on the left, IN on the right)
-MP_X0, MP_Y0, MP_L, MP_W = 42.0, round(Y(7) - 15.0, 3), 22.0, 17.0
-MPXL, MPXR = MP_X0 + 1.8, MP_X0 + MP_L - 1.8
-MPY1, MPY2 = MP_Y0 + 2.0, MP_Y0 + MP_W - 2.0
-pad("MP.OUT-", MPXL, MPY1, "GND"); pad("MP.OUT+", MPXL, MPY2, "5VIN")
-pad("MP.IN-", MPXR, MPY1, "GND"); pad("MP.IN+", MPXR, MPY2, "V12")
-# D1 1N5819 (cathode towards the ESP32), C1 470 uF, power LED with 1 kohm in its wire
-D1K, D1A = 33.38, 33.38 + 7.62
-pad("D1.K", D1K, Y(7), "5V"); pad("D1.A", D1A, Y(7), "5VIN")
-pad("C1.+", 25.4, Y(7), "5V"); pad("C1.-", 27.8, Y(6), "GND")
-pad("PL.+", 30.0, Y(7), "5V"); pad("PL.-", 32.5, Y(6), "GND")
+# ---- reader terminals (bottom edge): the four ESP pins GND, 3V3, G4, G3 fan out to blocks [GND|VCC] and [RX|TX] (reader side names)
+FAN = [("GND", XP(1)), ("3V3", XP(2)), ("RDTX", XP(3)), ("RDRX", XP(4))]
+PX = [round(XP(1), 3), round(XP(1) + POLE, 3), round(XP(1) + BLK, 3), round(XP(1) + BLK + POLE, 3)]
+pad("TR.GND", PX[0], YP, "GND", **T); pad("TR.VCC", PX[1], YP, "3V3", **T)
+pad("TR.RX", PX[2], YP, "RDTX", **T); pad("TR.TX", PX[3], YP, "RDRX", **T)
 
 # ---- traces
-for j, net in ((0, "CANH"), (1, "CANL"), (4, "V12"), (5, "GND")):
-    tr(net, [(bx(j, 0), TYT), (bx(j, 1), TYT)], RAIL)                 # bridge between the in pole and the out pole
-tr("CANH", [(tap(0), TYT), (tap(0), JY)]); tr("CANL", [(tap(1), TYT), (tap(1), JY)])
-tr("RDRX", [(bx(2, 0), TYT), (bx(2, 0), Y(3)), (XR, Y(3))])           # reader TX -> ESP RX (GPIO3)
-tr("RDTX", [(bx(2, 1), TYT), (bx(2, 1), Y(4)), (XR, Y(4))])           # ESP TX (GPIO4) -> reader RX
-tr("3V3", [(bx(3, 0), TYT), (bx(3, 0), Y(5)), (XR, Y(5))])            # reader supply 3.3 V
-tr("GND", [(bx(3, 1), TYT), (bx(3, 1), MPY1), (MPXL, MPY1)], RAIL)     # reader GND down to the MP1584 OUT-
-tr("V12", [(tap(4), TYT), (tap(4), MPY2), (MPXR, MPY2)], RAIL)
-tr("GND", [(tap(5), TYT), (tap(5), MPY1), (MPXR, MPY1)], RAIL)
-tr("5VIN", [(MPXL, MPY2), (D1A, MPY2)], RAIL)
-tr("5V", [(D1K, Y(7)), (XR, Y(7))], RAIL)
-tr("GND", [(XR, Y(6)), (41.0, Y(6)), (41.0, MPY1), (MPXL, MPY1)], RAIL)
-# the CAN module gets 3V3 and GND from the inner region between the two header rows, up and into its pins
-tr("3V3", [(XR, Y(5)), (18.5, Y(5)), (18.5, CN_Y[0]), (XL, CN_Y[0])], RAIL)
-tr("GND", [(XR, Y(6)), (15.0, Y(6)), (15.0, CN_Y[1]), (XL, CN_Y[1])], RAIL)
-# CAN signals go round the left side of the header row (RX on the outer lane, TX on the inner lane: they do not cross)
-tr("CANRX", [(XL, CN_Y[2]), (1.8, CN_Y[2]), (1.8, Y(5)), (XL, Y(5))])
-tr("CANTX", [(XL, CN_Y[3]), (4.4, CN_Y[3]), (4.4, Y(2)), (XL, Y(2))])
-HOLES = [(3.0, 12.0), (W - 3.0, 12.0), (3.0, H - 3.0), (W - 3.0, H - 3.0)]
+for x0, net in ((XV, "V12"), (XG, "GND"), (XH, "CANH"), (XLB, "CANL")):
+    tr(net, [(bxy(x0, 0), TYT), (bxy(x0, 1), TYT)], RAIL)             # bridge between the in pole and the out pole
+tr("V12", [(tap(XV), TYT), (tap(XV), Y2), (MPXL, Y2)], RAIL)
+tr("GND", [(tap(XG), TYT), (tap(XG), Y1), (MPXL, Y1)], RAIL)
+tr("CANH", [(tap(XH), TYT), (tap(XH), JY)]); tr("CANL", [(tap(XLB), TYT), (tap(XLB), JY)])
+# 5 V from the MP1584 straight to the 5 V pin of the ESP32 (no diode: unplug the 12 V before connecting USB, see the notes)
+tr("5V", [(MPXR, Y2), (X0 - 4.5, Y2), (X0 - 4.5, YB), (XP(0), YB)], RAIL)
+# GND: MP1584 OUT-, across the USB gap and through the middle of the ESP32, up to the GND pin, on to the CAN module
+XL1, X3R = round(X0 - 3.0, 3), round(XP(7) + 3.0, 3)                  # GND lane left of the ESP32 (USB side), 3V3 lane round the antenna end
+Y3 = round(YT + 10.0, 3)
+tr("GND", [(MPXR, Y1), (XP(1), Y1), (XP(1), YB)], RAIL)                # OUT- of the MP1584 across the middle of the ESP32 to its GND pin
+tr("GND", [(XL1, Y1), (XL1, CN_Y[1]), (XP(0), CN_Y[1])], RAIL)         # up the left side to the CAN module (nothing runs under its CANL/CANH header)
+tr("3V3", [(XP(2), YB), (XP(2), Y3), (X3R, Y3), (X3R, CN_Y[0]), (XP(0), CN_Y[0])], RAIL)
+# CAN signals: TX straight into the pad above, RX one column to the right
+tr("CANTX", [(XP(0), CN_Y[3]), (XP(0), YT)])
+tr("CANRX", [(XP(0), CN_Y[2]), (XP(1), CN_Y[2]), (XP(1), YT)])
+# reader lanes down from the bottom row, jogging sideways at staggered levels
+JOG = [None, YB + 9.5, YB + 6.5, YB + 3.5]      # the farther a lane moves to the right, the higher it jogs (no crossings)
+for (net, xs), xp, yj in zip(FAN, PX, JOG):
+    tr(net, [(xs, YB), (xp, YP)] if yj is None else [(xs, YB), (xs, yj), (xp, yj), (xp, YP)])
+W = round(max(X3R + 4.5, bxy(XLB, 1) + 1.15 + 2.0), 1)
+HOLES = [(2.8, 14.0), (W - 3.0, 24.0), (2.8, H - 3.0), (W - 3.0, H - 3.0)]
 
 # ---------------------------------------------------------------- checks (continuous geometry)
 def seg_dist(p, q, a, b):
@@ -156,7 +170,7 @@ def check():
         if net.startswith("NC") or len(idx) < 2: continue
         roots = {find(("p", i)) for i in idx}
         if net == "GND":
-            # the GND pins of the ESP32 and the four pads of the MP1584 are common inside those modules, so each GND island needs one of them
+            # the GND pins of the ESP32 and the pads of the MP1584 are common inside those modules, so each GND island needs one of them
             for r in roots:
                 if not any(pads[i]["name"].startswith(("ESP.", "MP.")) and find(("p", i)) == r for i in idx):
                     errs.append("GND island without an ESP32 or MP1584 pad: " + str([pads[i]["name"] for i in idx if find(("p", i)) == r]))
@@ -201,6 +215,7 @@ def pad_of(name): return next(p for p in pads if p["name"] == name)
 def render_pdf(path):
     from reportlab.pdfgen import canvas
     from reportlab.lib.units import mm
+    from reportlab.lib.utils import simpleSplit
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
     fd = "/usr/share/fonts/truetype/dejavu/"
@@ -251,7 +266,7 @@ def render_pdf(path):
 
     # ---- page 2: assembly (component side, copper shown through the board), enlarged
     S = min(3.0, 190.0 / W)
-    ox, oy = (PW - W * S) / 2, 297 - 38 - H * S
+    ox, oy = (PW - W * S) / 2, 297 - 36 - H * S
     fx = lambda x: ox + x * S
     fy = lambda y: oy + (H - y) * S
     text(PW / 2, 283, "Osadenie uzla (pohľad zhora, strana súčiastok)", 15, True, align="c")
@@ -268,93 +283,90 @@ def render_pdf(path):
         c.setFillColorRGB(1, 1, 1); c.circle(fx(pd["x"]) * mm, fy(pd["y"]) * mm, 0.3 * S * mm, stroke=0, fill=1)
     for hx, hy in HOLES:
         c.setStrokeColorRGB(0.2, 0.2, 0.2); c.setLineWidth(0.25 * mm); c.circle(fx(hx) * mm, fy(hy) * mm, HOLE_D / 2 * S * mm, stroke=1, fill=0)
-    blue, orange, green, red, purple, yel = (0.1, 0.35, 0.7), (0.85, 0.4, 0.0), (0, 0.5, 0.1), (0.8, 0, 0), (0.55, 0.1, 0.75), (0.75, 0.6, 0.0)
-    ink = (0.1, 0.1, 0.1)
+    blue, green, purple, yel, ink = (0.1, 0.35, 0.7), (0, 0.5, 0.1), (0.55, 0.1, 0.75), (0.75, 0.6, 0.0), (0.1, 0.1, 0.1)
     def outline(x0_, y0_, w_, h_, col, dash=(3, 2), lw=0.5):
         c.setStrokeColorRGB(*col); c.setLineWidth(lw * mm); c.setDash(*dash) if dash else c.setDash()
         c.rect(fx(x0_) * mm, fy(y0_ + h_) * mm, w_ * S * mm, h_ * S * mm, stroke=1, fill=0); c.setDash()
-    # ESP32-C3 on its header strips (USB-C tip sticks out of the bottom edge)
-    ex0 = (XL + XR) / 2 - ESP_W / 2
-    outline(ex0, H + USB_OVER - ESP_L, ESP_W, ESP_L, blue)
-    text(fx((XL + XR) / 2), fy(Y(3.4)) - 1, "ESP32-C3", 8, True, blue, "c", bg=True)
-    text(fx((XL + XR) / 2), fy(Y(3.4)) - 4.6, "Super Mini", 7, False, blue, "c", bg=True)
-    text(fx((XL + XR) / 2), fy(H - 1.2) + 0.2, "USB-C ▼", 6.5, True, blue, "c", bg=True)
-    for key, nm in (("ESP.L2:G10", "G10 CAN TX"), ("ESP.L5:G7", "G7 CAN RX")):
-        text(fx(XL) + 1.7 * S, fy(pad_of(key)["y"]) - 0.9, nm, 5.2, True, blue, "l", bg=True)
-    for key, nm in (("ESP.R3:G3", "G3 RX"), ("ESP.R4:G4", "G4 TX"), ("ESP.R5:3V3", "3V3"), ("ESP.R6:GND", "GND"), ("ESP.R7:5V", "5V")):
-        text(fx(XR) - 1.7 * S, fy(pad_of(key)["y"]) - 0.9, nm, 5.2, True, blue, "r", bg=True)
+    # ESP32-C3 on its header strips (lying, USB-C on the left)
+    ymid = (YT + YB) / 2
+    outline(USB_TIP, ymid - ESP_W / 2, ESP_L, ESP_W, blue)
+    text(fx(X0 + 8.9), fy(ymid) - 1, "ESP32-C3 Super Mini", 8, True, blue, "c", bg=True)
+    text(fx(USB_TIP) + 1.2, fy(ymid) - 1, "USB-C", 6.5, True, blue, "l", bg=True)
+    text(fx(USB_TIP) + 0.2, fy(ymid) + 2.6, "◄", 8, True, blue, "l")
+    for key, nm in (("ESP.T0:G5", "G5 TX"), ("ESP.T1:G6", "G6 RX")):
+        text(fx(pad_of(key)["x"]), fy(YT) - 1.5 * S - 2.4, nm, 4.8, True, blue, "c", bg=True)
+    for key, nm in (("ESP.B0:5V", "5V"), ("ESP.B1:GND", "GND"), ("ESP.B2:3V3", "3V3"), ("ESP.B3:G4", "G4 TX"), ("ESP.B4:G3", "G3 RX")):
+        text(fx(pad_of(key)["x"]), fy(YB) + 1.5 * S + 0.6, nm, 5.0, True, blue, "c", bg=True)
     # CAN module and its two wires
     outline(CM_X0, CM_Y0, CM_W, CM_H, ink, dash=None, lw=0.4)
-    text(fx(CM_X0 + CM_W) - 1.0, fy(CM_Y0 + CM_H) + 0.9 * S + 1.0, "CAN modul SN65HVD230", 5.8, True, (0.1, 0.25, 0.6), "r", bg=True)
+    text(fx(CM_X0 + CM_W) - 1.0, fy(CM_Y0) - 0.9 * S - 3.2, "CAN modul SN65HVD230", 5.8, True, (0.1, 0.25, 0.6), "r", bg=True)
     for key, nm in (("CN.3V3", "3.3V"), ("CN.GND", "GND"), ("CN.RX", "CAN RX"), ("CN.TX", "CAN TX")):
-        text(fx(XL) + 1.6 * S, fy(pad_of(key)["y"]) - 0.9, nm, 5.6, True, ink, "l")
+        text(fx(XP(0)) - 1.7 * S, fy(pad_of(key)["y"]) - 0.9, nm, 5.4, True, ink, "r", bg=True)
     for yy, nm, jn in ((CH_Y[0], "CANL", "JL"), (CH_Y[1], "CANH", "JH")):
         c.setFillColorRGB(*yel); c.circle(fx(CHX) * mm, fy(yy) * mm, 0.9 * S * mm, stroke=0, fill=1)
-        text(fx(CHX) + 1.6 * S, fy(yy) - 0.9, nm, 5.6, True, yel, "l")
+        text(fx(CHX) + 1.6 * S, fy(yy) - 0.9, nm, 5.4, True, yel, "l")
         c.setStrokeColorRGB(*yel); c.setLineWidth(0.35 * mm); c.setDash(1.2, 1.2)
         c.line(fx(CHX) * mm, fy(yy) * mm, fx(pad_of(jn)["x"]) * mm, fy(pad_of(jn)["y"]) * mm); c.setDash()
-    text(fx(pad_of("JH")["x"]), fy(JY) - 2.2 * S, "JH → CANH", 5.6, True, yel, "c", bg=True)
-    text(fx(pad_of("JL")["x"]), fy(JY) - 2.2 * S, "JL → CANL", 5.6, True, yel, "c", bg=True)
-    # MP1584 turned by 180 degrees
+    text(fx(pad_of("JH")["x"]), fy(JY) - 2.0 * S - 2.4, "JH → CANH", 5.4, True, yel, "c", bg=True)
+    text(fx(pad_of("JL")["x"]), fy(JY) - 2.0 * S - 2.4, "JL → CANL", 5.4, True, yel, "c", bg=True)
+    # MP1584: components up, trimmer on top
     outline(MP_X0, MP_Y0, MP_L, MP_W, purple)
     text(fx(MP_X0 + MP_L / 2), fy(MP_Y0 + MP_W / 2) - 1, "MP1584", 8, True, purple, "c", bg=True)
-    text(fx(MP_X0 + MP_L / 2), fy(MP_Y0 + MP_W / 2) - 4.4, "5,0–5,2 V, otočený: OUT vľavo", 5.4, False, purple, "c", bg=True)
-    for key, nm, al in (("MP.OUT-", "OUT−", "r"), ("MP.OUT+", "OUT+", "r"), ("MP.IN-", "IN−", "l"), ("MP.IN+", "IN+", "l")):
-        pp = pad_of(key); text(fx(pp["x"]) + (-1.7 if al == "r" else 1.7) * S, fy(pp["y"]) - 0.9, nm, 5.4, True, purple, al, bg=True)
-    # D1, C1, LED
-    text(fx((D1K + D1A) / 2), fy(Y(7)) - 4.2, "D1 1N5819 (prúžok K doľava)", 5.4, True, ink, "c", bg=True)
-    text(fx(D1K), fy(Y(7)) + 1.3 * S, "K", 5.8, True, ink, "c"); text(fx(D1A), fy(Y(7)) + 1.3 * S, "A", 5.8, True, ink, "c")
-    text(fx(26.6), fy(Y(7)) + 2.0 * S + 0.5, "C1 470 µF", 5.4, True, ink, "c", bg=True)
-    text(fx(31.2), fy(Y(7)) + 2.0 * S + 0.5, "LED + 1 kΩ", 5.4, True, ink, "c", bg=True)
-    # terminals
-    for j, nm, sub in ((0, "CAN H", "z uzla / do uzla"), (1, "CAN L", "z uzla / do uzla"), (2, "TX čít. | RX čít.", "PN532"), (3, "3V3 | GND", "PN532"), (4, "+12 V", "z uzla / do uzla"), (5, "GND", "z uzla / do uzla")):
-        cx = (bx(j, 0) + bx(j, 1)) / 2
-        outline(bx(j, 0) - 2.6, TYT - 4.2, POLE + 5.2, 7.6, green, dash=None, lw=0.4)
-        text(fx(cx), fy(TYT) + 3.4 * S + 3.2, nm, 6.2, True, green, "c")
-        text(fx(cx), fy(TYT) + 3.4 * S - 0.1, sub, 4.6, False, green, "c")
-    text(fx(bx(0, 0)), fy(TYT) - 2.9 * S - 3.5, "ľavý pól = z predošlého uzla / z vrátnice", 5.0, False, green, "l")
-    text(fx(bx(5, 1)), fy(TYT) - 2.9 * S - 3.5, "pravý pól = do ďalšieho uzla", 5.0, False, green, "r")
+    text(fx(MP_X0 + MP_L / 2), fy(MP_Y0 + MP_W / 2) - 4.4, "súčiastkami hore, 5,0–5,2 V", 5.4, False, purple, "c", bg=True)
+    for key, nm, al in (("MP.IN-", "IN −", "l"), ("MP.IN+", "IN +", "l"), ("MP.OUT-", "OUT −", "r"), ("MP.OUT+", "OUT +", "r")):
+        pp = pad_of(key); text(fx(pp["x"]) + (1.7 if al == "l" else -1.7) * S, fy(pp["y"]) - 0.9, nm, 5.4, True, purple, al, bg=True)
+    text(fx((MP_RIGHT + USB_TIP) / 2), fy(ymid) - 1, "miesto", 5.4, True, blue, "c")
+    text(fx((MP_RIGHT + USB_TIP) / 2), fy(ymid) - 4, "pre zástrčku", 5.4, True, blue, "c")
+    text(fx((MP_RIGHT + USB_TIP) / 2), fy(ymid) - 7, "USB-C", 5.4, True, blue, "c")
+    # terminals: bus on the top edge, reader on the bottom edge
+    for x0, nm in ((XV, "+12 V"), (XG, "GND"), (XH, "CAN H"), (XLB, "CAN L")):
+        cx = x0 + POLE / 2
+        outline(x0 - 2.6, TYT - 4.2, POLE + 5.2, 7.6, green, dash=None, lw=0.4)
+        text(fx(cx), fy(TYT) + 3.4 * S + 3.2, nm, 6.4, True, green, "c")
+        text(fx(cx), fy(TYT) + 3.4 * S - 0.1, "z uzla | do uzla", 4.6, False, green, "c")
+    for (i0, i1), nm in (((0, 1), "GND | 3V3"), ((2, 3), "RX čít. | TX čít.")):
+        cx = (PX[i0] + PX[i1]) / 2
+        outline(PX[i0] - 2.6, YP - 3.4, POLE + 5.2, 7.6, green, dash=None, lw=0.4)
+        text(fx(cx), fy(YP) - 3.4 * S - 4.2, nm, 6.0, True, green, "c")
+        text(fx(cx), fy(YP) - 3.4 * S - 7.2, "čítačka PN532", 4.6, False, green, "c")
     c.showPage()
 
     # ---- page 3: notes
     y = 280.0
-    from reportlab.lib.utils import simpleSplit
     def para(s, size=9.0, bold=False, gap=5.2):
         nonlocal y
+        cont = s.lstrip().startswith(("•", "1.", "2.", "3.", "4.", "5.", "6.", "7."))
         indent = 3.0 if s.startswith("  ") else 0.0
         font = "DVB" if bold else "DV"
-        for k, ln in enumerate(simpleSplit(s.strip(), font, size, (PW - 30 - indent - (2.5 if k_cont(s) else 0)) * mm)):
-            text(15 + indent + (2.5 if k > 0 and k_cont(s) else 0), y, ln, size, bold); y -= gap * 0.95 if k < 0 else gap
-    def k_cont(s): return s.lstrip().startswith(("•", "1.", "2.", "3.", "4.", "5.", "6."))
+        for k, ln in enumerate(simpleSplit(s.strip(), font, size, (PW - 30 - indent - (2.5 if cont else 0)) * mm)):
+            text(15 + indent + (2.5 if k > 0 and cont else 0), y, ln, size, bold); y -= gap
     text(PW / 2, y, "KidGate uzol triedy: poznámky k zostave", 15, True, align="c"); y -= 12
     for s in ("Čo uzol robí: ESP32-C3 načíta číslo čipu z čítačky PN532 (malá krabička pri dverách) a pošle ho po zbernici CAN",
               "s číslom uzla na hlavné ESP32 pri vrátnici. Jeden kábel zbernice (CAN H, CAN L, +12 V, GND) prechádza celou chodbou.",
               "Doska je určená pre jednu triedu: hlavnú dosku (čítačka na vrátnici) to nenahrádza."):
         para(s)
     y -= 3; para("Svorky 5,08 mm (2-pólové, diery 1,3 mm)", 10, True)
-    for s in ("• CAN H, CAN L, +12 V a GND: každý blok má dva póly prepojené cestou na doske. Ľavý pól = kábel z predošlého uzla, pravý = kábel do ďalšieho.",
-              "  Posledný uzol má obsadený len ľavý pól. Káble sa tak zapájajú v rovnakom poradí farieb.",
-              "• Čítačka PN532 (4 drôty): „TX čít.“ = TX čítačky (ide na GPIO3 ESP32), „RX čít.“ = RX čítačky (z GPIO4), 3V3 = napájanie čítačky 3,3 V, GND.",
-              "  Čítačka sa napája z 3,3 V ESP32-C3 (to je to isté zapojenie ako v README prototypu). DIP prepínače PN532 do polohy UART (HSU).",
-              "  Ak by tvoj modul PN532 potreboval 5 V, odpojte 3V3 a spojte svorku s pádom 5V drôtom."):
+    for s in ("• Horný okraj, kábel zbernice: +12 V, GND, CAN H, CAN L. Každý blok má dva póly prepojené cestou na doske: ľavý pól = kábel z predošlého uzla,",
+              "  pravý = kábel do ďalšieho. Posledný uzol má obsadený len ľavý pól.",
+              "• Dolný okraj, čítačka PN532 (4 drôty): GND, 3V3 (napájanie čítačky 3,3 V), RX čít. (RX čítačky, z GPIO4) a TX čít. (TX čítačky, do GPIO3).",
+              "  DIP prepínače PN532 do polohy UART (HSU). Ak tvoj modul PN532 potrebuje 5 V, spojte svorku 3V3 drôtom s pinom 5V ESP32."):
         para(s)
     y -= 3; para("Súčiastky a poradie osadzovania", 10, True)
-    for s in ("1. Svorky (6 blokov), zbernica a čítačka: najprv overte spojitosť medzi ľavým a pravým pólom každého bloku.",
-              "2. MP1584: osadený otočený (OUT vľavo, IN vpravo). Pred osadením ESP nastavte výstup trimrom na 5,0–5,2 V a skontrolujte nameraním.",
-              "3. D1 1N5819: prúžok (katóda K) doľava k ESP32, anóda A doprava k MP1584. C1 470 µF/10 V: + (dlhšia nôžka) na ľavý dolný pad C1+ (lišta 5V), − (pruh na puzdre) na pravý horný pad C1− (lišta GND).",
-              "   LED kontrolka s rezistorom 1 kΩ v drôte: + na pad PL+ (dole), − na pad PL− (na lište GND).",
-              "4. Dutinkové lišty 1×8 (2 kusy) pre ESP32-C3: rozstup radov %.2f mm (zmerajte svoju dosku). USB-C musí vyčnievať cez spodný okraj dosky." % ROW,
-              "   Dutinkové lišty spájkujte vo vodorovnej polohe (zasuňte do nich ESP32-C3 a až potom spájkujte).",
-              "5. CAN modul SN65HVD230: 4 piny do padov 3.3V, GND, CAN RX, CAN TX (modul leží nad ESP32). Poradie pinov podľa potlače modulu: skontrolujte.",
+    for s in ("1. Svorky (6 blokov): najprv overte spojitosť medzi ľavým a pravým pólom každého bloku zbernice.",
+              "2. MP1584: súčiastkami HORE (trimer je zhora prístupný aj po zapojení), IN vľavo (− hore, + dole), OUT vpravo (− hore, + dole). Pred osadením ESP nastavte",
+              "   výstup trimrom na 5,0–5,2 V a skontrolujte nameraním.",
+              "3. Dutinkové lišty 1×8 (2 kusy) pre ESP32-C3: rozstup radov %.2f mm (zmerajte svoju dosku). Lišty spájkujte, keď je v nich ESP32-C3 zasunuté." % ROW,
+              "   ESP32-C3 leží vodorovne, USB-C smeruje doľava k MP1584. Medzi MP1584 a USB-C je %.0f mm voľného miesta pre zástrčku (nedávajte tam nič vysoké)." % USB_GAP,
+              "4. CAN modul SN65HVD230: 4 piny do padov 3.3V, GND, CAN RX, CAN TX (modul leží nad ESP32). Poradie pinov podľa potlače modulu: skontrolujte.",
               "   Drôty z hlavičky CANL na pad JL a z hlavičky CANH na pad JH (žlté čiary). Pri koncovom uzle nechajte rezistor 120 Ω medzi CAN H a CAN L, inde ho odpojte.",
-              "6. Hotový uzol skúšajte najprv len s 12 V zo zdroja, bez ESP32 a bez CAN modulu: na MP1584 OUT je 5,0–5,2 V, na lište 5V okolo 4,8 V."):
+              "5. Hotový uzol skúšajte najprv len s 12 V, bez ESP32 a bez CAN modulu: na OUT MP1584 je 5,0–5,2 V a rovnaké napätie na pine 5V pätice.",
+              "6. Cez USB programujte pri ODPOJENOM 12 V (svorky): doska nemá diódu, takže by sa 5 V z MP1584 a z USB stretli."):
         para(s)
     y -= 3; para("Piny ESP32-C3 (firmvér firmware/can_prototype/can_node, NODE_PCB 1)", 10, True)
-    for s in ("CAN TX = GPIO10, CAN RX = GPIO7. PN532: ESP RX = GPIO3 (z TX čítačky), ESP TX = GPIO4 (do RX čítačky). Číslo uzla NODE_ID nastavte v kóde.",
-              "GPIO20 a GPIO21 sa zámerne nepoužívajú pre CAN TX: pri štarte tam ESP32 vypisuje a vysielal by na zbernicu."):
+    for s in ("CAN TX = GPIO5, CAN RX = GPIO6. PN532: ESP RX = GPIO3 (z TX čítačky), ESP TX = GPIO4 (do RX čítačky). Číslo uzla NODE_ID nastavte v kóde.",):
         para(s)
     y -= 3; para("Meranie pred prvým zapnutím", 10, True)
-    for s in ("• GND zbernice (svorka GND) a GND ESP32 majú byť spojené len cez MP1584 (IN− a OUT− sú v module spojené): zmerajte spojitosť pri osadenom module.",
+    for s in ("• GND zbernice (svorka GND, ide na IN− MP1584) a GND ESP32 (OUT−) sú spojené cez MP1584 (IN− a OUT− sú v module spojené): zmerajte spojitosť pri osadenom module.",
               "• Medzi +12 V a GND žiadny skrat. Medzi 5V a GND žiadny skrat. Potom až osaďte ESP32-C3."):
         para(s)
     c.showPage()

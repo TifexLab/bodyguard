@@ -12,8 +12,8 @@
 #if NODE_PCB
 static const int PN532_RX_PIN = 3; // ESP32 RX  <- PN532 TX
 static const int PN532_TX_PIN = 4; // ESP32 TX  -> PN532 RX
-static const int CAN_TX_PIN = 10;  // -> transceiver "CTX / CAN TX"   (not GPIO20/21: the boot ROM prints there and would disturb the bus)
-static const int CAN_RX_PIN = 7;   // <- transceiver "CRX / CAN RX"
+static const int CAN_TX_PIN = 5;   // -> transceiver "CTX / CAN TX"   (not GPIO20/21: the boot ROM prints there and would disturb the bus)
+static const int CAN_RX_PIN = 6;   // <- transceiver "CRX / CAN RX"
 #else
 static const int PN532_RX_PIN = 4; // ESP32 RX  <- PN532 TX
 static const int PN532_TX_PIN = 3; // ESP32 TX  -> PN532 RX

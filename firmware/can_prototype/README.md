@@ -19,8 +19,8 @@ V `can_node.ino` je prepínač `NODE_PCB`: **1** = plošný spoj uzla z `hardwar
 
 | | NODE_PCB 1 (doska) | NODE_PCB 0 (breadboard) |
 |---|---|---|
-| CAN TX (do modulu) | GPIO10 | GPIO6 |
-| CAN RX (z modulu) | GPIO7 | GPIO7 |
+| CAN TX (do modulu) | GPIO5 | GPIO6 |
+| CAN RX (z modulu) | GPIO6 | GPIO7 |
 | ESP RX (z TX čítačky) | GPIO3 | GPIO4 |
 | ESP TX (do RX čítačky) | GPIO4 | GPIO3 |
 
