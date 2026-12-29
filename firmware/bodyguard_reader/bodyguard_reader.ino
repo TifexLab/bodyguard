@@ -22,6 +22,8 @@ static const char ENDPOINT[] = "https://europe-west1-bodyguard-5a327.cloudfuncti
 // 1 = first BodyGuard circuit board (LEDs on GPIO32/13, chip reader TX on GPIO21, buzzer partner pin GPIO14),
 // 2 = new small board with WS2812B light strips (hardware/pcb): GM65 on GPIO18/19, chip reader TX on GPIO21, buzzer GPIO27 + GPIO14,
 //     strips: GPIO4 = the two strips facing the glass, GPIO2 = the two strips facing the gate house. Needs the Adafruit NeoPixel library.
+// 3 = the same small board (hardware/pcb) with two ordinary LEDs instead of the strips, for testing: green LED + 220 ohm on the GPIO4 pad,
+//     red LED + 220 ohm on the GPIO2 pad (anode through the resistor to the pad, cathode to GND). No NeoPixel library needed.
 #define BOARD_PCB 0
 static const int BUZZER = 27;
 #if BOARD_PCB == 2
@@ -31,6 +33,13 @@ static const int SCANNER_TX = 19;
 static const int PIN_LED_OUT = 4;  // chain of two strips facing the glass (QR result, Wi-Fi down = red)
 static const int PIN_LED_IN = 2;   // chain of two strips facing the gate house (chip result, Wi-Fi down = orange)
 static const int CHIP_RX = 21;     // chip reader TX; the reader never receives anything from us, so no TX pin
+#elif BOARD_PCB == 3
+#define LED_STRIPS 0
+static const int SCANNER_RX = 18;
+static const int SCANNER_TX = 19;
+static const int LED_GREEN = 4;
+static const int LED_RED = 2;
+static const int CHIP_RX = 21;
 #elif BOARD_PCB == 1
 #define LED_STRIPS 0
 static const int SCANNER_RX = 16;
