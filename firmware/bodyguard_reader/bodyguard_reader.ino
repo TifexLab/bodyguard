@@ -190,10 +190,10 @@ static void indicate(bool ok, int zones = QR_ZONES) {
   lightsOff();
 }
 
-// Chip taps: one short beep = child sent to the locker room, one long beep = child passed the gate.
+// Chip taps: one short beep = accepted (sent to the locker room, or arrived in the class), one long beep = child passed the gate, three short beeps = error.
 static void indicateChip(const String &response) {
   if (response.indexOf("\"result\":\"sent_to_locker\"") >= 0) {
-    lightsFill(CHIP_ZONES, C_GREEN); beep(120); delay(100); beep(120); delay(400);
+    lightsFill(CHIP_ZONES, C_GREEN); beep(150); delay(300);
   } else if (response.indexOf("\"result\":\"handed_over\"") >= 0) {
     lightsFill(CHIP_ZONES, C_GREEN); beep(600); delay(300);
   } else if (response.indexOf("\"result\":\"checked_in\"") >= 0) {
