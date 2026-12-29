@@ -758,7 +758,7 @@
       {
         "h": "Ďalší spracovatelia a umiestnenie",
         "p": [
-          "Údaje sú uložené v službe Google Firebase (databáza v EÚ, funkcie v regióne europe-west1). Web beží na Vercel, e-maily posiela Resend.",
+          "Údaje sú uložené v službe Google Firebase (databáza v EÚ, funkcie v regióne europe-west1). Web beží na Vercel, e-maily posiela Resend (región EÚ, Írsko).",
           "Poskytovatelia môžu v rozsahu nutnom na prevádzku spracúvať údaje aj mimo EÚ; v takom prípade sa spoliehame na štandardné zmluvné doložky alebo iný zákonný mechanizmus."
         ]
       },

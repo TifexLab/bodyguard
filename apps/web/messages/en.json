@@ -758,7 +758,7 @@
       {
         "h": "Other processors and location",
         "p": [
-          "The data is stored in Google Firebase (database in the EU, functions in the europe-west1 region). The web runs on Vercel and e-mails are sent by Resend.",
+          "The data is stored in Google Firebase (database in the EU, functions in the europe-west1 region). The web runs on Vercel and e-mails are sent by Resend (EU region, Ireland).",
           "Providers may process data outside the EU to the extent needed to run the service; in that case we rely on standard contractual clauses or another lawful mechanism."
         ]
       },
