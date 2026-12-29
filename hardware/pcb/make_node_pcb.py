@@ -60,9 +60,11 @@ for k, n in enumerate(BOT): pad(f"ESP.B{k}:{n}", XP(k), YB, NETOF.get(("B", k), 
 
 # ---- CAN module SN65HVD230 (26.92 x 10.24 mm, four pins along the short edge, CANL/CANH header 17 mm from that edge), lying above the ESP32
 CM_W, CM_H = 26.92, 10.24
+CN_SHIFT = float(os.environ.get("CN_SHIFT", "5.0"))                     # CAN module moved this far to the left of the ESP32 header (keeps it off the board edge)
+CNX = round(XP(0) - CN_SHIFT, 3)                                       # x of the four CAN module pins
 CN_Y = [round(YT - 4 * PITCH + k * PITCH, 3) for k in range(4)]       # 3V3, GND, RX, TX
-pad("CN.3V3", XP(0), CN_Y[0], "3V3"); pad("CN.GND", XP(0), CN_Y[1], "GND"); pad("CN.RX", XP(0), CN_Y[2], "CANRX"); pad("CN.TX", XP(0), CN_Y[3], "CANTX")
-CM_X0, CM_Y0 = XP(0) - 1.3, round((CN_Y[1] + CN_Y[2]) / 2 - CM_H / 2, 3)
+pad("CN.3V3", CNX, CN_Y[0], "3V3"); pad("CN.GND", CNX, CN_Y[1], "GND"); pad("CN.RX", CNX, CN_Y[2], "CANRX"); pad("CN.TX", CNX, CN_Y[3], "CANTX")
+CM_X0, CM_Y0 = CNX - 1.3, round((CN_Y[1] + CN_Y[2]) / 2 - CM_H / 2, 3)
 CHX = CM_X0 + 17.0
 CH_Y = ((CN_Y[1] + CN_Y[2]) / 2 - 1.27, (CN_Y[1] + CN_Y[2]) / 2 + 1.27)  # CANL (upper) and CANH (lower) header pins
 
@@ -97,14 +99,14 @@ tr("CANH", [(tap(XH), TYT), (tap(XH), JY)]); tr("CANL", [(tap(XLB), TYT), (tap(X
 # 5 V from the MP1584 straight to the 5 V pin of the ESP32 (no diode: unplug the 12 V before connecting USB, see the notes)
 tr("5V", [(MPXA, Y1), (MPXA, Y5), (X0 - 4.5, Y5), (X0 - 4.5, YB), (XP(0), YB)], RAIL)
 # GND: MP1584 OUT-, across the USB gap and through the middle of the ESP32, up to the GND pin, on to the CAN module
-XL1, X3R = round(X0 - 3.0, 3), round(XP(7) + 3.0, 3)                  # GND lane left of the ESP32 (USB side), 3V3 lane round the antenna end
+XL1, X3R = round(CNX - 3.0, 3), round(XP(7) + 3.0, 3)                  # GND lane left of the ESP32 (USB side), 3V3 lane round the antenna end
 Y3 = round(YT + 10.0, 3)
 tr("GND", [(MPXB, Y1), (XP(1), Y1), (XP(1), YB)], RAIL)                # OUT- of the MP1584 across the middle of the ESP32 to its GND pin
-tr("GND", [(XL1, Y1), (XL1, CN_Y[1]), (XP(0), CN_Y[1])], RAIL)         # up the left side to the CAN module (nothing runs under its CANL/CANH header)
-tr("3V3", [(XP(2), YB), (XP(2), Y3), (X3R, Y3), (X3R, CN_Y[0]), (XP(0), CN_Y[0])], RAIL)
+tr("GND", [(XL1, Y1), (XL1, CN_Y[1]), (CNX, CN_Y[1])], RAIL)         # up the left side to the CAN module (nothing runs under its CANL/CANH header)
+tr("3V3", [(XP(2), YB), (XP(2), Y3), (X3R, Y3), (X3R, CN_Y[0]), (CNX, CN_Y[0])], RAIL)
 # CAN signals: TX straight into the pad above, RX one column to the right
-tr("CANTX", [(XP(0), CN_Y[3]), (XP(0), YT)])
-tr("CANRX", [(XP(0), CN_Y[2]), (XP(1), CN_Y[2]), (XP(1), YT)])
+tr("CANTX", [(CNX, CN_Y[3]), (XP(0), CN_Y[3]), (XP(0), YT)])
+tr("CANRX", [(CNX, CN_Y[2]), (XP(1), CN_Y[2]), (XP(1), YT)])
 # reader lanes down from the bottom row, jogging sideways at staggered levels
 JOG = [None, YB + 9.5, YB + 6.5, YB + 3.5]      # the farther a lane moves to the right, the higher it jogs (no crossings)
 for (net, xs), xp, yj in zip(FAN, PX, JOG):
@@ -303,7 +305,7 @@ def render_pdf(path):
     outline(CM_X0, CM_Y0, CM_W, CM_H, ink, dash=None, lw=0.4)
     text(fx(CM_X0 + CM_W) - 1.0, fy(CM_Y0) - 0.9 * S - 3.2, "CAN modul SN65HVD230", 5.8, True, (0.1, 0.25, 0.6), "r", bg=True)
     for key, nm in (("CN.3V3", "3.3V"), ("CN.GND", "GND"), ("CN.RX", "CAN RX"), ("CN.TX", "CAN TX")):
-        text(fx(XP(0)) - 1.7 * S, fy(pad_of(key)["y"]) - 0.9, nm, 5.4, True, ink, "r", bg=True)
+        text(fx(CNX) - 1.7 * S, fy(pad_of(key)["y"]) - 0.9, nm, 5.4, True, ink, "r", bg=True)
     for yy, nm, jn in ((CH_Y[0], "CANL", "JL"), (CH_Y[1], "CANH", "JH")):
         c.setFillColorRGB(*yel); c.circle(fx(CHX) * mm, fy(yy) * mm, 0.9 * S * mm, stroke=0, fill=1)
         text(fx(CHX) + 1.6 * S, fy(yy) - 0.9, nm, 5.4, True, yel, "l")
