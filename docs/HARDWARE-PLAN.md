@@ -15,9 +15,9 @@ Zápis rozhodnutí a nápadov. Čo sa už stavalo, je v `firmware/` a `hardware/
 - **Objednané:** 2× ESP32-C3, 4× CAN Waveshare SN65HVD230 (3,3 V), PN532, MP1584. Čakajú na dodanie.
 - **Prototyp firmvéru:** `firmware/can_prototype` (uzol a hlavné ESP32, skúšobný režim bez čítačky). Preložené, na hardvéri neskúšané.
 
-## Doska uzla (68,3 × 58,4 mm)
+## Doska uzla (58,5 × 58,4 mm)
 Generátor `hardware/pcb/make_node_pcb.py` (rovnaký postup ako pri hlavnej doske: jednostranná doska, len cesty, nezrkadlená tlač na prenos tonera). Výstup v `hardware/pcb/out/`: `kidgate-uzol-pcb.pdf` (cesty, osadenie, poznámky), `cesty-uzol-A4-vsetky-kopie.pdf` (10 kópií na A4), `cesty-uzol-A4-2-kopie.pdf` (dve kópie), `cesty-uzol-na-tlac-600dpi.png`.
-- **Na doske:** ESP32-C3 Super Mini na dutinkových lištách, položený vodorovne, USB-C smeruje doľava k MP1584 (9 mm voľného miesta na zástrčku, `USB_GAP`). CAN modul SN65HVD230 je nad ním, MP1584 vľavo súčiastkami hore (IN vľavo: − hore, + dole; OUT vpravo: − hore, + dole), svorky hore (zbernica) a dole (čítačka). Bez diódy D1, bez C1 a bez LED kontrolky.
+- **Na doske:** ESP32-C3 Super Mini na dutinkových lištách, položený vodorovne, USB-C smeruje doľava k MP1584 (9 mm voľného miesta na zástrčku, `USB_GAP`). CAN modul SN65HVD230 je nad ním, MP1584 vľavo, otočený o 90° doprava, súčiastkami hore (IN hore: + vľavo, − vpravo; OUT dole: + vľavo, − vpravo), svorky hore (zbernica) a dole (čítačka). Bez diódy D1, bez C1 a bez LED kontrolky.
 - **Svorky:** +12 V, GND, CAN H, CAN L po jednom bloku, ľavý pól = z predošlého uzla, pravý = do ďalšieho (prepojené na doske). Čítačka PN532: TX čítačky, RX čítačky, 3V3, GND. Čítačka sa napája z 3,3 V ESP32-C3.
 - **Piny:** CAN TX GPIO5, CAN RX GPIO6, PN532 ESP RX GPIO3, ESP TX GPIO4. GPIO20/21 sa pre CAN nepoužívajú, lebo tam pri štarte vypisuje boot ROM. Firmvér: `firmware/can_prototype/can_node` s `NODE_PCB 1`.
 - **Rozmery z fotky, treba overiť na skutočnej doske:** rozstup radov dier 15,24 mm (premenná `ROW_SPACING`), vzdialenosť prvého pinu od hrotu USB-C 2,7 mm (`PIN_FROM_USB`). Spustite `ROW_SPACING=… python3 hardware/pcb/make_node_pcb.py --render`.
