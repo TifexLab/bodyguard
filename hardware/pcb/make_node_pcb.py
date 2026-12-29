@@ -86,7 +86,8 @@ pad("MP.OUT+", MPXA, Y1, "5V"); pad("MP.OUT-", MPXB, Y1, "GND")
 
 # ---- reader terminals (bottom edge): the four ESP pins GND, 3V3, G4, G3 fan out to blocks [GND|VCC] and [RX|TX] (reader side names)
 FAN = [("GND", XP(1)), ("3V3", XP(2)), ("RDTX", XP(3)), ("RDRX", XP(4))]
-PX = [round(XP(1), 3), round(XP(1) + POLE, 3), round(XP(1) + BLK, 3), round(XP(1) + BLK + POLE, 3)]
+RX0 = float(os.environ.get("READER_X0", "9.0"))                          # left pole of the reader terminals: under the MP1584, where the board is free
+PX = [round(RX0, 3), round(RX0 + POLE, 3), round(RX0 + BLK, 3), round(RX0 + BLK + POLE, 3)]
 pad("TR.GND", PX[0], YP, "GND", **T); pad("TR.VCC", PX[1], YP, "3V3", **T)
 pad("TR.RX", PX[2], YP, "RDTX", **T); pad("TR.TX", PX[3], YP, "RDRX", **T)
 
@@ -108,7 +109,7 @@ tr("3V3", [(XP(2), YB), (XP(2), Y3), (X3R, Y3), (X3R, CN_Y[0]), (CNX, CN_Y[0])],
 tr("CANTX", [(CNX, CN_Y[3]), (XP(0), CN_Y[3]), (XP(0), YT)])
 tr("CANRX", [(CNX, CN_Y[2]), (XP(1), CN_Y[2]), (XP(1), YT)])
 # reader lanes down from the bottom row, jogging sideways at staggered levels
-JOG = [None, YB + 9.5, YB + 6.5, YB + 3.5]      # the farther a lane moves to the right, the higher it jogs (no crossings)
+JOG = [YB + 3.2, YB + 5.4, YB + 7.6, YB + 9.8]     # all lanes move left: the lane farther to the right jogs lower (no crossings)
 for (net, xs), xp, yj in zip(FAN, PX, JOG):
     tr(net, [(xs, YB), (xp, YP)] if yj is None else [(xs, YB), (xs, yj), (xp, yj), (xp, YP)])
 W = round(max(X3R + 4.5, bxy(XLB, 1) + 1.15 + 2.0), 1)
