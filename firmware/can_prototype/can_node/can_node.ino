@@ -7,10 +7,19 @@
 // 1 = no PN532 needed: the node pretends a chip was tapped every 8 s (to test the CAN bus alone). Set to 0 for real use.
 #define SIMULATE_CHIP 0
 #define NODE_ID 1                  // 1..99, unique per node (1 = first classroom). The server maps it to a classroom.
+// 0 = loose wires on a breadboard, 1 = the node circuit board in hardware/pcb (make_node_pcb.py). The pins differ, so set this to match what you built.
+#define NODE_PCB 1
+#if NODE_PCB
+static const int PN532_RX_PIN = 3; // ESP32 RX  <- PN532 TX
+static const int PN532_TX_PIN = 4; // ESP32 TX  -> PN532 RX
+static const int CAN_TX_PIN = 10;  // -> transceiver "CTX / CAN TX"   (not GPIO20/21: the boot ROM prints there and would disturb the bus)
+static const int CAN_RX_PIN = 7;   // <- transceiver "CRX / CAN RX"
+#else
 static const int PN532_RX_PIN = 4; // ESP32 RX  <- PN532 TX
 static const int PN532_TX_PIN = 3; // ESP32 TX  -> PN532 RX
 static const int CAN_TX_PIN = 6;   // -> transceiver "CTX / CAN TX"   (straight, not crossed)
 static const int CAN_RX_PIN = 7;   // <- transceiver "CRX / CAN RX"
+#endif
 static const int LED_PIN = 8;      // onboard LED of the SuperMini, lit when LOW
 static const uint32_t SAME_CHIP_MS = 2000;   // do not repeat the same chip on the bus more often than this (the server also has its own 10 s rule)
 static const uint32_t HEARTBEAT_MS = 5000;

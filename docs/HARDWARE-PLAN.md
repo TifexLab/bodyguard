@@ -1,6 +1,6 @@
 # Hardvér: plán (stav 25. 12. 2026)
 
-Zápis rozhodnutí a nápadov. Čo sa už stavalo, je v `firmware/` a `hardware/`. Zatiaľ sa nič nové nestavia, kým nedorazia súčiastky.
+Zápis rozhodnutí a nápadov. Čo sa už stavalo, je v `firmware/` a `hardware/`. Doska uzla je navrhnutá, čaká sa na súčiastky.
 
 ## Súčasný stav
 - **Čítačka pri vrátnici** (ESP32 + GM65 + čítačka čipov 7941W + LED pásiky + bzučiak): firmvér `firmware/bodyguard_reader` (`BOARD_PCB 2`), doska `hardware/pcb`. QR kód a čip sa posielajú cez Wi-Fi (hotspot z tabletu) na server. Funguje na prepojovacej doske, doska je navrhnutá a čaká na výrobu.
@@ -10,10 +10,19 @@ Zápis rozhodnutí a nápadov. Čo sa už stavalo, je v `firmware/` a `hardware/
 - **Princíp:** jeden kábel po strope chodby od vrátnice (CAN H, CAN L, +12 V, GND, ostatné vodiče rezerva). V každej triede uzol, ktorý po prečítaní čipu pošle správu s číslom uzla. Hlavné ESP32 pri vrátnici ich prijme a pošle na server. Server podľa tabuľky „uzol → trieda" vie, kde sa dieťa nachádza.
 - **Rýchlosť** 125 kbit/s, dĺžka zbernice do 500 m. Odbočky do 3 až 5 m, najlepšie kábel pretiahnuť cez uzol (vstup a výstup na svorkách). Rezistor 120 Ω len na dvoch koncoch.
 - **Napájanie:** 12 V po kábli, v každom uzle menič MP1584 na 5 V. Poistka pri vrátnici.
-- **Uzol pod stropom** pri dverách triedy (ESP32-C3, CAN modul SN65HVD230, menič, svorky v krabičke). **Čítačka PN532 (UART)** v malej krabičke pri dverách vo výške rúk, štvorvodičový kábel (5 V, GND, TX, RX) do 2 až 3 m. RC522 sa na dlhší kábel nehodí (SPI), použiť len v jednej krabičke s uzlom.
+- **Uzol na chodbe** pri dverách triedy (ESP32-C3, CAN modul SN65HVD230, menič, svorky v krabičke, doska `hardware/pcb/make_node_pcb.py`, popis nižšie). **Čítačka PN532 (UART)** v malej krabičke pri dverách vo výške rúk, štvorvodičový kábel (5 V, GND, TX, RX) do 2 až 3 m. RC522 sa na dlhší kábel nehodí (SPI), použiť len v jednej krabičke s uzlom.
 - **Hlavné ESP32:** vlastný CAN modul, TX GPIO16, RX GPIO17. Formát čísla čipu rovnaký ako doteraz (4-bajtový UID ako 10-ciferné desiatkové číslo).
 - **Objednané:** 2× ESP32-C3, 4× CAN Waveshare SN65HVD230 (3,3 V), PN532, MP1584. Čakajú na dodanie.
 - **Prototyp firmvéru:** `firmware/can_prototype` (uzol a hlavné ESP32, skúšobný režim bez čítačky). Preložené, na hardvéri neskúšané.
+
+## Doska uzla (70,2 × 50 mm)
+Generátor `hardware/pcb/make_node_pcb.py` (rovnaký postup ako pri hlavnej doske: jednostranná doska, len cesty, nezrkadlená tlač na prenos tonera). Výstup v `hardware/pcb/out/`: `kidgate-uzol-pcb.pdf` (cesty, osadenie, poznámky), `cesty-uzol-A4-vsetky-kopie.pdf` (10 kópií na A4), `cesty-uzol-A4-2-kopie.pdf` (dve kópie), `cesty-uzol-na-tlac-600dpi.png`.
+- **Na doske:** ESP32-C3 Super Mini na dutinkových lištách (USB-C vyčnieva cez spodný okraj), CAN modul SN65HVD230 nad ním, MP1584 (otočený, OUT vľavo), D1 1N5819, C1 470 µF, LED kontrolka, 6 svorkových blokov 5,08 mm.
+- **Svorky:** CAN H, CAN L, +12 V, GND po jednom bloku, ľavý pól = z predošlého uzla, pravý = do ďalšieho (prepojené na doske). Čítačka PN532: TX čítačky, RX čítačky, 3V3, GND. Čítačka sa napája z 3,3 V ESP32-C3.
+- **Piny:** CAN TX GPIO10, CAN RX GPIO7, PN532 ESP RX GPIO3, ESP TX GPIO4. GPIO20/21 sa pre CAN TX nepoužívajú, lebo tam pri štarte vypisuje boot ROM. Firmvér: `firmware/can_prototype/can_node` s `NODE_PCB 1`.
+- **Rozmery z fotky, treba overiť na skutočnej doske:** rozstup radov dier 15,24 mm (premenná `ROW_SPACING`), vzdialenosť prvého pinu od hrotu USB-C 2,7 mm (`PIN_FROM_USB`). Spustite `ROW_SPACING=… python3 hardware/pcb/make_node_pcb.py --render`.
+- **Kontrola v generátore:** vzdialenosti medzi cestami, skraty a spojenia všetkých sietí. GND zbernice a GND ESP sú spojené cez MP1584 (IN− a OUT− sú v module spojené).
+- **Skúška na stole:** doska s 12 V bez ESP a CAN modulu (5 V na výstupe MP1584), potom ESP32-C3, potom CAN modul. Kontrola spojitosti pólov každého bloku svoriek.
 
 ## Na rozhodnutie / doplnenie
 - Tabuľka „uzol → trieda" v aplikácii (správa čítačiek) a posielanie čísla uzla na server. Zatiaľ nie je.

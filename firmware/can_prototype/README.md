@@ -15,14 +15,16 @@ Oba sa dajú preložiť (overené prekladačom pre ESP32-C3 aj ESP32, jadro esp3
 ## Zapojenie na stole
 **Uzol (ESP32-C3 SuperMini)**
 
-| CAN modul | ESP32-C3 |
-|---|---|
-| 3.3V | 3V3 |
-| GND | GND |
-| CAN TX | GPIO6 |
-| CAN RX | GPIO7 |
+V `can_node.ino` je prepínač `NODE_PCB`: **1** = plošný spoj uzla z `hardware/pcb/make_node_pcb.py` (predvolené), **0** = voľné drôty na breadboarde. Piny sa líšia:
 
-TX ide na TX a RX na RX (nie prekrížene). PN532 (UART/HSU, DIP prepínače do polohy UART): jeho napájanie na 3V3, GND na GND, **TX čítačky na GPIO4** a **RX čítačky na GPIO3**. Popisy pinov sa pri moduloch líšia (SDA/SCL/TXD/RXD), preto ich pri zapájaní skontrolujte v návode k modulu, alebo mi pošlite fotku.
+| | NODE_PCB 1 (doska) | NODE_PCB 0 (breadboard) |
+|---|---|---|
+| CAN TX (do modulu) | GPIO10 | GPIO6 |
+| CAN RX (z modulu) | GPIO7 | GPIO7 |
+| ESP RX (z TX čítačky) | GPIO3 | GPIO4 |
+| ESP TX (do RX čítačky) | GPIO4 | GPIO3 |
+
+Modul CAN: 3.3V na 3V3 a GND na GND. TX ide na TX a RX na RX (nie prekrížene). PN532 (UART/HSU, DIP prepínače do polohy UART): jeho napájanie na 3V3, GND na GND, **TX čítačky** na ESP RX a **RX čítačky** na ESP TX podľa tabuľky. Na doske sú to svorky „TX čít.“ a „RX čít.“. Popisy pinov sa pri moduloch líšia (SDA/SCL/TXD/RXD), preto ich pri zapájaní skontrolujte v návode k modulu, alebo mi pošlite fotku.
 
 **Hlavné ESP32 (38-pinové)**
 
